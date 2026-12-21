@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { client } from '$lib/api/client';
+import { cleanupMediaAfterHardDelete, json } from '$lib/server/media';
 import type { RequestEvent } from './$types';
 
 export async function DELETE(event: RequestEvent): Promise<Response> {
@@ -7,14 +8,20 @@ export async function DELETE(event: RequestEvent): Promise<Response> {
 		return redirect(302, '/login');
 	}
 
+	const id = Number(event.params.ID);
+	if (!Number.isSafeInteger(id) || id < 0) {
+		return json({ msg: 'Invalid ID' }, 400);
+	}
+
 	const response = await client.DELETE('/person/{id}/hard-delete', {
 		params: {
-			path: { id: Number(event.params.ID) },
+			path: { id },
 			header: { 'X-User-ID': event.locals.session.userId }
 		}
 	});
 
 	if (response.response.ok) {
+		await cleanupMediaAfterHardDelete(event.platform, 'people', id);
 		return new Response(null, {
 			status: response.response.status
 		});

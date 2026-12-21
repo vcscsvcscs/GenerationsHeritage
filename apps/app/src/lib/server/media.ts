@@ -18,6 +18,36 @@ export function mediaPrefix(scope: MediaScope, id: number): string {
 	return `${scope}/${id}`;
 }
 
+const DELETE_BATCH_SIZE = 1000;
+
+/**
+ * Deletes every object under `{scope}/{id}/` (trailing slash included, so `recipes/12/`
+ * never matches `recipes/123/`). Lists with cursor pagination and deletes in batches of 1000.
+ */
+export async function deleteMediaPrefix(
+	bucket: R2Bucket,
+	scope: MediaScope,
+	id: number
+): Promise<{ deleted: number }> {
+	if (!Number.isSafeInteger(id) || id < 0) {
+		throw new Error(`invalid media id: ${id}`);
+	}
+	const prefix = `${mediaPrefix(scope, id)}/`;
+	let deleted = 0;
+	let cursor: string | undefined;
+	do {
+		const page = await bucket.list({ prefix, cursor });
+		const keys = page.objects.map((object) => object.key).filter((key) => key.startsWith(prefix));
+		for (let i = 0; i < keys.length; i += DELETE_BATCH_SIZE) {
+			const batch = keys.slice(i, i + DELETE_BATCH_SIZE);
+			await bucket.delete(batch);
+			deleted += batch.length;
+		}
+		cursor = page.truncated ? page.cursor : undefined;
+	} while (cursor !== undefined);
+	return { deleted };
+}
+
 /** Deletes one object and returns the 204 response (or 500 on failure). */
 export async function deleteMediaKey(bucket: R2Bucket, key: string): Promise<Response> {
 	try {
@@ -27,6 +57,32 @@ export async function deleteMediaKey(bucket: R2Bucket, key: string): Promise<Res
 		return json({ msg: 'failed to delete media' }, 500);
 	}
 	return new Response(null, { status: 204 });
+}
+
+/**
+ * Runs best-effort media cleanup after a successful hard delete: via waitUntil when
+ * available (else awaited). Never throws, so the delete response is unaffected.
+ */
+export async function cleanupMediaAfterHardDelete(
+	platform: App.Platform | undefined,
+	scope: MediaScope,
+	id: number
+): Promise<void> {
+	const bucket = platform?.env?.GH_MEDIA;
+	if (!bucket) {
+		console.error(`GH_MEDIA binding missing, ${scope}/${id}/ media not cleaned up`);
+		return;
+	}
+	const cleanup = deleteMediaPrefix(bucket, scope, id).then(
+		() => undefined,
+		(error) => console.error(`Error cleaning up ${scope}/${id}/ media`, error)
+	);
+	const waitUntil = platform?.ctx?.waitUntil;
+	if (typeof waitUntil === 'function') {
+		platform!.ctx.waitUntil(cleanup);
+	} else {
+		await cleanup;
+	}
 }
 
 /** JSON 401 for the media API, so fetch/XHR callers see an expired session instead of a login page. */
