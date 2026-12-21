@@ -11,6 +11,7 @@
 
 	import PersonModal from '$lib/profile/Modal.svelte';
 	import PersonMenu from '$lib/graph/PersonMenu.svelte';
+	import RecipesModal from '$lib/recipe/RecipesModal.svelte';
 	import CreatePerson from '$lib/profile/create/Modal.svelte';
 
 	import type { components } from '$lib/api/api.gen';
@@ -34,6 +35,7 @@
 	let openPersonMenu: NodeMenu | undefined = $state(undefined);
 	let createRelationship = $state(false);
 	let adminMenu = $state(false);
+	let recipesPersonId: number | undefined = $state(undefined);
 
 	let familyTreeDAG = new FamilyTree();
 	let layout = familyTreeDAG.getLayoutedElements(
@@ -122,8 +124,8 @@
 				relationshipStart = Number(node.data.id);
 				openPersonMenu = undefined;
 			},
-			addRecipe: () => {
-				relationshipStart = Number(node.data.id);
+			openRecipes: () => {
+				recipesPersonId = Number(node.data.id);
 				openPersonMenu = undefined;
 			},
 			id: String(node.data.id),
@@ -249,6 +251,14 @@
 					person={selectedPerson}
 					closeModal={() => {
 						openPersonPanel = false;
+					}}
+				/>
+			{/if}
+			{#if recipesPersonId !== undefined}
+				<RecipesModal
+					personId={recipesPersonId}
+					closeModal={() => {
+						recipesPersonId = undefined;
 					}}
 				/>
 			{/if}

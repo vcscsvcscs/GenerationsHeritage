@@ -18,6 +18,8 @@
 	export let onRemoveMedia: (url: string) => void = () => {};
 	/** Uploads a file for the owning entity and resolves with its media url. Hides uploading when unset. */
 	export let upload: ((file: File) => Promise<string>) | undefined = undefined;
+	/** Restricts the gallery to photos (hides the video and audio upload buttons). */
+	export let photosOnly = false;
 	let uploadModal = false;
 	let mediaType: 'audio' | 'video' | 'photo' = 'photo';
 
@@ -41,7 +43,9 @@
 </script>
 
 {#if photos?.length || videos?.length || audios?.length}
-	<div class="divider">{photosLabel()}, {video()} & {audio()}</div>
+	<div class="divider">
+		{photosOnly ? photosLabel() : `${photosLabel()}, ${video()} & ${audio()}`}
+	</div>
 	<div class="grid grid-cols-2 gap-4 md:grid-cols-4">
 		{#each photos ?? [] as picture, index}
 			<div class="relative">
@@ -92,7 +96,7 @@
 
 {#if editorMode}
 	<div class="divider">{uploadLabel()}</div>
-	<div class="grid grid-cols-3 gap-4">
+	<div class="grid gap-4 {photosOnly ? 'grid-cols-1' : 'grid-cols-3'}">
 		<button
 			class="btn btn-soft btn-xs"
 			on:click={() => {
@@ -102,24 +106,26 @@
 		>
 			{'+ ' + photosLabel()}
 		</button>
-		<button
-			class="btn btn-soft btn-xs"
-			on:click={() => {
-				uploadModal = true;
-				mediaType = 'video';
-			}}
-		>
-			{'+ ' + video()}
-		</button>
-		<button
-			class="btn btn-soft btn-xs"
-			on:click={() => {
-				uploadModal = true;
-				mediaType = 'audio';
-			}}
-		>
-			{'+ ' + audio()}
-		</button>
+		{#if !photosOnly}
+			<button
+				class="btn btn-soft btn-xs"
+				on:click={() => {
+					uploadModal = true;
+					mediaType = 'video';
+				}}
+			>
+				{'+ ' + video()}
+			</button>
+			<button
+				class="btn btn-soft btn-xs"
+				on:click={() => {
+					uploadModal = true;
+					mediaType = 'audio';
+				}}
+			>
+				{'+ ' + audio()}
+			</button>
+		{/if}
 	</div>
 {/if}
 

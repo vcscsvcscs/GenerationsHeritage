@@ -12,7 +12,7 @@ export type NodeMenu = {
 	deleteNode: () => void;
 	createRelationshipAndNode: () => void;
 	addRelationship: () => void;
-	addRecipe: (() => void) | undefined;
+	openRecipes: () => void;
 	addAdmin: (() => void) | undefined;
 	id: string;
 	XUserId: string;
