@@ -312,6 +312,12 @@ export async function uploadPart(event: UploadEvent, config: MultipartScope): Pr
  * Assembles the uploaded parts, then verifies the resulting object against what was
  * declared at init (stored in R2 custom metadata). Anything off is deleted.
  */
+/** R2 errors for a part list or upload that will never complete (invalid part/etag, gone, too small). */
+const isPermanentCompleteError = (error: unknown): boolean =>
+	/InvalidPart|EntityTooSmall|NoSuchUpload|\((10011|10024|10025)\)/i.test(
+		error instanceof Error ? error.message : String(error)
+	);
+
 export async function completeUpload(
 	event: UploadEvent,
 	config: MultipartScope
@@ -363,6 +369,10 @@ export async function completeUpload(
 		}
 		if (existing?.customMetadata?.uploader !== String(upload.userId)) {
 			console.error('Error completing upload', error);
+			// Permanent errors cannot succeed on retry: tell the client to start a new upload.
+			if (isPermanentCompleteError(error)) {
+				return json({ msg: 'upload parts are invalid, start a new upload' }, 409);
+			}
 			return json({ msg: 'failed to complete upload' }, 500);
 		}
 	}

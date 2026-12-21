@@ -67,6 +67,31 @@ export const samePhotos = (
 	return x.length === y.length && x.every((url, i) => url === y[i]);
 };
 
+const text = (v: string | null | undefined) => v ?? '';
+const list = (v: string[] | null | undefined) => v ?? [];
+
+/**
+ * True when the stored props contain every field that a save sends (all draft fields and the
+ * photos). Missing, null and empty values are considered equal.
+ */
+export const savedMatches = (
+	stored: RecipeProperties | null | undefined,
+	sent: RecipeProperties
+): boolean => {
+	if (!stored) return false;
+	const textFields = ['name', 'origin', 'category', 'description', 'notes'] as const;
+	const listFields = ['ingredients', 'instructions'] as const;
+	return (
+		textFields.every((f) => text(stored[f]) === text(sent[f])) &&
+		listFields.every((f) => {
+			const a = list(stored[f]);
+			const b = list(sent[f]);
+			return a.length === b.length && a.every((v, i) => v === b[i]);
+		}) &&
+		samePhotos(stored, sent)
+	);
+};
+
 export const initials = (person: NamedPerson | null | undefined): string =>
 	[person?.first_name, person?.last_name]
 		.map((name) => name?.trim().charAt(0).toUpperCase())

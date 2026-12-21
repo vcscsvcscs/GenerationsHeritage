@@ -14,6 +14,9 @@ export const GET = withSessionAndId(async (_event: RequestEvent, userId, id) =>
 export const PATCH = withSessionAndId(async (event: RequestEvent, userId, id) => {
 	const body = await readJson<components['schemas']['RecipeProperties']>(event.request);
 	if (body === null) return badRequest('Invalid JSON body');
+	if ('name' in body && (typeof body.name !== 'string' || body.name.trim() === '')) {
+		return badRequest('name must not be empty');
+	}
 
 	return toResponse(
 		await client.PATCH('/recipe/{id}', {

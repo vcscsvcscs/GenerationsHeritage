@@ -25,7 +25,7 @@
 	import { uploadMedia } from '$lib/media/uploadMedia';
 	import { deleteRecipe, getRecipe, likeRecipe, unlikeRecipe, updateRecipe } from './api';
 	import { errorMessage } from './errors';
-	import { canEdit as entryCanEdit, cleanDraft, photoUrls, samePhotos, toDraft } from './model';
+	import { canEdit as entryCanEdit, cleanDraft, photoUrls, savedMatches, toDraft } from './model';
 	import type { RecipeProperties } from './model';
 	type Photos = NonNullable<RecipeProperties['photos']>;
 	import RecipeFields from './RecipeFields.svelte';
@@ -167,7 +167,11 @@
 			// Network error: the response may have been lost after the server applied the change.
 			// Decide from what the server actually stores, never from the lost response.
 			const stored = await getRecipe(current.id);
-			if (stored.ok && stored.data.recipe?.Props && samePhotos(stored.data.recipe.Props, updated)) {
+			if (
+				stored.ok &&
+				stored.data.recipe?.Props &&
+				savedMatches(stored.data.recipe.Props, updated)
+			) {
 				await finishSave(stored.data.recipe.Props);
 			} else {
 				// Not applied, or unknown: stay in the editor and keep every upload.

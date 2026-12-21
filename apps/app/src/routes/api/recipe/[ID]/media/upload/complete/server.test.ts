@@ -110,4 +110,18 @@ describe('POST /api/recipe/[ID]/media/upload/complete', () => {
 		expect((await POST(makeEvent())).status).toBe(201);
 		expect(remove).not.toHaveBeenCalled();
 	});
+
+	it('returns a non-retryable 409 when R2 rejects the parts', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		head.mockResolvedValue(null);
+		complete.mockRejectedValue(new Error('complete: One or more parts are invalid. (10025)'));
+		expect((await POST(makeEvent())).status).toBe(409);
+	});
+
+	it('keeps 500 for transient complete errors', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		head.mockResolvedValue(null);
+		complete.mockRejectedValue(new Error('internal error (10001)'));
+		expect((await POST(makeEvent())).status).toBe(500);
+	});
 });

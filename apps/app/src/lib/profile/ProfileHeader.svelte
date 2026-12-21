@@ -94,24 +94,24 @@
 			<p>
 				<strong>{first_name()}: </strong>
 				{#if editorMode}<input
-						bind:value={person.first_name}
-						onchange={() => onChange('first_name', person.first_name)}
+						value={person.first_name ?? ''}
+						oninput={(e) => onChange('first_name', e.currentTarget.value)}
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.first_name ?? '-'}{/if}
 			</p>
 			<p>
 				<strong>{last_name()}: </strong>
 				{#if editorMode}<input
-						bind:value={person.last_name}
-						onchange={() => onChange('last_name', person.last_name)}
+						value={person.last_name ?? ''}
+						oninput={(e) => onChange('last_name', e.currentTarget.value)}
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.last_name ?? '-'}{/if}
 			</p>
 			<p>
 				<strong>{middle_name()}:</strong>
 				{#if editorMode}<input
-						bind:value={person.middle_name}
-						onchange={() => onChange('middle_name', person.middle_name)}
+						value={person.middle_name ?? ''}
+						oninput={(e) => onChange('middle_name', e.currentTarget.value)}
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.middle_name ?? '-'}{/if}
 			</p>
@@ -145,8 +145,12 @@
 						name="biological_sex"
 						class="select select-bordered select-sm w-full"
 						id="biological_sex"
-						bind:value={person.biological_sex}
-						onchange={() => onChange('biological_sex', person.biological_sex)}
+						value={person.biological_sex ?? ''}
+						onchange={(e) =>
+							onChange(
+								'biological_sex',
+								e.currentTarget.value as 'male' | 'female' | 'intersex' | 'unknown' | 'other'
+							)}
 						placeholder={biological_sex()}
 					>
 						<option value="male">{male()} </option>
@@ -161,32 +165,32 @@
 			<p>
 				<strong>{email()}:</strong>
 				{#if editorMode}<input
-						bind:value={person.email}
-						onchange={() => onChange('email', person.email)}
+						value={person.email ?? ''}
+						oninput={(e) => onChange('email', e.currentTarget.value)}
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.email ?? '-'}{/if}
 			</p>
 			<p>
 				<strong>{phone()}:</strong>
 				{#if editorMode}<input
-						bind:value={person.phone}
-						onchange={() => onChange('phone', person.phone)}
+						value={person.phone ?? ''}
+						oninput={(e) => onChange('phone', e.currentTarget.value)}
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.phone ?? '-'}{/if}
 			</p>
 			<p>
 				<strong>{mothers_first_name()}:</strong>
 				{#if editorMode}<input
-						bind:value={person.mothers_first_name}
-						onchange={() => onChange('mothers_first_name', person.mothers_first_name)}
+						value={person.mothers_first_name ?? ''}
+						oninput={(e) => onChange('mothers_first_name', e.currentTarget.value)}
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.mothers_first_name ?? '-'}{/if}
 			</p>
 			<p>
 				<strong>{mothers_last_name()}:</strong>
 				{#if editorMode}<input
-						bind:value={person.mothers_last_name}
-						onchange={() => onChange('mothers_last_name', person.mothers_last_name)}
+						value={person.mothers_last_name ?? ''}
+						oninput={(e) => onChange('mothers_last_name', e.currentTarget.value)}
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.mothers_last_name ?? '-'}{/if}
 			</p>

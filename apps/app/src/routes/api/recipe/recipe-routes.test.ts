@@ -280,3 +280,22 @@ describe('/api/cookbook', () => {
 		expect(res.status).toBe(400);
 	});
 });
+
+describe('recipe PATCH name validation', () => {
+	it.each([[null], [''], ['   '], [5]])('rejects name %j with 400', async (name) => {
+		const res = await call(recipe.PATCH, { params: { ID: '3' }, body: { name } });
+		expect(res.status).toBe(400);
+		expect(client.PATCH).not.toHaveBeenCalled();
+	});
+
+	it('forwards a patch without name or with a valid name', async () => {
+		client.PATCH.mockResolvedValue(upstreamOk(undefined, 200));
+		expect((await call(recipe.PATCH, { params: { ID: '3' }, body: { notes: 'x' } })).status).toBe(
+			200
+		);
+		expect((await call(recipe.PATCH, { params: { ID: '3' }, body: { name: 'Soup' } })).status).toBe(
+			200
+		);
+		expect(client.PATCH).toHaveBeenCalledTimes(2);
+	});
+});

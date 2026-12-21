@@ -10,6 +10,7 @@ import {
 	personName,
 	photoUrls,
 	samePhotos,
+	savedMatches,
 	initials,
 	thumbnailUrl,
 	toDraft
@@ -144,5 +145,30 @@ describe('initials', () => {
 		expect(initials({ first_name: 'Anna' })).toBe('A');
 		expect(initials({})).toBe('?');
 		expect(initials(null)).toBe('?');
+	});
+});
+
+describe('savedMatches', () => {
+	const sent = {
+		name: 'Soup',
+		origin: '',
+		ingredients: ['a', 'b'],
+		instructions: [],
+		photos: [{ url: 'p' }]
+	};
+	it('matches identical and null/empty-equivalent props', () => {
+		expect(savedMatches({ ...sent }, sent)).toBe(true);
+		expect(
+			savedMatches({ name: 'Soup', ingredients: ['a', 'b'], photos: [{ url: 'p' }] }, sent)
+		).toBe(true);
+	});
+	it('does not match when any sent field differs', () => {
+		expect(savedMatches({ ...sent, name: 'Old' }, sent)).toBe(false);
+		expect(savedMatches({ ...sent, notes: 'x' }, sent)).toBe(false);
+		expect(savedMatches({ ...sent, ingredients: ['a'] }, sent)).toBe(false);
+		expect(savedMatches({ ...sent, ingredients: ['a', 'c'] }, sent)).toBe(false);
+		expect(savedMatches({ ...sent, instructions: ['x'] }, sent)).toBe(false);
+		expect(savedMatches({ ...sent, photos: [] }, sent)).toBe(false);
+		expect(savedMatches(undefined, sent)).toBe(false);
 	});
 });
