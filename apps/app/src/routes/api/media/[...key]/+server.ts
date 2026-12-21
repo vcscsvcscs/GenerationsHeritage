@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { client } from '$lib/api/client';
-import { MEDIA_KEY_PATTERN } from '$lib/server/media';
+import { parseMediaKey } from '$lib/server/media';
+import { canViewRecipe } from '$lib/server/recipeAccess';
 import type { RequestEvent } from './$types';
 
 function byteRange(range: R2Range, size: number): [number, number] {
@@ -23,23 +24,26 @@ export async function GET(event: RequestEvent): Promise<Response> {
 		});
 	}
 
-	const match = MEDIA_KEY_PATTERN.exec(event.params.key);
-	if (!match) {
+	const parsed = parseMediaKey(event.params.key);
+	if (!parsed) {
 		return new Response(null, { status: 404 });
 	}
 
-	const personId = Number(match[1]);
 	const userId = event.locals.session.userId;
-	if (personId !== userId) {
-		const person = await client.GET('/person/{id}', {
-			params: {
-				path: { id: personId },
-				header: { 'X-User-ID': userId }
+	if (parsed.scope === 'people') {
+		if (parsed.id !== userId) {
+			const person = await client.GET('/person/{id}', {
+				params: {
+					path: { id: parsed.id },
+					header: { 'X-User-ID': userId }
+				}
+			});
+			if (!person.response.ok) {
+				return new Response(null, { status: 403 });
 			}
-		});
-		if (!person.response.ok) {
-			return new Response(null, { status: 403 });
 		}
+	} else if (!(await canViewRecipe(parsed.id, userId))) {
+		return new Response(null, { status: 403 });
 	}
 
 	const object = await bucket.get(event.params.key, { range: event.request.headers });

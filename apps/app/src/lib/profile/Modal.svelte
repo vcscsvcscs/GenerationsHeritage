@@ -3,11 +3,12 @@
 
 	import ModalButtons from './ModalButtons.svelte';
 	import ProfileHeader from './ProfileHeader.svelte';
-	import MediaGallery from './MediaGallery.svelte';
+	import MediaGallery from '$lib/media/MediaGallery.svelte';
 	import LifeEventsTimeline from './LifeEventsTimeline.svelte';
 	import OtherDetails from './OtherDetails.svelte';
 	import type { components } from '$lib/api/api.gen.js';
-	import { deleteUnreferencedMedia } from './uploadMedia';
+	import { createMediaSession } from '$lib/media/mediaSession';
+	import { personMediaUrls, uploadMedia } from '$lib/media/uploadMedia';
 	import { savePerson } from './savePerson';
 
 	let {
@@ -22,7 +23,23 @@
 
 	let editorMode = $state(false);
 	let draftPerson = $state({} as components['schemas']['PersonProperties']);
-	const removedMedia = new Set<string>();
+	const mediaSession = createMediaSession(() =>
+		person.id === undefined ? undefined : { type: 'person', id: person.id }
+	);
+
+	async function uploadFile(file: File, kind?: 'profile_picture') {
+		const url = await uploadMedia({ type: 'person', id: person.id! }, file, kind);
+		mediaSession.trackUpload(url);
+		return url;
+	}
+
+	function handleGalleryChange(
+		field: 'photos' | 'videos' | 'audios',
+		items: components['schemas']['PersonProperties'][typeof field]
+	) {
+		person = { ...person, [field]: items };
+		handleDraftPersonChange(field, items);
+	}
 
 	editorMode = false;
 
@@ -40,10 +57,11 @@
 	}
 
 	function close() {
+		// Closing without saving: uploads that were never saved would stay in R2 forever.
+		void mediaSession.discard();
 		closeModal();
 		editorMode = false;
 		draftPerson = {};
-		removedMedia.clear();
 	}
 
 	function toggleEdit() {
@@ -61,8 +79,7 @@
 			}
 
 			person = { ...person, ...draftPerson };
-			await deleteUnreferencedMedia(person.id!, removedMedia, person);
-			removedMedia.clear();
+			await mediaSession.commit(personMediaUrls(person));
 		} catch (error) {
 			alert('An unexpected error occurred: ' + error);
 		}
@@ -80,13 +97,19 @@
 			{person}
 			{editorMode}
 			onChange={handleDraftPersonChange}
-			onRemoveMedia={(url) => removedMedia.add(url)}
+			onRemoveMedia={mediaSession.markRemoved}
+			uploadPicture={person.id === undefined
+				? () => Promise.reject(new Error('missing person id'))
+				: (file) => uploadFile(file, 'profile_picture')}
 		/>
 		<MediaGallery
-			{person}
+			photos={person.photos}
+			videos={person.videos}
+			audios={person.audios}
 			{editorMode}
-			onChange={handleDraftPersonChange}
-			onRemoveMedia={(url) => removedMedia.add(url)}
+			onChange={handleGalleryChange}
+			onRemoveMedia={mediaSession.markRemoved}
+			upload={person.id === undefined ? undefined : (file) => uploadFile(file)}
 		/>
 		<LifeEventsTimeline
 			person_life_events={person.life_events}

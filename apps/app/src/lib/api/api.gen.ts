@@ -171,10 +171,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get recipes by person ID */
+        /** Get recipes by person ID (recipes the person created or likes, with the Created/Likes relationships) */
         get: operations["getRecipesByPersonId"];
         put?: never;
-        post?: never;
+        /** Create a recipe for a person. The person in the path becomes the creator: (:Person)-[:Created]->(:Recipe). Requires the user to be the person or an admin of the person. */
+        post: operations["createRecipe"];
         delete?: never;
         options?: never;
         head?: never;
@@ -277,7 +278,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get a recipe by ID */
+        get: operations["getRecipeById"];
         put?: never;
         post?: never;
         /** Soft delete a recipe by ID */
@@ -314,9 +316,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a relationship with an existing recipe */
+        /** Create (or update) a Likes relationship between a person and the recipe in the path. Body id is the person id. */
         post: operations["createRecipeRelationship"];
-        /** Delete a relationship with a recipe */
+        /** Delete the Likes relationship between a person (personId query) and the recipe in the path */
         delete: operations["deleteRecipeRelationship"];
         options?: never;
         head?: never;
@@ -327,6 +329,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Media: {
+            url?: string;
+            description?: string;
+            /** Format: date */
+            date?: string;
+            name?: string;
+        };
         PersonProperties: {
             invite_code?: string | null;
             google_id?: string | null;
@@ -357,27 +366,9 @@ export interface components {
             occupations?: string[] | null;
             occupation_to_display?: string | null;
             limit?: number | null;
-            photos?: {
-                url?: string;
-                description?: string;
-                /** Format: date */
-                date?: string;
-                name?: string;
-            }[] | null;
-            videos?: {
-                url?: string;
-                description?: string;
-                /** Format: date */
-                date?: string;
-                name?: string;
-            }[] | null;
-            audios?: {
-                url?: string;
-                description?: string;
-                /** Format: date */
-                date?: string;
-                name?: string;
-            }[] | null;
+            photos?: components["schemas"]["Media"][] | null;
+            videos?: components["schemas"]["Media"][] | null;
+            audios?: components["schemas"]["Media"][] | null;
             profile_picture?: string | null;
             verified?: boolean | null;
             email?: string | null;
@@ -502,7 +493,7 @@ export interface components {
             description?: string | null;
             ingredients?: string[] | null;
             instructions?: string[] | null;
-            photo?: string | null;
+            photos?: components["schemas"]["Media"][] | null;
             notes?: string | null;
             others_said?: {
                 id?: number;
@@ -1428,6 +1419,67 @@ export interface operations {
             };
         };
     };
+    createRecipe: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeProperties"];
+            };
+        };
+        responses: {
+            /** @description Recipe created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
     createRelationship: {
         parameters: {
             query?: never;
@@ -1945,6 +1997,63 @@ export interface operations {
             };
         };
     };
+    getRecipeById: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recipe retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
     softDeleteRecipe: {
         parameters: {
             query?: never;
@@ -2123,6 +2232,7 @@ export interface operations {
                 "X-User-ID": number;
             };
             path: {
+                /** @description Recipe id */
                 id: number;
             };
             cookie?: never;
@@ -2130,10 +2240,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Person id */
                     id: number;
-                    relationship: {
-                        schema?: components["schemas"]["LikesProperties"];
-                    };
+                    relationship: components["schemas"]["LikesProperties"];
                 };
             };
         };
@@ -2185,12 +2294,14 @@ export interface operations {
     deleteRecipeRelationship: {
         parameters: {
             query: {
+                /** @description Person id */
                 personId: number;
             };
             header: {
                 "X-User-ID": number;
             };
             path: {
+                /** @description Recipe id */
                 id: number;
             };
             cookie?: never;

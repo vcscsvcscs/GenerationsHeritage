@@ -1,35 +1,53 @@
 <script lang="ts">
-	import type { components } from '$lib/api/api.gen';
-	import { audio, video, photos, remove, upload } from '$lib/paraglide/messages';
-	import UploadMediaModal from '$lib/profile/editors/UploadMediaModal.svelte';
+	import {
+		audio,
+		video,
+		photos as photosLabel,
+		remove,
+		upload as uploadLabel
+	} from '$lib/paraglide/messages';
+	import UploadMediaModal from './UploadMediaModal.svelte';
+	import type { MediaField, MediaItem } from './types';
 
-	export let person: components['schemas']['PersonProperties'] & { id?: string };
+	export let photos: MediaItem[] | null | undefined = [];
+	export let videos: MediaItem[] | null | undefined = [];
+	export let audios: MediaItem[] | null | undefined = [];
 	export let editorMode = false;
-	export let onChange: <K extends keyof components['schemas']['PersonProperties']>(
-		field: K,
-		value: components['schemas']['PersonProperties'][K]
-	) => void = () => {};
+	/** Called with the field name and its full new item list after an add or remove. */
+	export let onChange: (field: MediaField, items: MediaItem[]) => void = () => {};
 	export let onRemoveMedia: (url: string) => void = () => {};
+	/** Uploads a file for the owning entity and resolves with its media url. Hides uploading when unset. */
+	export let upload: ((file: File) => Promise<string>) | undefined = undefined;
 	let uploadModal = false;
 	let mediaType: 'audio' | 'video' | 'photo' = 'photo';
 
-	function removeItem(field: 'photos' | 'videos' | 'audios', index: number) {
-		const items = person[field] ?? [];
+	$: lists = { photos, videos, audios };
+
+	function removeItem(field: MediaField, index: number) {
+		const items = lists[field] ?? [];
 		const removed = items[index];
-		person[field] = items.filter((_, i) => i !== index);
-		onChange(field, person[field]);
+		onChange(
+			field,
+			items.filter((_, i) => i !== index)
+		);
 		if (removed?.url) onRemoveMedia(removed.url);
+	}
+
+	function addItem(newMedia: MediaItem) {
+		const field: MediaField =
+			mediaType === 'photo' ? 'photos' : mediaType === 'video' ? 'videos' : 'audios';
+		onChange(field, [...(lists[field] ?? []), newMedia]);
 	}
 </script>
 
-{#if person.photos?.length || person.videos?.length || person.audios?.length}
-	<div class="divider">{photos()}, {video()} & {audio()}</div>
+{#if photos?.length || videos?.length || audios?.length}
+	<div class="divider">{photosLabel()}, {video()} & {audio()}</div>
 	<div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-		{#each person.photos ?? [] as picture, index}
+		{#each photos ?? [] as picture, index}
 			<div class="relative">
 				<img
 					src={picture.url}
-					alt={picture.description ?? photos()}
+					alt={picture.description ?? photosLabel()}
 					class="h-32 w-full rounded-lg object-cover shadow-md"
 				/>
 				{#if editorMode}
@@ -41,9 +59,9 @@
 				{/if}
 			</div>
 		{/each}
-		{#each person.videos ?? [] as video, index}
+		{#each videos ?? [] as clip, index}
 			<div class="relative">
-				<video src={video.url} controls class="h-32 w-full rounded-lg shadow-md">
+				<video src={clip.url} controls class="h-32 w-full rounded-lg shadow-md">
 					<track kind="captions" />
 				</video>
 				{#if editorMode}
@@ -55,7 +73,7 @@
 				{/if}
 			</div>
 		{/each}
-		{#each person.audios ?? [] as recording, index}
+		{#each audios ?? [] as recording, index}
 			<div class="relative">
 				<audio src={recording.url} controls class="w-full">
 					<track kind="captions" />
@@ -73,7 +91,7 @@
 {/if}
 
 {#if editorMode}
-	<div class="divider">{upload()}</div>
+	<div class="divider">{uploadLabel()}</div>
 	<div class="grid grid-cols-3 gap-4">
 		<button
 			class="btn btn-soft btn-xs"
@@ -82,7 +100,7 @@
 				mediaType = 'photo';
 			}}
 		>
-			{'+ ' + photos()}
+			{'+ ' + photosLabel()}
 		</button>
 		<button
 			class="btn btn-soft btn-xs"
@@ -105,24 +123,13 @@
 	</div>
 {/if}
 
-{#if uploadModal && person.id !== undefined}
+{#if uploadModal && upload}
 	<UploadMediaModal
 		closeModal={() => {
 			uploadModal = false;
 		}}
 		{mediaType}
-		personId={person.id}
-		onCreation={(newMedia) => {
-			if (mediaType === 'photo') {
-				person.photos = [...(person.photos ?? []), newMedia];
-				onChange('photos', person.photos);
-			} else if (mediaType === 'video') {
-				person.videos = [...(person.videos ?? []), newMedia];
-				onChange('videos', person.videos);
-			} else {
-				person.audios = [...(person.audios ?? []), newMedia];
-				onChange('audios', person.audios);
-			}
-		}}
+		{upload}
+		onCreation={addItem}
 	/>
 {/if}

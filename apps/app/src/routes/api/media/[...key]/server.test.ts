@@ -3,6 +3,8 @@ import { GET as serve } from './+server';
 
 const { GET } = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock('$lib/api/client', () => ({ client: { GET } }));
+const { canViewRecipe } = vi.hoisted(() => ({ canViewRecipe: vi.fn() }));
+vi.mock('$lib/server/recipeAccess', () => ({ canViewRecipe }));
 
 const KEY = 'people/1/123e4567-e89b-12d3-a456-426614174000.mp4';
 const get = vi.fn();
@@ -32,6 +34,19 @@ describe('GET /api/media/[...key]', () => {
 	beforeEach(() => {
 		get.mockReset().mockResolvedValue(r2Object());
 		GET.mockReset().mockResolvedValue({ response: { ok: true } });
+		canViewRecipe.mockReset().mockResolvedValue(true);
+	});
+
+	it('dispatches recipes/ keys to the recipe access check', async () => {
+		const key = 'recipes/5/123e4567-e89b-12d3-a456-426614174000.png';
+
+		expect((await serve(makeEvent({ key, userId: 2 }))).status).toBe(200);
+		expect(canViewRecipe).toHaveBeenCalledWith(5, 2);
+		expect(GET).not.toHaveBeenCalled();
+
+		canViewRecipe.mockResolvedValue(false);
+		expect((await serve(makeEvent({ key, userId: 2 }))).status).toBe(403);
+		expect(get).toHaveBeenCalledTimes(1);
 	});
 
 	it('returns 404 for keys outside the people/{id}/{uuid}.{ext} scheme', async () => {
