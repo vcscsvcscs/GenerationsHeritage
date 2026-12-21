@@ -53,6 +53,26 @@ type NamedPerson = {
 export const personName = (person: NamedPerson | null | undefined): string =>
 	[person?.first_name, person?.last_name].filter(Boolean).join(' ') || '?';
 
+export const photoUrls = (
+	props: { photos?: { url?: string | null }[] | null } | null | undefined
+) => (props?.photos ?? []).map((photo) => photo.url ?? '');
+
+/** True when both recipes reference exactly the same photo urls, in the same order. */
+export const samePhotos = (
+	a: Parameters<typeof photoUrls>[0],
+	b: Parameters<typeof photoUrls>[0]
+): boolean => {
+	const x = photoUrls(a);
+	const y = photoUrls(b);
+	return x.length === y.length && x.every((url, i) => url === y[i]);
+};
+
+export const initials = (person: NamedPerson | null | undefined): string =>
+	[person?.first_name, person?.last_name]
+		.map((name) => name?.trim().charAt(0).toUpperCase())
+		.filter(Boolean)
+		.join('') || '?';
+
 export const isLiked = (entry: Pick<RecipeEntry, 'relationship'> | null | undefined): boolean =>
 	entry?.relationship != null;
 

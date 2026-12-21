@@ -68,4 +68,29 @@ describe('createMediaSession', () => {
 
 		expect(fetchMock.mock.calls[0][0]).toContain('/api/recipe/2/media?key=');
 	});
+
+	it('dispose aborts the signal, discards uploads and deletes late uploads', async () => {
+		const session = createMediaSession({ type: 'person', id: 3 });
+		session.trackUpload(a);
+		expect(session.signal.aborted).toBe(false);
+
+		await session.dispose();
+
+		expect(session.signal.aborted).toBe(true);
+		expect(deleted()).toEqual(['people/3/a.png']);
+
+		fetchMock.mockClear();
+		session.trackUpload(c);
+		await vi.waitFor(() => expect(deleted()).toEqual(['people/3/c.png']));
+	});
+
+	it('discard alone keeps the session usable', async () => {
+		const session = createMediaSession({ type: 'person', id: 3 });
+		await session.discard();
+		session.trackUpload(a);
+		await session.discard();
+
+		expect(session.signal.aborted).toBe(false);
+		expect(deleted()).toEqual(['people/3/a.png']);
+	});
 });

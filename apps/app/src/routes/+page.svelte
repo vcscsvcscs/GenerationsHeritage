@@ -255,6 +255,7 @@
 			{#if openPersonPanel}
 				<PersonModal
 					person={selectedPerson}
+					onSaved={(saved) => (selectedPerson = { ...selectedPerson, ...saved })}
 					closeModal={() => {
 						openPersonPanel = false;
 					}}

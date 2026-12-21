@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import PersonAvatar from './PersonAvatar.svelte';
 	import {
 		comments as commentsLabel,
 		add_comment,
@@ -98,9 +99,7 @@
 			{#each comments as c (c.commenter?.id)}
 				<li class="bg-base-200 rounded-box p-3">
 					<div class="text-base-content/60 flex items-center gap-2 text-xs">
-						{#if c.commenter?.profile_picture}
-							<img src={c.commenter.profile_picture} alt="" class="h-5 w-5 rounded-full" />
-						{/if}
+						<PersonAvatar person={c.commenter} />
 						<span class="font-semibold">{personName(c.commenter)}</span>
 						<span>{formatUnixSeconds(c.comment?.sent_at, languageTag()) ?? ''}</span>
 						{#if c.comment?.edited}

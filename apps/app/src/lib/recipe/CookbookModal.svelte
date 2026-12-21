@@ -7,6 +7,7 @@
 	import { canEdit, likedRecipeIds, personName, thumbnailUrl } from './model';
 	import type { CookbookEntry } from './model';
 	import RecipeModal from './RecipeModal.svelte';
+	import PersonAvatar from './PersonAvatar.svelte';
 
 	let {
 		currentUserId = null,
@@ -127,13 +128,7 @@
 										{/if}
 									</div>
 									<div class="text-base-content/60 flex items-center gap-2 text-sm">
-										{#if entry.added_by?.profile_picture}
-											<img
-												src={entry.added_by.profile_picture}
-												alt=""
-												class="h-6 w-6 rounded-full"
-											/>
-										{/if}
+										<PersonAvatar person={entry.added_by} size="h-6 w-6 text-xs" />
 										<span>{personName(entry.added_by)}</span>
 									</div>
 								</div>

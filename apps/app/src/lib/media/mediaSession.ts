@@ -12,6 +12,13 @@ export type MediaSession = {
 	commit(referenced: Iterable<string | null | undefined>): Promise<void>;
 	/** After cancel/close without saving: delete everything uploaded in this session. */
 	discard(): Promise<void>;
+	/**
+	 * Final teardown (modal closed): aborts in-flight uploads via `signal`, deletes this
+	 * session's uploads, and deletes any upload that is tracked after this point.
+	 */
+	dispose(): Promise<void>;
+	/** Aborted by dispose(); pass it to uploads started during this session. */
+	readonly signal: AbortSignal;
 };
 
 export function createMediaSession(
@@ -19,6 +26,8 @@ export function createMediaSession(
 ): MediaSession {
 	const uploaded = new Set<string>();
 	const removed = new Set<string>();
+	const controller = new AbortController();
+	let disposed = false;
 	const resolve = () => (typeof target === 'function' ? target() : target);
 
 	function reset() {
@@ -26,8 +35,17 @@ export function createMediaSession(
 		removed.clear();
 	}
 
-	return {
-		trackUpload: (url) => void uploaded.add(url),
+	const session: MediaSession = {
+		signal: controller.signal,
+		trackUpload(url) {
+			if (!disposed) {
+				uploaded.add(url);
+				return;
+			}
+			// An upload finished after the session was discarded: nothing will ever reference it.
+			const resolved = resolve();
+			if (resolved) void deleteUnreferencedMedia(resolved, [url], []);
+		},
 		markRemoved: (url) => void removed.add(url),
 		async commit(referenced) {
 			const urls = [...uploaded, ...removed];
@@ -41,6 +59,12 @@ export function createMediaSession(
 			const resolved = resolve();
 			reset();
 			if (resolved) await deleteUnreferencedMedia(resolved, urls, []);
+		},
+		async dispose() {
+			disposed = true;
+			controller.abort();
+			await session.discard();
 		}
 	};
+	return session;
 }

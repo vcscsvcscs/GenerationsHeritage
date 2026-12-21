@@ -85,7 +85,6 @@
 			upload={uploadPicture}
 			{onRemoveMedia}
 			onChange={(url) => {
-				person.profile_picture = url;
 				onChange('profile_picture', url);
 			}}
 		/>
@@ -199,13 +198,12 @@
 						class="btn btn-soft btn-accent btn-m"
 						onclick={() => {
 							new_invite_code = uuidv4();
-							person.invite_code = new_invite_code;
 							onChange('invite_code', new_invite_code);
 						}}>{create_invite_code()}</button
 					>
 				{:else}
 					<p>
-						<strong>{invite_code()}:</strong>{person.invite_code}
+						<strong>{invite_code()}:</strong>{new_invite_code}
 					</p>
 				{/if}
 			{/if}

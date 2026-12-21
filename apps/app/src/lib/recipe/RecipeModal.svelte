@@ -25,7 +25,7 @@
 	import { uploadMedia } from '$lib/media/uploadMedia';
 	import { deleteRecipe, getRecipe, likeRecipe, unlikeRecipe, updateRecipe } from './api';
 	import { errorMessage } from './errors';
-	import { canEdit as entryCanEdit, cleanDraft, toDraft } from './model';
+	import { canEdit as entryCanEdit, cleanDraft, photoUrls, samePhotos, toDraft } from './model';
 	import type { RecipeProperties } from './model';
 	type Photos = NonNullable<RecipeProperties['photos']>;
 	import RecipeFields from './RecipeFields.svelte';
@@ -131,7 +131,7 @@
 	function requestClose() {
 		if (working) return;
 		// Uploads that were never saved would stay in storage forever.
-		void mediaSession.discard();
+		void mediaSession.dispose();
 		closeModal();
 	}
 
@@ -147,6 +147,14 @@
 		error = null;
 	}
 
+	async function finishSave(saved: RecipeProperties) {
+		if (!current) return;
+		current = { ...current, props: saved };
+		editorMode = false;
+		onSaved?.();
+		await mediaSession.commit(photoUrls(saved));
+	}
+
 	async function handleSave() {
 		if (!current || busy || draft.name.trim() === '') return;
 		busy = true;
@@ -154,10 +162,17 @@
 		const updated: RecipeProperties = { ...current.props, ...cleanDraft(draft), photos };
 		const result = await updateRecipe(current.id, updated);
 		if (result.ok) {
-			current = { ...current, props: updated };
-			editorMode = false;
-			onSaved?.();
-			await mediaSession.commit(photos.map((photo) => photo.url));
+			await finishSave(updated);
+		} else if (result.status === 0) {
+			// Network error: the response may have been lost after the server applied the change.
+			// Decide from what the server actually stores, never from the lost response.
+			const stored = await getRecipe(current.id);
+			if (stored.ok && stored.data.recipe?.Props && samePhotos(stored.data.recipe.Props, updated)) {
+				await finishSave(stored.data.recipe.Props);
+			} else {
+				// Not applied, or unknown: stay in the editor and keep every upload.
+				error = errorMessage(0);
+			}
 		} else {
 			error = errorMessage(result.status);
 		}
@@ -168,8 +183,8 @@
 		if (!current || working) return;
 		busy = true;
 		error = null;
-		// Must run first: once the recipe is deleted the manage check 404s and cleanup fails.
-		await mediaSession.discard();
+		// Delete is only reachable outside edit mode, so there are no unsaved uploads to discard.
+		// This is a soft delete: stored photos are kept so the recipe can be restored.
 		const result = await deleteRecipe(current.id);
 		busy = false;
 		if (!result.ok && result.status !== 404) {

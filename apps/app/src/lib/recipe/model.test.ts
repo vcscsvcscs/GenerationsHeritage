@@ -8,6 +8,9 @@ import {
 	mergeComment,
 	ownComment,
 	personName,
+	photoUrls,
+	samePhotos,
+	initials,
 	thumbnailUrl,
 	toDraft
 } from './model';
@@ -122,5 +125,24 @@ describe('thumbnailUrl', () => {
 		expect(thumbnailUrl(undefined)).toBeUndefined();
 		expect(thumbnailUrl({ photos: null })).toBeUndefined();
 		expect(thumbnailUrl({})).toBeUndefined();
+	});
+});
+
+describe('photoUrls / samePhotos', () => {
+	it('lists urls and compares them in order', () => {
+		expect(photoUrls({ photos: [{ url: 'a' }, { url: 'b' }] })).toEqual(['a', 'b']);
+		expect(photoUrls(null)).toEqual([]);
+		expect(samePhotos({ photos: [{ url: 'a' }] }, { photos: [{ url: 'a' }] })).toBe(true);
+		expect(samePhotos({ photos: [{ url: 'a' }] }, { photos: [{ url: 'b' }] })).toBe(false);
+		expect(samePhotos({}, { photos: [] })).toBe(true);
+	});
+});
+
+describe('initials', () => {
+	it('uses the first letters of the names', () => {
+		expect(initials({ first_name: 'anna', last_name: 'Kovacs' })).toBe('AK');
+		expect(initials({ first_name: 'Anna' })).toBe('A');
+		expect(initials({})).toBe('?');
+		expect(initials(null)).toBe('?');
 	});
 });
