@@ -23,6 +23,7 @@
 		phone
 	} from '$lib/paraglide/messages';
 	import ImageUploadField from '$lib/media/ImageUploadField.svelte';
+	import type { UploadFn } from '$lib/media/uploadMedia';
 	import { callMessageFunction } from '$lib/i18n';
 	import type { MessageKeys } from '$lib/i18n';
 
@@ -36,7 +37,7 @@
 	) => void;
 	export let onRemoveMedia: (url: string) => void = () => {};
 	/** Uploads a profile picture and resolves with its url. */
-	export let uploadPicture: (file: File) => Promise<string>;
+	export let uploadPicture: UploadFn;
 	let new_invite_code: string | undefined;
 
 	let birth_date: HTMLInputElement;

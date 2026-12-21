@@ -5,6 +5,8 @@
 		unsupported_file_type,
 		upload_failed
 	} from '$lib/paraglide/messages';
+	import { ACCEPT_IMAGE } from './mediaTypes';
+	import type { UploadFn } from './uploadMedia';
 
 	let {
 		value = null,
@@ -24,7 +26,7 @@
 		fallback?: string;
 		buttonLabel?: string;
 		/** Uploads the picked image and resolves with its stored media url. */
-		upload: (file: File) => Promise<string>;
+		upload: UploadFn;
 		/** Called with the new url after a successful upload. */
 		onChange: (url: string) => void;
 		/** Called with the replaced url so the owner can delete it after saving. */
@@ -71,7 +73,7 @@
 	class:opacity-50={uploading}
 />
 {#if editorMode}
-	<input bind:this={input} type="file" accept="image/*" class="hidden" onchange={change} />
+	<input bind:this={input} type="file" accept={ACCEPT_IMAGE} class="hidden" onchange={change} />
 	<button
 		class="btn btn-neutral btn-soft btn-xs"
 		disabled={uploading}

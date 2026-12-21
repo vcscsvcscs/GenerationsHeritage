@@ -588,7 +588,7 @@ export interface components {
         };
         CookbookEntry: {
             recipe?: components["schemas"]["Recipe"];
-            added_by?: components["schemas"]["OptimizedPersonNode"];
+            added_by?: components["schemas"]["RecipePerson"];
             /** @description Likes relationship of added_by, null if added_by only created the recipe */
             relationship?: components["schemas"]["Likes"] | null;
             /** @description Whether the requesting user may update or delete the recipe */
@@ -608,7 +608,7 @@ export interface components {
                 /** @description Unix timestamp in seconds */
                 edited?: number | null;
             };
-            commenter?: components["schemas"]["OptimizedPersonNode"];
+            commenter?: components["schemas"]["RecipePerson"];
         };
         RecipeComments: {
             comments?: components["schemas"]["RecipeComment"][];
@@ -616,7 +616,7 @@ export interface components {
         RecipeVariation: {
             variation?: components["schemas"]["Recipe"];
             variation_relationship?: components["schemas"]["VariationRelationship"];
-            creator?: components["schemas"]["OptimizedPersonNode"];
+            creator?: components["schemas"]["RecipePerson"];
         };
         Admin: {
             id?: number;
@@ -688,6 +688,12 @@ export interface components {
             /** Format: date */
             date?: string;
             name?: string;
+        };
+        /** @description Minimal person reference in recipe responses: only the id and display name */
+        RecipePerson: {
+            id?: number;
+            first_name?: string | null;
+            last_name?: string | null;
         };
     };
     responses: never;
@@ -1603,6 +1609,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2541,6 +2558,17 @@ export interface operations {
                     };
                 };
             };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
             /** @description Internal server error */
             500: {
                 headers: {
@@ -2696,6 +2724,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2896,6 +2935,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

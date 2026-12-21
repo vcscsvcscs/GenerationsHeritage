@@ -102,11 +102,21 @@
 		error = null;
 	}
 
-	async function uploadPhoto(file: File): Promise<string> {
+	async function uploadPhoto(
+		file: File,
+		onProgress?: (fraction: number) => void,
+		signal?: AbortSignal
+	): Promise<string> {
 		if (!current) throw new Error('missing recipe');
 		uploads += 1;
 		try {
-			const url = await uploadMedia({ type: 'recipe', id: current.id }, file);
+			const url = await uploadMedia(
+				{ type: 'recipe', id: current.id },
+				file,
+				undefined,
+				onProgress,
+				signal
+			);
 			mediaSession.trackUpload(url);
 			return url;
 		} finally {

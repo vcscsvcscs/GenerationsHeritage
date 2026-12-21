@@ -6,6 +6,8 @@
 		remove,
 		upload as uploadLabel
 	} from '$lib/paraglide/messages';
+	import { MAX_IMAGE_SIZE_LABEL, MAX_UPLOAD_SIZE_LABEL } from './mediaLimits';
+	import type { UploadFn } from './uploadMedia';
 	import UploadMediaModal from './UploadMediaModal.svelte';
 	import type { MediaField, MediaItem } from './types';
 
@@ -19,7 +21,7 @@
 	export let onChange: (field: MediaField, items: MediaItem[]) => void = () => {};
 	export let onRemoveMedia: (url: string) => void = () => {};
 	/** Uploads a file for the owning entity and resolves with its media url. Hides uploading when unset. */
-	export let upload: ((file: File) => Promise<string>) | undefined = undefined;
+	export let upload: UploadFn | undefined = undefined;
 	let uploadModal = false;
 	let mediaType: 'audio' | 'video' | 'photo' = 'photo';
 
@@ -138,6 +140,7 @@
 		}}
 		{mediaType}
 		{upload}
+		maxSizeLabel={photosOnly ? MAX_IMAGE_SIZE_LABEL : MAX_UPLOAD_SIZE_LABEL}
 		onCreation={addItem}
 	/>
 {/if}

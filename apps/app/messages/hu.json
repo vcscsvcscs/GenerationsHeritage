@@ -196,6 +196,9 @@
 	"error_unauthorized": "Nincs hozzáférése ehhez, vagy lejárt a munkamenet. Kérjük, jelentkezzen be újra.",
 	"error_not_found": "Nem található. Lehet, hogy törölték.",
 	"upload_failed": "A feltöltés sikertelen, kérjük próbáld újra",
+	"max_file_size": "Legfeljebb {size}",
 	"file_too_large": "A fájl túl nagy",
+	"file_empty": "A fájl üres",
+	"session_expired": "A munkamenet lejárt, kérjük jelentkezz be újra",
 	"unsupported_file_type": "Ez a fájltípus nem támogatott"
 }

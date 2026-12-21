@@ -1,48 +1,12 @@
-import { redirect } from '@sveltejs/kit';
-import {
-	deleteMediaKey,
-	json,
-	mediaPrefix,
-	parseAndValidateUpload,
-	parseMediaKey,
-	storeMedia
-} from '$lib/server/media';
+import { deleteMediaKey, json, parseMediaKey, unauthenticated } from '$lib/server/media';
 import { requireManageRecipe } from '$lib/server/recipeAccess';
 import type { RequestEvent } from './$types';
 
 const MISSING_BUCKET = 'Server configuration error. GH_MEDIA R2 bucket missing';
 
-export async function POST(event: RequestEvent): Promise<Response> {
-	if (event.locals.session === null) {
-		return redirect(302, '/login');
-	}
-
-	const bucket = event.platform?.env?.GH_MEDIA;
-	if (!bucket) {
-		return new Response(MISSING_BUCKET, { status: 500 });
-	}
-
-	const recipeId = Number(event.params.ID);
-	if (!Number.isInteger(recipeId) || recipeId <= 0) {
-		return json({ msg: 'invalid recipe id' }, 400);
-	}
-
-	const denied = await requireManageRecipe(recipeId, event.locals.session.userId);
-	if (denied) {
-		return denied;
-	}
-
-	const upload = await parseAndValidateUpload(event.request, { imageOnly: true });
-	if ('error' in upload) {
-		return upload.error;
-	}
-
-	return storeMedia(bucket, mediaPrefix('recipes', recipeId), upload.file);
-}
-
 export async function DELETE(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return unauthenticated();
 	}
 
 	const bucket = event.platform?.env?.GH_MEDIA;

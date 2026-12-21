@@ -27,8 +27,19 @@
 		person.id === undefined ? undefined : { type: 'person', id: person.id }
 	);
 
-	async function uploadFile(file: File, kind?: 'profile_picture') {
-		const url = await uploadMedia({ type: 'person', id: person.id! }, file, kind);
+	async function uploadFile(
+		file: File,
+		kind?: 'profile_picture',
+		onProgress?: (fraction: number) => void,
+		signal?: AbortSignal
+	) {
+		const url = await uploadMedia(
+			{ type: 'person', id: person.id! },
+			file,
+			kind,
+			onProgress,
+			signal
+		);
 		mediaSession.trackUpload(url);
 		return url;
 	}
@@ -100,7 +111,7 @@
 			onRemoveMedia={mediaSession.markRemoved}
 			uploadPicture={person.id === undefined
 				? () => Promise.reject(new Error('missing person id'))
-				: (file) => uploadFile(file, 'profile_picture')}
+				: (file, onProgress, signal) => uploadFile(file, 'profile_picture', onProgress, signal)}
 		/>
 		<MediaGallery
 			photos={person.photos}
@@ -109,7 +120,9 @@
 			{editorMode}
 			onChange={handleGalleryChange}
 			onRemoveMedia={mediaSession.markRemoved}
-			upload={person.id === undefined ? undefined : (file) => uploadFile(file)}
+			upload={person.id === undefined
+				? undefined
+				: (file, onProgress, signal) => uploadFile(file, undefined, onProgress, signal)}
 		/>
 		<LifeEventsTimeline
 			person_life_events={person.life_events}

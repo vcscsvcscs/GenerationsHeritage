@@ -1,68 +1,21 @@
-import { v4 as uuidv4 } from 'uuid';
 import { client } from '$lib/api/client';
 
 export type MediaScope = 'people' | 'recipes';
 
-export const MEDIA_KEY_PATTERN = /^(people|recipes)\/(\d+)\/[0-9a-f-]{36}\.[a-z0-9]{1,8}$/;
-
-export const MAX_MEDIA_SIZE = 25 * 1024 * 1024;
-
-const ALLOWED_TYPE = /^(image|video|audio)\/(?!svg)[\w.+-]+$/;
+export const MEDIA_KEY_PATTERN =
+	/^(people|recipes)\/(0|[1-9]\d{0,15})\/[0-9a-f-]{36}\.[a-z0-9]{1,8}$/;
 
 /** Parses a stored media key into its owning scope and entity id, or null when malformed. */
 export function parseMediaKey(key: string): { scope: MediaScope; id: number } | null {
 	const match = MEDIA_KEY_PATTERN.exec(key);
 	if (!match) return null;
-	return { scope: match[1] as MediaScope, id: Number(match[2]) };
+	const id = Number(match[2]);
+	return Number.isSafeInteger(id) ? { scope: match[1] as MediaScope, id } : null;
 }
 
 /** Builds the `{scope}/{id}/` key prefix used for all media owned by one entity. */
 export function mediaPrefix(scope: MediaScope, id: number): string {
 	return `${scope}/${id}`;
-}
-
-/**
- * Reads and validates a multipart upload (size, presence, type). Returns the file,
- * or an error response to hand back to the client.
- */
-export async function parseAndValidateUpload(
-	request: Request,
-	{ imageOnly = false }: { imageOnly?: boolean } = {}
-): Promise<{ file: File } | { error: Response }> {
-	if (Number(request.headers.get('content-length')) > MAX_MEDIA_SIZE + 1024 * 1024) {
-		return { error: json({ msg: 'file too large' }, 413) };
-	}
-
-	let file: FormDataEntryValue | null;
-	try {
-		file = (await request.formData()).get('file');
-	} catch {
-		return { error: json({ msg: 'invalid multipart body' }, 400) };
-	}
-
-	if (!(file instanceof File) || file.size === 0) {
-		return { error: json({ msg: 'file is missing' }, 400) };
-	}
-	if (!ALLOWED_TYPE.test(file.type) || (imageOnly && !/^image\//.test(file.type))) {
-		return { error: json({ msg: 'unsupported media type' }, 415) };
-	}
-	if (file.size > MAX_MEDIA_SIZE) {
-		return { error: json({ msg: 'file too large' }, 413) };
-	}
-	return { file };
-}
-
-/** Stores a validated file under `{prefix}/{uuid}.{ext}` and returns the 201 response. */
-export async function storeMedia(bucket: R2Bucket, prefix: string, file: File): Promise<Response> {
-	const extension = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1].toLowerCase() ?? 'bin';
-	const key = `${prefix}/${uuidv4()}.${extension}`;
-	try {
-		await bucket.put(key, file, { httpMetadata: { contentType: file.type } });
-	} catch (error) {
-		console.error('Error storing media', error);
-		return json({ msg: 'failed to store media' }, 500);
-	}
-	return json({ url: `/api/media/${key}`, key }, 201);
 }
 
 /** Deletes one object and returns the 204 response (or 500 on failure). */
@@ -74,6 +27,11 @@ export async function deleteMediaKey(bucket: R2Bucket, key: string): Promise<Res
 		return json({ msg: 'failed to delete media' }, 500);
 	}
 	return new Response(null, { status: 204 });
+}
+
+/** JSON 401 for the media API, so fetch/XHR callers see an expired session instead of a login page. */
+export function unauthenticated(): Response {
+	return json({ msg: 'not authenticated' }, 401);
 }
 
 export function json(body: unknown, status: number): Response {

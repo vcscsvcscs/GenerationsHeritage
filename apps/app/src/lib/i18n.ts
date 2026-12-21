@@ -11,7 +11,7 @@ export function callMessageFunction(name: MessageKeys): string {
 	const fn = messages[name];
 	try {
 		if (typeof fn === 'function') {
-			return fn({ thing: '', field: '', page: '', name: '' });
+			return fn({ thing: '', field: '', page: '', name: '', size: '' });
 		} else {
 			throw new Error(`Function ${name} is not callable`);
 		}

@@ -3,21 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 const { GET } = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock('$lib/api/client', () => ({ client: { GET } }));
 
-import {
-	deleteMediaKey,
-	mediaPrefix,
-	parseAndValidateUpload,
-	parseMediaKey,
-	storeMedia
-} from './media';
+import { deleteMediaKey, mediaPrefix, parseMediaKey } from './media';
 
 const UUID = '123e4567-e89b-12d3-a456-426614174000';
-
-function upload(file: File | null) {
-	const body = new FormData();
-	if (file) body.append('file', file);
-	return new Request('http://localhost/x', { method: 'POST', body });
-}
 
 describe('parseMediaKey', () => {
 	it('parses people and recipes keys', () => {
@@ -25,10 +13,19 @@ describe('parseMediaKey', () => {
 		expect(parseMediaKey(`recipes/5/${UUID}.mp4`)).toEqual({ scope: 'recipes', id: 5 });
 	});
 
+	it('accepts id 0 and 16 digit ids that are safe integers', () => {
+		expect(parseMediaKey(`people/0/${UUID}.png`)).toEqual({ scope: 'people', id: 0 });
+		expect(parseMediaKey(`people/9007199254740991/${UUID}.png`)?.id).toBe(9007199254740991);
+	});
+
 	it.each([
 		`other/1/${UUID}.png`,
 		`recipes/1/../2/${UUID}.png`,
 		`recipes/x/${UUID}.png`,
+		`recipes/01/${UUID}.png`,
+		`people/-1/${UUID}.png`,
+		`people/12345678901234567/${UUID}.png`,
+		`people/9999999999999999/${UUID}.png`,
 		'recipes/1/x.png',
 		''
 	])('rejects %s', (key) => {
@@ -36,66 +33,17 @@ describe('parseMediaKey', () => {
 	});
 });
 
-describe('parseAndValidateUpload', () => {
-	it('returns the file', async () => {
-		const file = new File(['d'], 'a.png', { type: 'image/png' });
-		const result = await parseAndValidateUpload(upload(file));
-		expect('file' in result && result.file.name).toBe('a.png');
-	});
-
-	it.each([
-		[null, 400],
-		[new File(['d'], 'a.svg', { type: 'image/svg+xml' }), 415],
-		[new File(['d'], 'a.pdf', { type: 'application/pdf' }), 415]
-	])('rejects invalid uploads with %#', async (file, status) => {
-		const result = await parseAndValidateUpload(upload(file));
-		expect('error' in result && result.error.status).toBe(status);
-	});
-
-	it('rejects non-images when imageOnly', async () => {
-		const result = await parseAndValidateUpload(
-			upload(new File(['d'], 'a.mp4', { type: 'video/mp4' })),
-			{
-				imageOnly: true
-			}
-		);
-		expect('error' in result && result.error.status).toBe(415);
-	});
-
-	it('rejects oversized files', async () => {
-		const big = new File([new Uint8Array(25 * 1024 * 1024 + 1)], 'b.mp4', { type: 'video/mp4' });
-		const result = await parseAndValidateUpload(upload(big));
-		expect('error' in result && result.error.status).toBe(413);
+describe('mediaPrefix', () => {
+	it('builds scoped prefixes', () => {
+		expect(mediaPrefix('recipes', 4)).toBe('recipes/4');
+		expect(mediaPrefix('people', 0)).toBe('people/0');
 	});
 });
 
-describe('storeMedia / deleteMediaKey', () => {
-	it('stores under the prefix, including a recipes prefix', async () => {
-		const put = vi.fn().mockResolvedValue({});
-		const file = new File(['d'], 'Pic.PNG', { type: 'image/png' });
-
-		const response = await storeMedia(
-			{ put } as unknown as R2Bucket,
-			mediaPrefix('recipes', 4),
-			file
-		);
-
-		expect(response.status).toBe(201);
-		const { key, url } = (await response.json()) as { key: string; url: string };
-		expect(key).toMatch(/^recipes\/4\/[0-9a-f-]{36}\.png$/);
-		expect(url).toBe(`/api/media/${key}`);
-	});
-
-	it('maps storage and delete failures to 500', async () => {
+describe('deleteMediaKey', () => {
+	it('maps delete failures to 500', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const bucket = {
-			put: vi.fn().mockRejectedValue(new Error('x')),
-			delete: vi.fn().mockRejectedValue(new Error('x'))
-		} as unknown as R2Bucket;
-
-		expect(
-			(await storeMedia(bucket, 'people/1', new File(['d'], 'a.png', { type: 'image/png' }))).status
-		).toBe(500);
+		const bucket = { delete: vi.fn().mockRejectedValue(new Error('x')) } as unknown as R2Bucket;
 		expect((await deleteMediaKey(bucket, 'people/1/k')).status).toBe(500);
 	});
 
