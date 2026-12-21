@@ -13,7 +13,7 @@
 	} from '$lib/paraglide/messages';
 	import { createRecipe, getPersonRecipes } from './api';
 	import { errorMessage } from './errors';
-	import { canEdit, cleanDraft, emptyDraft, isLiked } from './model';
+	import { canEdit, cleanDraft, emptyDraft, isLiked, thumbnailUrl } from './model';
 	import type { RecipeEntry } from './model';
 	import RecipeFields from './RecipeFields.svelte';
 	import RecipeModal from './RecipeModal.svelte';
@@ -148,6 +148,16 @@
 								selectedEntry = entry;
 							}}
 						>
+							{#if thumbnailUrl(entry.recipe?.Props)}
+								<figure class="h-32 w-full">
+									<img
+										src={thumbnailUrl(entry.recipe?.Props)}
+										alt={entry.recipe?.Props?.name ?? recipe()}
+										class="h-full w-full object-cover"
+										loading="lazy"
+									/>
+								</figure>
+							{/if}
 							<div class="card-body p-4">
 								<div class="flex items-center gap-2">
 									<h4 class="card-title text-base">{entry.recipe?.Props?.name ?? recipe()}</h4>

@@ -507,3 +507,23 @@ func TestDeleteRecipeRelationship(t *testing.T) {
 		})
 	}
 }
+
+func TestCreateRecipeForPersonConvertsPhotos(t *testing.T) {
+	url, name := "/api/media/recipes/1/a.jpg", "Pie"
+	recipe := &api.RecipeProperties{Photos: &[]api.Media{{Url: &url, Name: &name}}}
+
+	mockTx := new(mock.Transaction)
+	mockResult := new(mock.Result)
+	mockResult.On("Single", context.Background()).Return(&neo4j.Record{Keys: []string{"k"}, Values: []any{1}}, nil)
+	mockTx.On("Run", context.Background(), CreateRecipeWithRelationshipCypherQuery, map[string]any{
+		"personId": 123,
+		"Recipe": map[string]any{
+			"photos": []any{map[string]any{"url": url, "name": name}},
+		},
+		"Relationship": map[string]any{},
+	}).Return(mockResult, nil)
+
+	_, err := CreateRecipeForPerson(context.Background(), 123, recipe, nil)(mockTx)
+	require.NoError(t, err)
+	mockTx.AssertExpectations(t)
+}

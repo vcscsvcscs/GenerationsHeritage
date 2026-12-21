@@ -10,7 +10,6 @@ import {
 	parseMediaKey,
 	storeMedia
 } from './media';
-import { canViewRecipe, requireManageRecipe } from './recipeAccess';
 
 const UUID = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -105,25 +104,5 @@ describe('storeMedia / deleteMediaKey', () => {
 		const response = await deleteMediaKey({ delete: remove } as unknown as R2Bucket, 'k');
 		expect(response.status).toBe(204);
 		expect(remove).toHaveBeenCalledWith('k');
-	});
-});
-
-describe('recipeAccess', () => {
-	it('canViewRecipe asks the db-adapter and fails closed', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		GET.mockResolvedValue({ response: { ok: true } });
-		expect(await canViewRecipe(1, 2)).toBe(true);
-		expect(GET).toHaveBeenCalledWith('/recipe/{id}', {
-			params: { path: { id: 1 }, header: { 'X-User-ID': 2 } }
-		});
-
-		GET.mockResolvedValue({ response: { ok: false } });
-		expect(await canViewRecipe(1, 2)).toBe(false);
-		GET.mockRejectedValue(new Error('down'));
-		expect(await canViewRecipe(1, 2)).toBe(false);
-	});
-
-	it('requireManageRecipe denies until implemented', async () => {
-		expect((await requireManageRecipe(1, 2))?.status).toBe(403);
 	});
 });

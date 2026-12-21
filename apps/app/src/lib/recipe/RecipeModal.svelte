@@ -20,10 +20,14 @@
 		delete_action,
 		loading
 	} from '$lib/paraglide/messages';
+	import MediaGallery from '$lib/media/MediaGallery.svelte';
+	import { createMediaSession } from '$lib/media/mediaSession';
+	import { uploadMedia } from '$lib/media/uploadMedia';
 	import { deleteRecipe, getRecipe, likeRecipe, unlikeRecipe, updateRecipe } from './api';
 	import { errorMessage } from './errors';
 	import { canEdit as entryCanEdit, cleanDraft, toDraft } from './model';
 	import type { RecipeProperties } from './model';
+	type Photos = NonNullable<RecipeProperties['photos']>;
 	import RecipeFields from './RecipeFields.svelte';
 	import RecipeComments from './RecipeComments.svelte';
 	import RecipeVariations from './RecipeVariations.svelte';
@@ -59,6 +63,12 @@
 	let busy = $state(false);
 	let isLiked = $state(liked);
 	let draft = $state(toDraft(initial?.recipe));
+	let photos: Photos = $state([]);
+	let uploads = $state(0);
+	const mediaSession = createMediaSession(() =>
+		current ? { type: 'recipe', id: current.id } : undefined
+	);
+	const working = $derived(busy || uploads > 0);
 
 	const rootActive = $derived(trail.length === 0);
 
@@ -84,6 +94,7 @@
 	});
 
 	function goBack() {
+		void mediaSession.discard();
 		current = trail[trail.length - 1] ?? null;
 		trail = trail.slice(0, -1);
 		editorMode = false;
@@ -91,8 +102,37 @@
 		error = null;
 	}
 
+	async function uploadPhoto(file: File): Promise<string> {
+		if (!current) throw new Error('missing recipe');
+		uploads += 1;
+		try {
+			const url = await uploadMedia({ type: 'recipe', id: current.id }, file);
+			mediaSession.trackUpload(url);
+			return url;
+		} finally {
+			uploads -= 1;
+		}
+	}
+
+	function handlePhotosChange(field: string, items: Photos) {
+		if (field === 'photos') photos = items;
+	}
+
+	function requestClose() {
+		if (working) return;
+		// Uploads that were never saved would stay in storage forever.
+		void mediaSession.discard();
+		closeModal();
+	}
+
 	function toggleEdit() {
-		if (!editorMode && current) draft = toDraft(current.props);
+		if (working) return;
+		if (!editorMode && current) {
+			draft = toDraft(current.props);
+			photos = [...(current.props.photos ?? [])];
+		} else {
+			void mediaSession.discard();
+		}
 		editorMode = !editorMode;
 		error = null;
 	}
@@ -101,12 +141,13 @@
 		if (!current || busy || draft.name.trim() === '') return;
 		busy = true;
 		error = null;
-		const updated = { ...current.props, ...cleanDraft(draft) };
+		const updated: RecipeProperties = { ...current.props, ...cleanDraft(draft), photos };
 		const result = await updateRecipe(current.id, updated);
 		if (result.ok) {
 			current = { ...current, props: updated };
 			editorMode = false;
 			onSaved?.();
+			await mediaSession.commit(photos.map((photo) => photo.url));
 		} else {
 			error = errorMessage(result.status);
 		}
@@ -114,9 +155,11 @@
 	}
 
 	async function handleDelete() {
-		if (!current || busy) return;
+		if (!current || working) return;
 		busy = true;
 		error = null;
+		// Must run first: once the recipe is deleted the manage check 404s and cleanup fails.
+		await mediaSession.discard();
 		const result = await deleteRecipe(current.id);
 		busy = false;
 		if (!result.ok && result.status !== 404) {
@@ -134,7 +177,7 @@
 	}
 
 	async function toggleLike() {
-		if (busy) return;
+		if (working) return;
 		busy = true;
 		error = null;
 		const result = isLiked ? await unlikeRecipe(recipeId) : await likeRecipe(recipeId);
@@ -194,17 +237,19 @@
 				</div>
 				<div class="space-x-2">
 					{#if !rootActive && !editorMode}
-						<button class="btn btn-ghost btn-sm" onclick={goBack}>{back()}</button>
+						<button class="btn btn-ghost btn-sm" onclick={goBack} disabled={working}>
+							{back()}
+						</button>
 					{/if}
 					{#if current?.canEdit}
-						<button class="btn btn-secondary btn-sm" onclick={toggleEdit}>
+						<button class="btn btn-secondary btn-sm" onclick={toggleEdit} disabled={working}>
 							{editorMode ? back() : edit()}
 						</button>
 						{#if editorMode}
 							<button
 								class="btn btn-accent btn-sm"
 								onclick={handleSave}
-								disabled={busy || draft.name.trim() === ''}
+								disabled={working || draft.name.trim() === ''}
 							>
 								{save()}
 							</button>
@@ -212,13 +257,13 @@
 							<button
 								class="btn btn-error btn-outline btn-sm"
 								onclick={() => (confirmingDelete = true)}
-								disabled={busy || confirmingDelete}
+								disabled={working || confirmingDelete}
 							>
 								{delete_recipe()}
 							</button>
 						{/if}
 					{/if}
-					<button class="btn btn-error btn-sm" onclick={closeModal}>
+					<button class="btn btn-error btn-sm" onclick={requestClose} disabled={working}>
 						{close()}
 					</button>
 				</div>
@@ -237,7 +282,7 @@
 					<button class="btn btn-ghost btn-sm" onclick={() => (confirmingDelete = false)}>
 						{cancel()}
 					</button>
-					<button class="btn btn-error btn-sm" onclick={handleDelete} disabled={busy}>
+					<button class="btn btn-error btn-sm" onclick={handleDelete} disabled={working}>
 						{delete_action()}
 					</button>
 				</div>
@@ -252,11 +297,21 @@
 			<div class="flex flex-col gap-4 p-2">
 				{#if editorMode}
 					<RecipeFields bind:draft />
+					<MediaGallery
+						photosOnly
+						editorMode
+						{photos}
+						onChange={handlePhotosChange}
+						onRemoveMedia={mediaSession.markRemoved}
+						upload={uploadPhoto}
+					/>
 				{:else}
 					<div>
 						<span class="label font-semibold">{recipe()}</span>
 						<p class="text-lg">{current.props.name ?? '-'}</p>
 					</div>
+
+					<MediaGallery photosOnly photos={current.props.photos} />
 
 					<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 						<div>

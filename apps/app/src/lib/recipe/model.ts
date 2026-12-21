@@ -86,3 +86,7 @@ export const mergeComment = (comments: RecipeComment[], updated: RecipeComment):
 	comments.some((c) => c.commenter?.id === updated.commenter?.id)
 		? comments.map((c) => (c.commenter?.id === updated.commenter?.id ? updated : c))
 		: [...comments, updated];
+
+/** Url of the first photo of a recipe, used as list thumbnail. */
+export const thumbnailUrl = (props: RecipeProperties | undefined | null): string | undefined =>
+	props?.photos?.find((photo) => !!photo.url)?.url;

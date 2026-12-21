@@ -6,7 +6,13 @@
         "description": "Traditional family apple pie recipe",
         "ingredients": ["apples", "flour", "sugar", "butter", "cinnamon"],
         "instructions": ["Preheat oven to 180C", "Mix ingredients", "Bake for 45 minutes"],
-        "notes": "Best served warm"
+        "notes": "Best served warm",
+        "photos": [
+            {
+                "url": "/api/media/recipes/1/00000000-0000-0000-0000-000000000000.jpg",
+                "name": "Fresh from the oven"
+            }
+        ]
     },
     "relationship": {
         "favourite": true,

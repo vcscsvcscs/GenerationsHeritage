@@ -4,7 +4,7 @@
 	import { close, cookbook, recipe, no_recipes } from '$lib/paraglide/messages';
 	import { getCookbook, getPersonRecipes } from './api';
 	import { errorMessage } from './errors';
-	import { canEdit, likedRecipeIds, personName } from './model';
+	import { canEdit, likedRecipeIds, personName, thumbnailUrl } from './model';
 	import type { CookbookEntry } from './model';
 	import RecipeModal from './RecipeModal.svelte';
 
@@ -97,6 +97,16 @@
 								selectedEntry = entry;
 							}}
 						>
+							{#if thumbnailUrl(entry.recipe?.Props)}
+								<figure class="h-32 w-full">
+									<img
+										src={thumbnailUrl(entry.recipe?.Props)}
+										alt={entry.recipe?.Props?.name ?? recipe()}
+										class="h-full w-full object-cover"
+										loading="lazy"
+									/>
+								</figure>
+							{/if}
 							<div class="card-body p-4">
 								<div class="flex items-center justify-between">
 									<div class="flex items-center gap-2">

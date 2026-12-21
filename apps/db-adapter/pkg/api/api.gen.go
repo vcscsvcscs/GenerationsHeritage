@@ -138,6 +138,14 @@ type LikesProperties struct {
 	Rating      *int  `json:"rating"`
 }
 
+// Media defines model for Media.
+type Media struct {
+	Date        *openapi_types.Date `json:"date,omitempty"`
+	Description *string             `json:"description,omitempty"`
+	Name        *string             `json:"name,omitempty"`
+	Url         *string             `json:"url,omitempty"`
+}
+
 // Message defines model for Message.
 type Message struct {
 	Edited  *time.Time `json:"edited"`
@@ -178,14 +186,9 @@ type Person struct {
 
 // PersonProperties defines model for PersonProperties.
 type PersonProperties struct {
-	Aliases   *[]string `json:"aliases"`
-	Allergies *[]string `json:"allergies"`
-	Audios    *[]struct {
-		Date        *openapi_types.Date `json:"date,omitempty"`
-		Description *string             `json:"description,omitempty"`
-		Name        *string             `json:"name,omitempty"`
-		Url         *string             `json:"url,omitempty"`
-	} `json:"audios"`
+	Aliases       *[]string                      `json:"aliases"`
+	Allergies     *[]string                      `json:"allergies"`
+	Audios        *[]Media                       `json:"audios"`
 	Baptized      *string                        `json:"baptized"`
 	BiologicalSex *PersonPropertiesBiologicalSex `json:"biological_sex"`
 	BloodType     *string                        `json:"blood_type"`
@@ -234,17 +237,12 @@ type PersonProperties struct {
 	OccupationToDisplay *string   `json:"occupation_to_display"`
 	Occupations         *[]string `json:"occupations"`
 	Phone               *string   `json:"phone"`
-	Photos              *[]struct {
-		Date        *openapi_types.Date `json:"date,omitempty"`
-		Description *string             `json:"description,omitempty"`
-		Name        *string             `json:"name,omitempty"`
-		Url         *string             `json:"url,omitempty"`
-	} `json:"photos"`
-	PlaceOfBirth   *string `json:"place_of_birth"`
-	PlaceOfDeath   *string `json:"place_of_death"`
-	ProfilePicture *string `json:"profile_picture"`
-	Religion       *string `json:"religion"`
-	Residence      *struct {
+	Photos              *[]Media  `json:"photos"`
+	PlaceOfBirth        *string   `json:"place_of_birth"`
+	PlaceOfDeath        *string   `json:"place_of_death"`
+	ProfilePicture      *string   `json:"profile_picture"`
+	Religion            *string   `json:"religion"`
+	Residence           *struct {
 		AddressLine1 *string `json:"address_line_1,omitempty"`
 		AddressLine2 *string `json:"address_line_2,omitempty"`
 		City         *string `json:"city,omitempty"`
@@ -256,13 +254,8 @@ type PersonProperties struct {
 	Suffixes   *[]string `json:"suffixes"`
 	Titles     *[]string `json:"titles"`
 	Verified   *bool     `json:"verified"`
-	Videos     *[]struct {
-		Date        *openapi_types.Date `json:"date,omitempty"`
-		Description *string             `json:"description,omitempty"`
-		Name        *string             `json:"name,omitempty"`
-		Url         *string             `json:"url,omitempty"`
-	} `json:"videos"`
-	Weight *float32 `json:"weight"`
+	Videos     *[]Media  `json:"videos"`
+	Weight     *float32  `json:"weight"`
 }
 
 // PersonPropertiesBiologicalSex defines model for PersonProperties.BiologicalSex.
@@ -358,7 +351,7 @@ type RecipeProperties struct {
 		Name *string `json:"name,omitempty"`
 		Said *string `json:"said,omitempty"`
 	} `json:"others_said"`
-	Photo *string `json:"photo"`
+	Photos *[]Media `json:"photos"`
 }
 
 // RecipeRelationshipInput defines model for RecipeRelationshipInput.

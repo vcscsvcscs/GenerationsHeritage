@@ -3474,66 +3474,21 @@
                     "photos": {
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "properties": {
-                                "url": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string"
-                                },
-                                "date": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "name": {
-                                    "type": "string"
-                                }
-                            }
+                            "$ref": "#/components/schemas/Media"
                         },
                         "nullable": true
                     },
                     "videos": {
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "properties": {
-                                "url": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string"
-                                },
-                                "date": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "name": {
-                                    "type": "string"
-                                }
-                            }
+                            "$ref": "#/components/schemas/Media"
                         },
                         "nullable": true
                     },
                     "audios": {
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "properties": {
-                                "url": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string"
-                                },
-                                "date": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "name": {
-                                    "type": "string"
-                                }
-                            }
+                            "$ref": "#/components/schemas/Media"
                         },
                         "nullable": true
                     },
@@ -3994,10 +3949,6 @@
                         },
                         "nullable": true
                     },
-                    "photo": {
-                        "type": "string",
-                        "nullable": true
-                    },
                     "notes": {
                         "type": "string",
                         "nullable": true
@@ -4019,6 +3970,13 @@
                                 }
                             }
                         }
+                    },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "nullable": true
                     }
                 }
             },
@@ -4373,6 +4331,24 @@
                     "created_at": {
                         "type": "integer",
                         "description": "Unix timestamp in seconds"
+                    }
+                }
+            },
+            "Media": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "name": {
+                        "type": "string"
                     }
                 }
             }

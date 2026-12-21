@@ -8,6 +8,7 @@ import {
 	mergeComment,
 	ownComment,
 	personName,
+	thumbnailUrl,
 	toDraft
 } from './model';
 import type { RecipeComment, RecipeEntry } from './model';
@@ -107,5 +108,19 @@ describe('comments', () => {
 		const edited = { comment: { message: 'a2', edited: 5 }, commenter: { id: 1 } };
 		expect(mergeComment([mine, other], edited)).toEqual([edited, other]);
 		expect(mergeComment([other], mine)).toEqual([other, mine]);
+	});
+});
+
+describe('thumbnailUrl', () => {
+	it('returns the first photo with a url', () => {
+		expect(thumbnailUrl({ photos: [{ name: 'x' }, { url: '/a.jpg' }, { url: '/b.jpg' }] })).toBe(
+			'/a.jpg'
+		);
+	});
+
+	it('is undefined without photos', () => {
+		expect(thumbnailUrl(undefined)).toBeUndefined();
+		expect(thumbnailUrl({ photos: null })).toBeUndefined();
+		expect(thumbnailUrl({})).toBeUndefined();
 	});
 });

@@ -430,27 +430,9 @@ export interface components {
             occupations?: string[] | null;
             occupation_to_display?: string | null;
             limit?: number | null;
-            photos?: {
-                url?: string;
-                description?: string;
-                /** Format: date */
-                date?: string;
-                name?: string;
-            }[] | null;
-            videos?: {
-                url?: string;
-                description?: string;
-                /** Format: date */
-                date?: string;
-                name?: string;
-            }[] | null;
-            audios?: {
-                url?: string;
-                description?: string;
-                /** Format: date */
-                date?: string;
-                name?: string;
-            }[] | null;
+            photos?: components["schemas"]["Media"][] | null;
+            videos?: components["schemas"]["Media"][] | null;
+            audios?: components["schemas"]["Media"][] | null;
             profile_picture?: string | null;
             verified?: boolean | null;
             email?: string | null;
@@ -575,13 +557,13 @@ export interface components {
             description?: string | null;
             ingredients?: string[] | null;
             instructions?: string[] | null;
-            photo?: string | null;
             notes?: string | null;
             others_said?: {
                 id?: number;
                 name?: string;
                 said?: string;
             }[] | null;
+            photos?: components["schemas"]["Media"][] | null;
         };
         Recipe: {
             Id?: number;
@@ -699,6 +681,13 @@ export interface components {
             notes?: string | null;
             /** @description Unix timestamp in seconds */
             created_at?: number;
+        };
+        Media: {
+            url?: string;
+            description?: string;
+            /** Format: date */
+            date?: string;
+            name?: string;
         };
     };
     responses: never;
