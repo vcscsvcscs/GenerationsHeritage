@@ -3,8 +3,14 @@ import { file_too_large, unsupported_file_type, upload_failed } from '$lib/parag
 
 const MEDIA_URL_PREFIX = '/api/media/';
 
+export type MediaTarget = { type: 'person' | 'recipe'; id: string | number };
+
+function mediaEndpoint(target: MediaTarget): string {
+	return `/api/${target.type}/${target.id}/media`;
+}
+
 export async function uploadMedia(
-	personId: string | number,
+	target: MediaTarget,
 	file: File,
 	kind?: 'profile_picture'
 ): Promise<string> {
@@ -13,7 +19,7 @@ export async function uploadMedia(
 
 	let response: Response;
 	try {
-		response = await fetch(`/api/person/${personId}/media${kind ? `?kind=${kind}` : ''}`, {
+		response = await fetch(`${mediaEndpoint(target)}${kind ? `?kind=${kind}` : ''}`, {
 			method: 'POST',
 			body
 		});
@@ -35,12 +41,12 @@ export async function uploadMedia(
 	return ((await response.json()) as { url: string }).url;
 }
 
-export async function deleteMedia(personId: string | number, url: string): Promise<void> {
+export async function deleteMedia(target: MediaTarget, url: string): Promise<void> {
 	if (!url.startsWith(MEDIA_URL_PREFIX)) return;
 
 	const key = encodeURIComponent(url.slice(MEDIA_URL_PREFIX.length));
 	try {
-		const response = await fetch(`/api/person/${personId}/media?key=${key}`, {
+		const response = await fetch(`${mediaEndpoint(target)}?key=${key}`, {
 			method: 'DELETE'
 		});
 		if (!response.ok) console.error('Error deleting media, status:', response.status);
@@ -49,20 +55,26 @@ export async function deleteMedia(personId: string | number, url: string): Promi
 	}
 }
 
+/** Deletes every url in `urls` that is not in `referenced`. */
 export async function deleteUnreferencedMedia(
-	personId: string | number,
+	target: MediaTarget,
 	urls: Iterable<string>,
-	person: components['schemas']['PersonProperties']
+	referenced: Iterable<string | null | undefined>
 ): Promise<void> {
-	const referenced = new Set([
+	const keep = new Set(referenced);
+	await Promise.all(
+		[...new Set(urls)].filter((url) => !keep.has(url)).map((url) => deleteMedia(target, url))
+	);
+}
+
+/** All media urls a person currently references (profile picture, photos, videos, audios). */
+export function personMediaUrls(
+	person: components['schemas']['PersonProperties']
+): (string | null | undefined)[] {
+	return [
 		person.profile_picture,
 		...[person.photos, person.videos, person.audios].flatMap((items) =>
 			(items ?? []).map((item) => item.url)
 		)
-	]);
-	await Promise.all(
-		[...new Set(urls)]
-			.filter((url) => !referenced.has(url))
-			.map((url) => deleteMedia(personId, url))
-	);
+	];
 }

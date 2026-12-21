@@ -9,11 +9,10 @@
 		media_title,
 		missing_field,
 		photos,
-		upload,
+		upload as uploadLabel,
 		upload_failed,
 		video
 	} from '$lib/paraglide/messages';
-	import { uploadMedia } from '$lib/profile/uploadMedia';
 
 	export let closeModal: () => void;
 	export let onCreation: (newMedia: {
@@ -23,7 +22,8 @@
 		date?: string;
 	}) => void = () => {};
 	export let mediaType: 'audio' | 'video' | 'photo' = 'photo';
-	export let personId: string | number;
+	/** Uploads the selected file and resolves with its stored media url. */
+	export let upload: (file: File) => Promise<string>;
 
 	let selectedFile: File | null = null;
 	let uploading = false;
@@ -58,7 +58,7 @@
 		uploading = true;
 		error = '';
 		try {
-			const url = await uploadMedia(personId, selectedFile);
+			const url = await upload(selectedFile);
 			onCreation({
 				url,
 				name,
@@ -76,7 +76,7 @@
 
 <div class="modal modal-open z-8">
 	<div class="modal-box w-full max-w-xl">
-		<h3 class="text-lg font-bold">{upload()} {mediaLabel}</h3>
+		<h3 class="text-lg font-bold">{uploadLabel()} {mediaLabel}</h3>
 
 		<div class="form-control mt-4">
 			<label for="mfile" class="label">{file()}</label>
@@ -133,7 +133,7 @@
 					<span class="loading loading-spinner loading-xs"></span>
 					{loading()}
 				{:else}
-					{upload()}
+					{uploadLabel()}
 				{/if}
 			</button>
 		</div>
