@@ -11,7 +11,7 @@ import (
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
-func (srv *server) CommentOnRecipe(c *gin.Context, id int, params api.CommentOnRecipeParams) {
+func (srv *server) CommentOnRecipe(c *gin.Context, id int, params api.CommentOnRecipeParams) { //nolint:dupl // handler boilerplate
 	var body api.CommentOnRecipeJSONRequestBody
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
@@ -34,7 +34,7 @@ func (srv *server) CommentOnRecipe(c *gin.Context, id int, params api.CommentOnR
 	defer qCancel()
 	res, err := session.ExecuteWrite(qctx, memgraph.CommentOnRecipe(qctx, params.XUserID, id, body.Message))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}
@@ -42,7 +42,7 @@ func (srv *server) CommentOnRecipe(c *gin.Context, id int, params api.CommentOnR
 	c.JSON(http.StatusOK, res)
 }
 
-func (srv *server) GetRecipeComments(c *gin.Context, id int, params api.GetRecipeCommentsParams) { //nolint:dupl // handler boilerplate
+func (srv *server) GetRecipeComments(c *gin.Context, id int, params api.GetRecipeCommentsParams) {
 	session := srv.createSessionWithTimeout(c.Request.Context())
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
 
@@ -66,7 +66,7 @@ func (srv *server) GetRecipeComments(c *gin.Context, id int, params api.GetRecip
 	c.JSON(http.StatusOK, res)
 }
 
-func (srv *server) UpdateRecipeComment(c *gin.Context, id int, params api.UpdateRecipeCommentParams) {
+func (srv *server) UpdateRecipeComment(c *gin.Context, id int, params api.UpdateRecipeCommentParams) { //nolint:dupl // handler boilerplate
 	var body api.UpdateRecipeCommentJSONRequestBody
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})

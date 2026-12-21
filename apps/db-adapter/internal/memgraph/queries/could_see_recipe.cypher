@@ -1,11 +1,13 @@
 MATCH (viewer:Person)
 WHERE id(viewer) = $userId
-OPTIONAL MATCH (viewer)-[:Admin]->(managed:Person)
-WITH viewer, collect(managed) AS managed
-OPTIONAL MATCH (viewer)-[:Parent|Child|Sibling|Spouse*1..%d]-(relative:Person)
-WITH viewer, managed, collect(DISTINCT relative) AS relatives
-UNWIND [viewer] + managed + relatives AS member
-MATCH (member)-[:Likes|Created]->(r:Recipe)
+MATCH (viewer)-[:Likes|Created]->(r:Recipe)
 WHERE id(r) = $recipeId
 RETURN r
-LIMIT 1
+UNION
+MATCH (viewer:Person)-[:Admin]->(:Person)-[:Likes|Created]->(r:Recipe)
+WHERE id(viewer) = $userId AND id(r) = $recipeId
+RETURN r
+UNION
+MATCH (viewer:Person)-[:Parent|Child|Sibling|Spouse *BFS ..%d]-(relative:Person)-[:Likes|Created]->(r:Recipe)
+WHERE id(viewer) = $userId AND id(r) = $recipeId
+RETURN r

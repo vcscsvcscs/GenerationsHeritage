@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	testifymock "github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/internal/memgraph/mock"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
@@ -93,9 +94,9 @@ func TestGetRecipe(t *testing.T) {
 
 func TestUpdateAndSoftDeleteRecipeNotFound(t *testing.T) {
 	t.Run("update", func(t *testing.T) {
-		mockTx := txRunning(UpdateRecipeCypherQuery, map[string]any{"id": 123, "props": map[string]any{}}, emptyResult())
+		mockTx := txRunning(UpdateRecipeQuery(nil), map[string]any{"id": 123, "props": map[string]any{}}, emptyResult())
 
-		_, err := UpdateRecipe(context.Background(), 123, &api.RecipeProperties{})(mockTx)
+		_, err := UpdateRecipe(context.Background(), 123, &api.RecipeProperties{}, nil)(mockTx)
 
 		require.ErrorIs(t, err, ErrNotFound)
 	})
@@ -114,7 +115,8 @@ func TestGetFamilyCookbook(t *testing.T) {
 	params := map[string]any{"id": 7}
 
 	t.Run("embeds the distance in the query", func(t *testing.T) {
-		require.Contains(t, query, "*1..3")
+		require.Contains(t, query, "*BFS ..3")
+		require.NotContains(t, query, "*1..", "unbounded path enumeration is exponential, BFS must be used")
 		require.NotContains(t, query, "%d")
 	})
 
@@ -166,7 +168,8 @@ func TestCouldSeeRecipe(t *testing.T) {
 	params := map[string]any{"recipeId": 2, "userId": 1}
 
 	t.Run("reaches as far as the cookbook does", func(t *testing.T) {
-		require.Contains(t, query, fmt.Sprintf("*1..%d", MaxCookbookDistance))
+		require.Contains(t, query, fmt.Sprintf("*BFS ..%d", MaxCookbookDistance))
+		require.NotContains(t, query, "*1..", "unbounded path enumeration is exponential, BFS must be used")
 	})
 
 	t.Run("allowed", func(t *testing.T) {
@@ -186,5 +189,72 @@ func TestCouldSeeRecipe(t *testing.T) {
 
 		require.EqualError(t, err, "user 1 does not have permission to see recipe 2")
 		require.Nil(t, result)
+	})
+}
+
+// personProjectionsAreTrimmed asserts a person projection in query exposes nothing but id, first_name and last_name.
+func personProjectionsAreTrimmed(t *testing.T, name, query string) {
+	t.Helper()
+
+	for _, leaked := range []string{"born", "died", "profile_picture", "biological_sex", "middle_name", "aliases", "labels"} {
+		require.NotContains(t, query, leaked, "%s must not return %s", name, leaked)
+	}
+	require.Contains(t, query, "first_name")
+	require.Contains(t, query, "last_name")
+}
+
+func TestRecipeQueriesOnlyReturnPersonIdAndName(t *testing.T) {
+	personProjectionsAreTrimmed(t, "cookbook", GetFamilyCookbookCypherQueryTemplate)
+	personProjectionsAreTrimmed(t, "variations", GetRecipeVariationsCypherQueryTemplate)
+	personProjectionsAreTrimmed(t, "comments", GetRecipeCommentsCypherQuery)
+	personProjectionsAreTrimmed(t, "comment on recipe", CommentOnRecipeCypherQuery)
+	personProjectionsAreTrimmed(t, "update recipe comment", UpdateRecipeCommentCypherQuery)
+}
+
+func TestGetRecipeVariationsFiltersByViewerVisibility(t *testing.T) {
+	query := fmt.Sprintf(GetRecipeVariationsCypherQueryTemplate, MaxCookbookDistance)
+
+	require.Contains(t, query, "id(viewer) = $userId")
+	require.Contains(t, query, "(viewer)-[:Admin]->(managed:Person)")
+	require.Contains(t, query, fmt.Sprintf("*BFS ..%d", MaxCookbookDistance))
+	require.Contains(t, query, "member IN visibleTo", "each variation must be liked or created by someone the viewer can see")
+	require.NotContains(t, query, "%d")
+}
+
+func TestCommentOnRecipeResetsEdited(t *testing.T) {
+	require.Contains(t, CommentOnRecipeCypherQuery, "c.edited = null")
+}
+
+func TestCreateOnMissingNodeIsNotFound(t *testing.T) {
+	t.Run("recipe for a missing person", func(t *testing.T) {
+		mockTx := txRunning(CreateRecipeWithRelationshipCypherQuery, testifymock.Anything, emptyResult())
+
+		_, err := CreateRecipeForPerson(context.Background(), 1, &api.RecipeProperties{}, nil)(mockTx)
+
+		require.ErrorIs(t, err, ErrNotFound)
+	})
+
+	t.Run("recipe relationship", func(t *testing.T) {
+		mockTx := txRunning(CreateRecipeRelationshipCypherQuery, testifymock.Anything, emptyResult())
+
+		_, err := CreateRecipeRelationship(context.Background(), 1, 2, nil)(mockTx)
+
+		require.ErrorIs(t, err, ErrNotFound)
+	})
+
+	t.Run("recipe variation", func(t *testing.T) {
+		mockTx := txRunning(CreateRecipeVariationCypherQuery, testifymock.Anything, emptyResult())
+
+		_, err := CreateRecipeVariation(context.Background(), 2, 1, &api.RecipeProperties{}, "", nil)(mockTx)
+
+		require.ErrorIs(t, err, ErrNotFound)
+	})
+
+	t.Run("comment", func(t *testing.T) {
+		mockTx := txRunning(CommentOnRecipeCypherQuery, testifymock.Anything, emptyResult())
+
+		_, err := CommentOnRecipe(context.Background(), 1, 2, "hi")(mockTx)
+
+		require.ErrorIs(t, err, ErrNotFound)
 	})
 }

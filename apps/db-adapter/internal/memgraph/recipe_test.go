@@ -27,6 +27,7 @@ func TestCreateRecipeForPerson(t *testing.T) {
 					Values: []any{"recipeValue", "relValue"},
 					Keys:   []string{"recipe", "relationship"},
 				}
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(mockRecord, nil)
 				mockTx.On("Run", context.Background(), CreateRecipeWithRelationshipCypherQuery, map[string]any{
 					"personId":     123,
@@ -57,6 +58,7 @@ func TestCreateRecipeForPerson(t *testing.T) {
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
 				mockResult := new(mock.Result)
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(nil, errors.New("single error"))
 				mockTx.On("Run", context.Background(), CreateRecipeWithRelationshipCypherQuery, map[string]any{
 					"personId":     123,
@@ -106,6 +108,7 @@ func TestGetRecipesByPersonId(t *testing.T) {
 					Values: []any{[]any{"entry1"}},
 					Keys:   []string{"entries"},
 				}
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(mockRecord, nil)
 				mockTx.On("Run", context.Background(), GetRecipesByPersonIdCypherQuery, map[string]any{
 					"id":     123,
@@ -168,7 +171,7 @@ func TestUpdateRecipe(t *testing.T) {
 				}
 				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(mockRecord, nil)
-				mockTx.On("Run", context.Background(), UpdateRecipeCypherQuery, map[string]any{
+				mockTx.On("Run", context.Background(), UpdateRecipeQuery(nil), map[string]any{
 					"id":    123,
 					"props": map[string]any{},
 				}).Return(mockResult, nil)
@@ -181,7 +184,7 @@ func TestUpdateRecipe(t *testing.T) {
 			name: "Error during Run",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
-				mockTx.On("Run", context.Background(), UpdateRecipeCypherQuery, map[string]any{
+				mockTx.On("Run", context.Background(), UpdateRecipeQuery(nil), map[string]any{
 					"id":    123,
 					"props": map[string]any{},
 				}).Return(nil, errors.New("run error"))
@@ -197,7 +200,7 @@ func TestUpdateRecipe(t *testing.T) {
 				mockResult := new(mock.Result)
 				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(nil, errors.New("single error"))
-				mockTx.On("Run", context.Background(), UpdateRecipeCypherQuery, map[string]any{
+				mockTx.On("Run", context.Background(), UpdateRecipeQuery(nil), map[string]any{
 					"id":    123,
 					"props": map[string]any{},
 				}).Return(mockResult, nil)
@@ -214,7 +217,7 @@ func TestUpdateRecipe(t *testing.T) {
 			recipe := &api.RecipeProperties{}
 
 			mockTx := tc.mockTxSetup()
-			work := UpdateRecipe(ctx, 123, recipe)
+			work := UpdateRecipe(ctx, 123, recipe, nil)
 			result, err := work(mockTx)
 
 			if tc.expectedError != nil {
@@ -406,6 +409,7 @@ func TestCreateRecipeRelationship(t *testing.T) {
 					Values: []any{"relValue"},
 					Keys:   []string{"relationship"},
 				}
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(mockRecord, nil)
 				mockTx.On("Run", context.Background(), CreateRecipeRelationshipCypherQuery, map[string]any{
 					"personId":     1,
@@ -514,6 +518,7 @@ func TestCreateRecipeForPersonConvertsPhotos(t *testing.T) {
 
 	mockTx := new(mock.Transaction)
 	mockResult := new(mock.Result)
+	mockResult.On("Peek", context.Background()).Return(true)
 	mockResult.On("Single", context.Background()).Return(&neo4j.Record{Keys: []string{"k"}, Values: []any{1}}, nil)
 	mockTx.On("Run", context.Background(), CreateRecipeWithRelationshipCypherQuery, map[string]any{
 		"personId": 123,

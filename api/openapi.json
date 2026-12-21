@@ -1336,6 +1336,21 @@
                             }
                         }
                     },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "500": {
                         "description": "Internal server error",
                         "content": {
@@ -2713,6 +2728,21 @@
                             }
                         }
                     },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "500": {
                         "description": "Internal server error",
                         "content": {
@@ -2871,6 +2901,21 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3240,6 +3285,21 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4056,7 +4116,7 @@
                         "$ref": "#/components/schemas/Recipe"
                     },
                     "added_by": {
-                        "$ref": "#/components/schemas/OptimizedPersonNode"
+                        "$ref": "#/components/schemas/RecipePerson"
                     },
                     "relationship": {
                         "allOf": [
@@ -4116,7 +4176,7 @@
                         }
                     },
                     "commenter": {
-                        "$ref": "#/components/schemas/OptimizedPersonNode"
+                        "$ref": "#/components/schemas/RecipePerson"
                     }
                 }
             },
@@ -4141,7 +4201,7 @@
                         "$ref": "#/components/schemas/VariationRelationship"
                     },
                     "creator": {
-                        "$ref": "#/components/schemas/OptimizedPersonNode"
+                        "$ref": "#/components/schemas/RecipePerson"
                     }
                 }
             },
@@ -4349,6 +4409,23 @@
                     },
                     "name": {
                         "type": "string"
+                    }
+                }
+            },
+            "RecipePerson": {
+                "type": "object",
+                "description": "Minimal person reference in recipe responses: only the id and display name",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "first_name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "nullable": true
                     }
                 }
             }

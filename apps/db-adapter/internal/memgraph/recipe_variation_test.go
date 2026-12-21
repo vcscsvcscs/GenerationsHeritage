@@ -3,6 +3,7 @@ package memgraph
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -44,6 +45,7 @@ func TestCreateRecipeVariation(t *testing.T) {
 
 	t.Run("single error", func(t *testing.T) {
 		mockResult := new(mock.Result)
+		mockResult.On("Peek", context.Background()).Return(true)
 		mockResult.On("Single", context.Background()).Return(nil, errors.New("single error"))
 		mockTx := txRunning(CreateRecipeVariationCypherQuery, testifymock.Anything, mockResult)
 
@@ -54,7 +56,8 @@ func TestCreateRecipeVariation(t *testing.T) {
 }
 
 func TestGetRecipeVariations(t *testing.T) {
-	params := map[string]any{"recipeId": 2}
+	params := map[string]any{"recipeId": 2, "userId": 5}
+	query := fmt.Sprintf(GetRecipeVariationsCypherQueryTemplate, MaxCookbookDistance)
 	keys := []string{"variation", "variation_relationship", "creator"}
 
 	t.Run("collects every variation", func(t *testing.T) {
@@ -64,7 +67,7 @@ func TestGetRecipeVariations(t *testing.T) {
 			{Keys: keys, Values: []any{"v2", "r2", "c2"}},
 		}, nil)
 
-		result, err := GetRecipeVariations(context.Background(), 2)(txRunning(GetRecipeVariationsCypherQuery, params, mockResult))
+		result, err := GetRecipeVariations(context.Background(), 2, 5)(txRunning(query, params, mockResult))
 
 		require.NoError(t, err)
 		require.Equal(t, map[string]any{"variations": []map[string]any{
@@ -77,7 +80,7 @@ func TestGetRecipeVariations(t *testing.T) {
 		mockResult := new(mock.Result)
 		mockResult.On("Collect", context.Background()).Return([]*neo4j.Record{}, nil)
 
-		result, err := GetRecipeVariations(context.Background(), 2)(txRunning(GetRecipeVariationsCypherQuery, params, mockResult))
+		result, err := GetRecipeVariations(context.Background(), 2, 5)(txRunning(query, params, mockResult))
 
 		require.NoError(t, err)
 		require.Equal(t, map[string]any{"variations": []map[string]any{}}, result)
@@ -87,7 +90,7 @@ func TestGetRecipeVariations(t *testing.T) {
 		mockResult := new(mock.Result)
 		mockResult.On("Collect", context.Background()).Return(nil, errors.New("collect error"))
 
-		_, err := GetRecipeVariations(context.Background(), 2)(txRunning(GetRecipeVariationsCypherQuery, params, mockResult))
+		_, err := GetRecipeVariations(context.Background(), 2, 5)(txRunning(query, params, mockResult))
 
 		require.EqualError(t, err, "collect error")
 	})

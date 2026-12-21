@@ -182,12 +182,12 @@ var CreateRecipeWithRelationshipCypherQuery string
 //go:embed queries/get_recipes_by_person_id.cypher
 var GetRecipesByPersonIdCypherQuery string
 
-// Requires id, props parameters.
+// Requires id, props parameters. The %s placeholder takes an optional REMOVE clause, see UpdateRecipeQuery.
 //
 // returns recipe
 //
 //go:embed queries/update_recipe.cypher
-var UpdateRecipeCypherQuery string
+var UpdateRecipeCypherQueryTemplate string
 
 // Requires id parameter.
 //
@@ -254,12 +254,13 @@ var CouldSeeRecipeCypherQueryTemplate string
 //go:embed queries/create_recipe_variation.cypher
 var CreateRecipeVariationCypherQuery string
 
-// Requires recipeId parameter.
+// Requires recipeId, userId parameters. Distance is embedded via fmt.Sprintf.
+// Only variations userId could see (as per CouldSeeRecipe) are returned; creator holds just id, first_name, last_name.
 //
 // returns variation, variation_relationship (notes, created_at), creator
 //
 //go:embed queries/get_recipe_variations.cypher
-var GetRecipeVariationsCypherQuery string
+var GetRecipeVariationsCypherQueryTemplate string
 
 // Requires personId, recipeId, Comment parameters.
 //

@@ -11,7 +11,7 @@ import (
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
-func (srv *server) GetRecipesByPersonId(
+func (srv *server) GetRecipesByPersonId( //nolint:dupl // handler boilerplate
 	c *gin.Context, id int, params api.GetRecipesByPersonIdParams,
 ) {
 	session := srv.createSessionWithTimeout(c.Request.Context())
@@ -64,7 +64,7 @@ func (srv *server) CreateRecipeForPerson(
 		qctx, id, &body.Recipe, body.Relationship,
 	))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}

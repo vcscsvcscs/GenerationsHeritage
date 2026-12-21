@@ -39,7 +39,7 @@ func CreateRecipeVariation(
 			return nil, err
 		}
 
-		record, err := result.Single(ctx)
+		record, err := singleOrNotFound(ctx, result)
 		if err != nil {
 			return nil, err
 		}
@@ -48,10 +48,15 @@ func CreateRecipeVariation(
 	}
 }
 
-func GetRecipeVariations(ctx context.Context, recipeId int) neo4j.ManagedTransactionWork {
+// GetRecipeVariations retrieves the variations of a recipe that userId could see themselves
+// (see CouldSeeRecipe), with their creators reduced to id, first_name and last_name.
+func GetRecipeVariations(ctx context.Context, recipeId, userId int) neo4j.ManagedTransactionWork {
+	query := fmt.Sprintf(GetRecipeVariationsCypherQueryTemplate, MaxCookbookDistance)
+
 	return func(tx neo4j.ManagedTransaction) (any, error) {
-		result, err := tx.Run(ctx, GetRecipeVariationsCypherQuery, map[string]any{
+		result, err := tx.Run(ctx, query, map[string]any{
 			"recipeId": recipeId,
+			"userId":   userId,
 		})
 		if err != nil {
 			return nil, err

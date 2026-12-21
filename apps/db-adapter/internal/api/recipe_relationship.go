@@ -81,7 +81,7 @@ func (srv *server) CreateRecipeRelationship(
 		qctx, personId, id, body.Relationship,
 	))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}

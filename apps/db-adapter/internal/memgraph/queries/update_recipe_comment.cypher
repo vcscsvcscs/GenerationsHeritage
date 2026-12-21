@@ -9,10 +9,5 @@ RETURN {
 } AS comment, {
   id: id(p),
   first_name: p.first_name,
-  middle_name: p.middle_name,
-  last_name: p.last_name,
-  born: p.born,
-  biological_sex: p.biological_sex,
-  died: p.died,
-  profile_picture: p.profile_picture
+  last_name: p.last_name
 } AS commenter

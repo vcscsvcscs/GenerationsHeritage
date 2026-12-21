@@ -1,6 +1,6 @@
 MATCH (n:Person)
 WHERE id(n) = $id
-OPTIONAL MATCH (n)-[:Parent|Child|Sibling|Spouse*1..%d]-(relative:Person)
+OPTIONAL MATCH (n)-[:Parent|Child|Sibling|Spouse *BFS ..%d]-(relative:Person)
 WITH n, collect(DISTINCT relative) + [n] AS family
 UNWIND family AS member
 MATCH (member)-[:Likes|Created]->(r:Recipe)
@@ -20,12 +20,7 @@ RETURN collect({
   added_by: {
     id: id(member),
     first_name: member.first_name,
-    middle_name: member.middle_name,
-    last_name: member.last_name,
-    born: member.born,
-    biological_sex: member.biological_sex,
-    died: member.died,
-    profile_picture: member.profile_picture
+    last_name: member.last_name
   },
   relationship: relationship
 }) as entries

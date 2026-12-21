@@ -95,7 +95,8 @@ type Cookbook struct {
 
 // CookbookEntry defines model for CookbookEntry.
 type CookbookEntry struct {
-	AddedBy *OptimizedPersonNode `json:"added_by,omitempty"`
+	// AddedBy Minimal person reference in recipe responses: only the id and display name
+	AddedBy *RecipePerson `json:"added_by,omitempty"`
 
 	// CanEdit Whether the requesting user may update or delete the recipe
 	CanEdit *bool   `json:"can_edit,omitempty"`
@@ -299,7 +300,9 @@ type RecipeComment struct {
 		// SentAt Unix timestamp in seconds
 		SentAt *int `json:"sent_at,omitempty"`
 	} `json:"comment,omitempty"`
-	Commenter *OptimizedPersonNode `json:"commenter,omitempty"`
+
+	// Commenter Minimal person reference in recipe responses: only the id and display name
+	Commenter *RecipePerson `json:"commenter,omitempty"`
 }
 
 // RecipeCommentInput defines model for RecipeCommentInput.
@@ -330,6 +333,13 @@ type RecipeEntry struct {
 
 	// Relationship Likes relationship of the person, null if the person only created the recipe
 	Relationship *Likes `json:"relationship"`
+}
+
+// RecipePerson Minimal person reference in recipe responses: only the id and display name
+type RecipePerson struct {
+	FirstName *string `json:"first_name"`
+	Id        *int    `json:"id,omitempty"`
+	LastName  *string `json:"last_name"`
 }
 
 // RecipeProperties defines model for RecipeProperties.
@@ -363,7 +373,8 @@ type RecipeRelationshipInput struct {
 
 // RecipeVariation defines model for RecipeVariation.
 type RecipeVariation struct {
-	Creator               *OptimizedPersonNode   `json:"creator,omitempty"`
+	// Creator Minimal person reference in recipe responses: only the id and display name
+	Creator               *RecipePerson          `json:"creator,omitempty"`
 	Variation             *Recipe                `json:"variation,omitempty"`
 	VariationRelationship *VariationRelationship `json:"variation_relationship,omitempty"`
 }

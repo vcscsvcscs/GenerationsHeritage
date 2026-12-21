@@ -27,7 +27,7 @@ func CreateRecipeForPerson(
 			return nil, err
 		}
 
-		record, err := result.Single(ctx)
+		record, err := singleOrNotFound(ctx, result)
 		if err != nil {
 			return nil, err
 		}
@@ -80,10 +80,15 @@ func GetRecipe(ctx context.Context, recipeId, userId int) neo4j.ManagedTransacti
 	}
 }
 
-func UpdateRecipe(ctx context.Context, id int, recipe *api.RecipeProperties) neo4j.ManagedTransactionWork { //nolint:lll // mirrors UpdatePerson
+// UpdateRecipe sets the non nil properties of recipe and removes the properties named in remove.
+// Names in remove that are not RecipeProperties fields are ignored.
+func UpdateRecipe(
+	ctx context.Context, id int, recipe *api.RecipeProperties, remove []string,
+) neo4j.ManagedTransactionWork {
 	convertedRecipe := StructToMap(recipe)
+	query := UpdateRecipeQuery(remove)
 	return func(tx neo4j.ManagedTransaction) (any, error) {
-		result, err := tx.Run(ctx, UpdateRecipeCypherQuery, map[string]any{
+		result, err := tx.Run(ctx, query, map[string]any{
 			"id":    id,
 			"props": convertedRecipe,
 		})
@@ -176,7 +181,7 @@ func CreateRecipeRelationship(
 			return nil, err
 		}
 
-		record, err := result.Single(ctx)
+		record, err := singleOrNotFound(ctx, result)
 		if err != nil {
 			return nil, err
 		}

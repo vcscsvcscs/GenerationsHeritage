@@ -50,6 +50,7 @@ func TestGetRecipeComments(t *testing.T) {
 
 	t.Run("single error", func(t *testing.T) {
 		mockResult := new(mock.Result)
+		mockResult.On("Peek", context.Background()).Return(true)
 		mockResult.On("Single", context.Background()).Return(nil, errors.New("single error"))
 
 		_, err := GetRecipeComments(context.Background(), 2)(txRunning(GetRecipeCommentsCypherQuery, params, mockResult))

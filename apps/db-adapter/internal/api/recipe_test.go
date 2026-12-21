@@ -284,3 +284,43 @@ func TestGetRecipesByPersonId(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, w.Code)
 	})
 }
+
+func TestCreateOnMissingNodeIsNotFound(t *testing.T) {
+	t.Run("recipe for a missing person", func(t *testing.T) {
+		srv := recipeServer(nil, nil, memgraph.ErrNotFound)
+		c, w := jsonRequest(t, http.MethodPost, `{"recipe": {"name": "Pie"}}`)
+
+		srv.CreateRecipeForPerson(c, 1, api.CreateRecipeForPersonParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusNotFound, w.Code)
+	})
+
+	t.Run("comment", func(t *testing.T) {
+		srv := recipeServer([]error{nil}, nil, memgraph.ErrNotFound)
+		c, w := jsonRequest(t, http.MethodPost, `{"message": "hi"}`)
+
+		srv.CommentOnRecipe(c, 5, api.CommentOnRecipeParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusNotFound, w.Code)
+	})
+}
+
+func TestUpdateRecipeRequestBody(t *testing.T) {
+	t.Run("explicit nulls are accepted", func(t *testing.T) {
+		srv := recipeServer([]error{nil}, map[string]any{"name": "x"}, nil)
+		c, w := jsonRequest(t, http.MethodPatch, `{"name": null, "notes": "n"}`)
+
+		srv.UpdateRecipe(c, 5, api.UpdateRecipeParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusOK, w.Code)
+	})
+
+	t.Run("a body that is not an object is rejected", func(t *testing.T) {
+		srv := recipeServer(nil, nil, nil)
+		c, w := jsonRequest(t, http.MethodPatch, `[1]`)
+
+		srv.UpdateRecipe(c, 5, api.UpdateRecipeParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -60,8 +61,23 @@ func (srv *server) GetRecipe(c *gin.Context, id int, params api.GetRecipeParams)
 }
 
 func (srv *server) UpdateRecipe(c *gin.Context, id int, params api.UpdateRecipeParams) {
+	body, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
+
+		return
+	}
+
 	var recipe *api.RecipeProperties
-	if err := c.ShouldBindJSON(&recipe); err != nil {
+	if err = json.Unmarshal(body, &recipe); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
+
+		return
+	}
+
+	// Properties explicitly set to null are removed from the recipe.
+	remove, err := memgraph.RecipeNullProperties(body)
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
 
 		return
@@ -72,7 +88,7 @@ func (srv *server) UpdateRecipe(c *gin.Context, id int, params api.UpdateRecipeP
 
 	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer acancel()
-	if err := auth.CouldManageRecipe(actx, session, id, params.XUserID); err != nil {
+	if err = auth.CouldManageRecipe(actx, session, id, params.XUserID); err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprintf("User does not have access to this recipe: %v", err)})
 
 		return
@@ -80,7 +96,7 @@ func (srv *server) UpdateRecipe(c *gin.Context, id int, params api.UpdateRecipeP
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpdateRecipe(qctx, id, recipe))
+	res, err := session.ExecuteWrite(qctx, memgraph.UpdateRecipe(qctx, id, recipe, remove))
 	if err != nil {
 		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 

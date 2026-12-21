@@ -41,7 +41,7 @@ func (srv *server) CreateRecipeVariation(c *gin.Context, id int, params api.Crea
 		qctx, id, params.XUserID, &body.Recipe, variationNotes, body.Relationship,
 	))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}
@@ -63,7 +63,7 @@ func (srv *server) GetRecipeVariations(c *gin.Context, id int, params api.GetRec
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	res, err := session.ExecuteRead(qctx, memgraph.GetRecipeVariations(qctx, id))
+	res, err := session.ExecuteRead(qctx, memgraph.GetRecipeVariations(qctx, id, params.XUserID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
 
