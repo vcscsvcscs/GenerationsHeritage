@@ -120,6 +120,14 @@ type LikesProperties struct {
 	LikeIt      *bool `json:"like_it"`
 }
 
+// Media defines model for Media.
+type Media struct {
+	Date        *openapi_types.Date `json:"date,omitempty"`
+	Description *string             `json:"description,omitempty"`
+	Name        *string             `json:"name,omitempty"`
+	Url         *string             `json:"url,omitempty"`
+}
+
 // Message defines model for Message.
 type Message struct {
 	Edited  *time.Time `json:"edited"`
@@ -160,14 +168,9 @@ type Person struct {
 
 // PersonProperties defines model for PersonProperties.
 type PersonProperties struct {
-	Aliases   *[]string `json:"aliases"`
-	Allergies *[]string `json:"allergies"`
-	Audios    *[]struct {
-		Date        *openapi_types.Date `json:"date,omitempty"`
-		Description *string             `json:"description,omitempty"`
-		Name        *string             `json:"name,omitempty"`
-		Url         *string             `json:"url,omitempty"`
-	} `json:"audios"`
+	Aliases       *[]string                      `json:"aliases"`
+	Allergies     *[]string                      `json:"allergies"`
+	Audios        *[]Media                       `json:"audios"`
 	Baptized      *string                        `json:"baptized"`
 	BiologicalSex *PersonPropertiesBiologicalSex `json:"biological_sex"`
 	BloodType     *string                        `json:"blood_type"`
@@ -216,17 +219,12 @@ type PersonProperties struct {
 	OccupationToDisplay *string   `json:"occupation_to_display"`
 	Occupations         *[]string `json:"occupations"`
 	Phone               *string   `json:"phone"`
-	Photos              *[]struct {
-		Date        *openapi_types.Date `json:"date,omitempty"`
-		Description *string             `json:"description,omitempty"`
-		Name        *string             `json:"name,omitempty"`
-		Url         *string             `json:"url,omitempty"`
-	} `json:"photos"`
-	PlaceOfBirth   *string `json:"place_of_birth"`
-	PlaceOfDeath   *string `json:"place_of_death"`
-	ProfilePicture *string `json:"profile_picture"`
-	Religion       *string `json:"religion"`
-	Residence      *struct {
+	Photos              *[]Media  `json:"photos"`
+	PlaceOfBirth        *string   `json:"place_of_birth"`
+	PlaceOfDeath        *string   `json:"place_of_death"`
+	ProfilePicture      *string   `json:"profile_picture"`
+	Religion            *string   `json:"religion"`
+	Residence           *struct {
 		AddressLine1 *string `json:"address_line_1,omitempty"`
 		AddressLine2 *string `json:"address_line_2,omitempty"`
 		City         *string `json:"city,omitempty"`
@@ -238,13 +236,8 @@ type PersonProperties struct {
 	Suffixes   *[]string `json:"suffixes"`
 	Titles     *[]string `json:"titles"`
 	Verified   *bool     `json:"verified"`
-	Videos     *[]struct {
-		Date        *openapi_types.Date `json:"date,omitempty"`
-		Description *string             `json:"description,omitempty"`
-		Name        *string             `json:"name,omitempty"`
-		Url         *string             `json:"url,omitempty"`
-	} `json:"videos"`
-	Weight *float32 `json:"weight"`
+	Videos     *[]Media  `json:"videos"`
+	Weight     *float32  `json:"weight"`
 }
 
 // PersonPropertiesBiologicalSex defines model for PersonProperties.BiologicalSex.
@@ -292,7 +285,7 @@ type RecipeProperties struct {
 		Name *string `json:"name,omitempty"`
 		Said *string `json:"said,omitempty"`
 	} `json:"others_said"`
-	Photo *string `json:"photo"`
+	Photos *[]Media `json:"photos"`
 }
 
 // Relationship defines model for Relationship.
@@ -408,6 +401,11 @@ type GetRecipesByPersonIdParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
+// CreateRecipeParams defines parameters for CreateRecipe.
+type CreateRecipeParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
 // CreatePersonAndRelationshipJSONBody defines parameters for CreatePersonAndRelationship.
 type CreatePersonAndRelationshipJSONBody struct {
 	Person       PersonRegistration                       `json:"person"`
@@ -428,6 +426,11 @@ type SoftDeleteRecipeParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
+// GetRecipeByIdParams defines parameters for GetRecipeById.
+type GetRecipeByIdParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
 // UpdateRecipeParams defines parameters for UpdateRecipe.
 type UpdateRecipeParams struct {
 	XUserID int `json:"X-User-ID"`
@@ -440,16 +443,16 @@ type HardDeleteRecipeParams struct {
 
 // DeleteRecipeRelationshipParams defines parameters for DeleteRecipeRelationship.
 type DeleteRecipeRelationshipParams struct {
+	// PersonId Person id
 	PersonId int `form:"personId" json:"personId"`
 	XUserID  int `json:"X-User-ID"`
 }
 
 // CreateRecipeRelationshipJSONBody defines parameters for CreateRecipeRelationship.
 type CreateRecipeRelationshipJSONBody struct {
-	Id           int `json:"id"`
-	Relationship struct {
-		Schema *LikesProperties `json:"schema,omitempty"`
-	} `json:"relationship"`
+	// Id Person id
+	Id           int             `json:"id"`
+	Relationship LikesProperties `json:"relationship"`
 }
 
 // CreateRecipeRelationshipParams defines parameters for CreateRecipeRelationship.
@@ -510,6 +513,9 @@ type CreatePersonByGoogleIdJSONRequestBody = PersonRegistration
 
 // UpdatePersonJSONRequestBody defines body for UpdatePerson for application/json ContentType.
 type UpdatePersonJSONRequestBody = PersonProperties
+
+// CreateRecipeJSONRequestBody defines body for CreateRecipe for application/json ContentType.
+type CreateRecipeJSONRequestBody = RecipeProperties
 
 // CreatePersonAndRelationshipJSONRequestBody defines body for CreatePersonAndRelationship for application/json ContentType.
 type CreatePersonAndRelationshipJSONRequestBody CreatePersonAndRelationshipJSONBody
@@ -588,25 +594,31 @@ type ServerInterface interface {
 	// Hard delete a person by ID
 	// (DELETE /person/{id}/hard-delete)
 	HardDeletePerson(c *gin.Context, id int, params HardDeletePersonParams)
-	// Get recipes by person ID
+	// Get recipes by person ID (recipes the person created or likes, with the Created/Likes relationships)
 	// (GET /person/{id}/recipes)
 	GetRecipesByPersonId(c *gin.Context, id int, params GetRecipesByPersonIdParams)
+	// Create a recipe for a person. The person in the path becomes the creator: (:Person)-[:Created]->(:Recipe). Requires the user to be the person or an admin of the person.
+	// (POST /person/{id}/recipes)
+	CreateRecipe(c *gin.Context, id int, params CreateRecipeParams)
 	// Create a person and relationship
 	// (POST /person_and_relationship/{id})
 	CreatePersonAndRelationship(c *gin.Context, id int, params CreatePersonAndRelationshipParams)
 	// Soft delete a recipe by ID
 	// (DELETE /recipe/{id})
 	SoftDeleteRecipe(c *gin.Context, id int, params SoftDeleteRecipeParams)
+	// Get a recipe by ID
+	// (GET /recipe/{id})
+	GetRecipeById(c *gin.Context, id int, params GetRecipeByIdParams)
 	// Update a recipe by ID
 	// (PATCH /recipe/{id})
 	UpdateRecipe(c *gin.Context, id int, params UpdateRecipeParams)
 	// Hard delete a recipe by ID
 	// (DELETE /recipe/{id}/hard-delete)
 	HardDeleteRecipe(c *gin.Context, id int, params HardDeleteRecipeParams)
-	// Delete a relationship with a recipe
+	// Delete the Likes relationship between a person (personId query) and the recipe in the path
 	// (DELETE /recipe/{id}/relationship)
 	DeleteRecipeRelationship(c *gin.Context, id int, params DeleteRecipeRelationshipParams)
-	// Create a relationship with an existing recipe
+	// Create (or update) a Likes relationship between a person and the recipe in the path. Body id is the person id.
 	// (POST /recipe/{id}/relationship)
 	CreateRecipeRelationship(c *gin.Context, id int, params CreateRecipeRelationshipParams)
 	// Create a relationship between two persons
@@ -1575,6 +1587,57 @@ func (siw *ServerInterfaceWrapper) GetRecipesByPersonId(c *gin.Context) {
 	siw.Handler.GetRecipesByPersonId(c, id, params)
 }
 
+// CreateRecipe operation middleware
+func (siw *ServerInterfaceWrapper) CreateRecipe(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateRecipeParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateRecipe(c, id, params)
+}
+
 // CreatePersonAndRelationship operation middleware
 func (siw *ServerInterfaceWrapper) CreatePersonAndRelationship(c *gin.Context) {
 
@@ -1675,6 +1738,57 @@ func (siw *ServerInterfaceWrapper) SoftDeleteRecipe(c *gin.Context) {
 	}
 
 	siw.Handler.SoftDeleteRecipe(c, id, params)
+}
+
+// GetRecipeById operation middleware
+func (siw *ServerInterfaceWrapper) GetRecipeById(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRecipeByIdParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetRecipeById(c, id, params)
 }
 
 // UpdateRecipe operation middleware
@@ -2166,8 +2280,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.PATCH(options.BaseURL+"/person/:id", wrapper.UpdatePerson)
 	router.DELETE(options.BaseURL+"/person/:id/hard-delete", wrapper.HardDeletePerson)
 	router.GET(options.BaseURL+"/person/:id/recipes", wrapper.GetRecipesByPersonId)
+	router.POST(options.BaseURL+"/person/:id/recipes", wrapper.CreateRecipe)
 	router.POST(options.BaseURL+"/person_and_relationship/:id", wrapper.CreatePersonAndRelationship)
 	router.DELETE(options.BaseURL+"/recipe/:id", wrapper.SoftDeleteRecipe)
+	router.GET(options.BaseURL+"/recipe/:id", wrapper.GetRecipeById)
 	router.PATCH(options.BaseURL+"/recipe/:id", wrapper.UpdateRecipe)
 	router.DELETE(options.BaseURL+"/recipe/:id/hard-delete", wrapper.HardDeleteRecipe)
 	router.DELETE(options.BaseURL+"/recipe/:id/relationship", wrapper.DeleteRecipeRelationship)

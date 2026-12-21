@@ -1152,7 +1152,7 @@
         },
         "/person/{id}/recipes": {
             "get": {
-                "summary": "Get recipes by person ID",
+                "summary": "Get recipes by person ID (recipes the person created or likes, with the Created/Likes relationships)",
                 "operationId": "getRecipesByPersonId",
                 "parameters": [
                     {
@@ -1193,6 +1193,95 @@
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "summary": "Create a recipe for a person. The person in the path becomes the creator: (:Person)-[:Created]->(:Recipe). Requires the user to be the person or an admin of the person.",
+                "operationId": "createRecipe",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecipeProperties"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Recipe created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Recipe"
                                 }
                             }
                         }
@@ -2203,6 +2292,85 @@
                         }
                     }
                 }
+            },
+            "get": {
+                "summary": "Get a recipe by ID",
+                "operationId": "getRecipeById",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Recipe retrieved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Recipe"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/recipe/{id}/hard-delete": {
@@ -2281,7 +2449,7 @@
         },
         "/recipe/{id}/relationship": {
             "post": {
-                "summary": "Create a relationship with an existing recipe",
+                "summary": "Create (or update) a Likes relationship between a person and the recipe in the path. Body id is the person id.",
                 "operationId": "createRecipeRelationship",
                 "parameters": [
                     {
@@ -2290,7 +2458,8 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
-                        }
+                        },
+                        "description": "Recipe id"
                     },
                     {
                         "name": "X-User-ID",
@@ -2313,15 +2482,11 @@
                                 ],
                                 "properties": {
                                     "id": {
-                                        "type": "integer"
+                                        "type": "integer",
+                                        "description": "Person id"
                                     },
                                     "relationship": {
-                                        "type": "object",
-                                        "properties": {
-                                            "schema": {
-                                                "$ref": "#/components/schemas/LikesProperties"
-                                            }
-                                        }
+                                        "$ref": "#/components/schemas/LikesProperties"
                                     }
                                 }
                             }
@@ -2387,7 +2552,7 @@
                 }
             },
             "delete": {
-                "summary": "Delete a relationship with a recipe",
+                "summary": "Delete the Likes relationship between a person (personId query) and the recipe in the path",
                 "operationId": "deleteRecipeRelationship",
                 "parameters": [
                     {
@@ -2396,7 +2561,8 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
-                        }
+                        },
+                        "description": "Recipe id"
                     },
                     {
                         "name": "personId",
@@ -2404,7 +2570,8 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
-                        }
+                        },
+                        "description": "Person id"
                     },
                     {
                         "name": "X-User-ID",
@@ -2470,6 +2637,24 @@
     },
     "components": {
         "schemas": {
+            "Media": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
             "PersonProperties": {
                 "type": "object",
                 "properties": {
@@ -2596,66 +2781,21 @@
                     "photos": {
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "properties": {
-                                "url": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string"
-                                },
-                                "date": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "name": {
-                                    "type": "string"
-                                }
-                            }
+                            "$ref": "#/components/schemas/Media"
                         },
                         "nullable": true
                     },
                     "videos": {
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "properties": {
-                                "url": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string"
-                                },
-                                "date": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "name": {
-                                    "type": "string"
-                                }
-                            }
+                            "$ref": "#/components/schemas/Media"
                         },
                         "nullable": true
                     },
                     "audios": {
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "properties": {
-                                "url": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string"
-                                },
-                                "date": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "name": {
-                                    "type": "string"
-                                }
-                            }
+                            "$ref": "#/components/schemas/Media"
                         },
                         "nullable": true
                     },
@@ -3116,8 +3256,11 @@
                         },
                         "nullable": true
                     },
-                    "photo": {
-                        "type": "string",
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
                         "nullable": true
                     },
                     "notes": {
@@ -3213,7 +3356,7 @@
                     "id": {
                         "type": "integer"
                     },
-                    "label":{
+                    "label": {
                         "type": "array",
                         "items": {
                             "type": "string"

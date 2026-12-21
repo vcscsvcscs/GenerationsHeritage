@@ -167,3 +167,55 @@ var DeleteCommentCypherQuery string
 //
 //go:embed queries/comments_on_profile.cypher
 var CommentsOnProfileCypherQuery string
+
+// Requires id as the creator person and Recipe parameters.
+//
+// Creates (:Person)-[:Created]->(:Recipe), returns r as recipe
+//
+//go:embed queries/create_recipe.cypher
+var CreateRecipeCypherQuery string
+
+// Requires id and includeDeleted parameters.
+//
+// returns r as recipe and the creator person id as creator_id (null if there is none)
+//
+//go:embed queries/get_recipe_by_id.cypher
+var GetRecipeByIdCypherQuery string
+
+// Requires id of the person parameter.
+//
+// returns recipeRelations (Likes and Created relationships) and recipes
+//
+//go:embed queries/get_recipes_by_person_id.cypher
+var GetRecipesByPersonIdCypherQuery string
+
+// Requires id, props parameters.
+//
+// returns r as recipe
+//
+//go:embed queries/update_recipe.cypher
+var UpdateRecipeCypherQuery string
+
+// Requires id parameter.
+//
+// returns labels(r) AS labels, r AS recipe
+//
+//go:embed queries/soft_delete_recipe_by_id.cypher
+var SoftDeleteRecipeCypherQuery string
+
+// Requires id parameter.
+//
+//go:embed queries/hard_delete_recipe_by_id.cypher
+var HardDeleteRecipeCypherQuery string
+
+// Requires id1 as person, id2 as recipe and relationship parameters.
+//
+// returns l as relationship
+//
+//go:embed queries/create_recipe_likes.cypher
+var CreateRecipeLikesCypherQuery string
+
+// Requires id1 as person and id2 as recipe parameters.
+//
+//go:embed queries/delete_recipe_likes.cypher
+var DeleteRecipeLikesCypherQuery string

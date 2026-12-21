@@ -1,0 +1,18 @@
+{
+    "name": "Grandma's goulash",
+    "origin": "Hungary",
+    "category": "main course",
+    "first_recorded": "1975-03-12",
+    "description": "A slow cooked beef stew",
+    "ingredients": ["beef", "onion", "paprika"],
+    "instructions": ["Fry the onion", "Add the beef and paprika", "Simmer for two hours"],
+    "photos": [
+        {
+            "url": "https://example.com/goulash.jpg",
+            "name": "goulash",
+            "description": "Fresh from the pot",
+            "date": "1980-01-01"
+        }
+    ],
+    "notes": "Serve with bread"
+}

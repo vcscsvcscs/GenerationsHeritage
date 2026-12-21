@@ -1,0 +1,8 @@
+{
+    "id": 6,
+    "relationship": {
+        "favourite": true,
+        "like_it": true,
+        "could_make_it": false
+    }
+}
