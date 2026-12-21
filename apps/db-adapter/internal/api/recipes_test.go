@@ -13,6 +13,7 @@ import (
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j/dbtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/internal/memgraph"
 	memgraphMock "github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/internal/memgraph/mock"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
@@ -23,16 +24,19 @@ func recipeLookupResult(creator any, allowedAdmin int64) map[string]any {
 		props["allow_admin_access"] = []any{map[string]any{"id": allowedAdmin, "name": "Friend"}}
 	}
 
-	return map[string]any{"recipe": dbtype.Node{Id: 3, Props: props}, "creator_id": creator}
+	return map[string]any{"recipe": dbtype.Node{ElementId: "3", Props: props}, "creator_id": creator}
 }
 
 // newRecipeTestServer returns a server whose first ExecuteRead returns the recipe lookup result and whose
 // following ExecuteRead calls (permission checks against the db) fail, unless authorized is true.
-func newRecipeTestServer(lookup any, authorized bool) (*server, *memgraphMock.SessionWithContext) {
+// When lookupErr is given, every ExecuteRead fails with it.
+func newRecipeTestServer(lookup any, authorized bool, lookupErr ...error) (*server, *memgraphMock.SessionWithContext) {
 	mockSession := new(memgraphMock.SessionWithContext)
 	mockDriver := new(memgraphMock.DriverWithContext)
 	mockDriver.On("NewSession", mock.Anything, mock.Anything).Return(mockSession)
 	switch {
+	case len(lookupErr) > 0:
+		mockSession.On("ExecuteRead", mock.Anything, mock.Anything, mock.Anything).Return(nil, lookupErr[0])
 	case authorized:
 		mockSession.On("ExecuteRead", mock.Anything, mock.Anything, mock.Anything).Return(lookup, nil)
 	case lookup == nil:
@@ -91,12 +95,16 @@ func TestGetRecipeById(t *testing.T) {
 	})
 
 	t.Run("Recipe not found", func(t *testing.T) {
-		mockSession := new(memgraphMock.SessionWithContext)
-		mockDriver := new(memgraphMock.DriverWithContext)
-		mockDriver.On("NewSession", mock.Anything, mock.Anything).Return(mockSession)
-		mockSession.On("ExecuteRead", mock.Anything, mock.Anything, mock.Anything).Return(nil, errors.New("not found"))
-		mockSession.On("Close", mock.Anything).Return(nil)
-		srv := &server{db: mockDriver, dbOpTimeout: 5 * time.Second}
+		srv, _ := newRecipeTestServer(nil, false, memgraph.ErrRecipeNotFound)
+		c, w := newTestContext(t, http.MethodGet, "/recipe/3", "")
+
+		srv.GetRecipeById(c, 3, api.GetRecipeByIdParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusNotFound, w.Code)
+	})
+
+	t.Run("Database error", func(t *testing.T) {
+		srv, _ := newRecipeTestServer(nil, false, errors.New("db down"))
 		c, w := newTestContext(t, http.MethodGet, "/recipe/3", "")
 
 		srv.GetRecipeById(c, 3, api.GetRecipeByIdParams{XUserID: 1})
@@ -105,10 +113,58 @@ func TestGetRecipeById(t *testing.T) {
 	})
 }
 
+func TestCanManageRecipe(t *testing.T) {
+	t.Run("Creator can manage", func(t *testing.T) {
+		srv, _ := newRecipeTestServer(recipeLookupResult(int64(1), 0), false)
+		c, w := newTestContext(t, http.MethodGet, "/recipe/3/manage", "")
+
+		srv.CanManageRecipe(c, 3, api.CanManageRecipeParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Contains(t, w.Body.String(), "msg")
+	})
+
+	t.Run("User listed in allow_admin_access can manage", func(t *testing.T) {
+		srv, _ := newRecipeTestServer(recipeLookupResult(int64(1), 7), false)
+		c, w := newTestContext(t, http.MethodGet, "/recipe/3/manage", "")
+
+		srv.CanManageRecipe(c, 3, api.CanManageRecipeParams{XUserID: 7})
+
+		assert.Equal(t, http.StatusOK, w.Code)
+	})
+
+	t.Run("Stranger is forbidden", func(t *testing.T) {
+		srv, _ := newRecipeTestServer(recipeLookupResult(int64(1), 0), false)
+		c, w := newTestContext(t, http.MethodGet, "/recipe/3/manage", "")
+
+		srv.CanManageRecipe(c, 3, api.CanManageRecipeParams{XUserID: 2})
+
+		assert.Equal(t, http.StatusForbidden, w.Code)
+	})
+
+	t.Run("Recipe not found", func(t *testing.T) {
+		srv, _ := newRecipeTestServer(nil, false, memgraph.ErrRecipeNotFound)
+		c, w := newTestContext(t, http.MethodGet, "/recipe/3/manage", "")
+
+		srv.CanManageRecipe(c, 3, api.CanManageRecipeParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusNotFound, w.Code)
+	})
+
+	t.Run("Database error", func(t *testing.T) {
+		srv, _ := newRecipeTestServer(nil, false, errors.New("db down"))
+		c, w := newTestContext(t, http.MethodGet, "/recipe/3/manage", "")
+
+		srv.CanManageRecipe(c, 3, api.CanManageRecipeParams{XUserID: 1})
+
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
+	})
+}
+
 func TestUpdateRecipe(t *testing.T) {
 	t.Run("Creator can update", func(t *testing.T) {
 		srv, session := newRecipeTestServer(recipeLookupResult(int64(1), 0), false)
-		session.On("ExecuteWrite", mock.Anything, mock.Anything, mock.Anything).Return(dbtype.Node{Id: 3}, nil)
+		session.On("ExecuteWrite", mock.Anything, mock.Anything, mock.Anything).Return(dbtype.Node{ElementId: "3"}, nil)
 		c, w := newTestContext(t, http.MethodPatch, "/recipe/3", `{"name": "Soup"}`)
 
 		srv.UpdateRecipe(c, 3, api.UpdateRecipeParams{XUserID: 1})
@@ -119,7 +175,7 @@ func TestUpdateRecipe(t *testing.T) {
 
 	t.Run("User listed in allow_admin_access can update", func(t *testing.T) {
 		srv, session := newRecipeTestServer(recipeLookupResult(int64(1), 7), false)
-		session.On("ExecuteWrite", mock.Anything, mock.Anything, mock.Anything).Return(dbtype.Node{Id: 3}, nil)
+		session.On("ExecuteWrite", mock.Anything, mock.Anything, mock.Anything).Return(dbtype.Node{ElementId: "3"}, nil)
 		c, w := newTestContext(t, http.MethodPatch, "/recipe/3", `{"name": "Soup"}`)
 
 		srv.UpdateRecipe(c, 3, api.UpdateRecipeParams{XUserID: 7})

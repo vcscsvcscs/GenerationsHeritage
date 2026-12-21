@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -12,8 +13,13 @@ import (
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
+const (
+	recipeNoAccessMsg = "User does not have access to this recipe: "
+	descriptionKey    = "description"
+)
+
 // getRecipeForAccess loads the recipe (and its creator) used by the permission checks.
-// It writes the error response and returns false when the recipe could not be loaded.
+// It writes the error response (404 when the recipe does not exist) and returns false when the recipe could not be loaded.
 func (srv *server) getRecipeForAccess(
 	c *gin.Context, session neo4j.SessionWithContext, id int, includeDeleted bool,
 ) (any, bool) {
@@ -21,7 +27,11 @@ func (srv *server) getRecipeForAccess(
 	defer rCancel()
 	recipe, err := session.ExecuteRead(rctx, memgraph.GetRecipeById(rctx, id, includeDeleted))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		status := http.StatusInternalServerError
+		if errors.Is(err, memgraph.ErrRecipeNotFound) {
+			status = http.StatusNotFound
+		}
+		c.JSON(status, gin.H{"msg": err.Error()})
 
 		return nil, false
 	}
@@ -42,12 +52,33 @@ func (srv *server) GetRecipeById(c *gin.Context, id int, params api.GetRecipeByI
 	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer acancel()
 	if err := auth.CouldSeeRecipe(actx, session, recipe, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this recipe: ", err.Error())})
+		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint(recipeNoAccessMsg, err.Error())})
 
 		return
 	}
 
 	c.JSON(http.StatusOK, recipe.(map[string]any)["recipe"])
+}
+
+// CanManageRecipe tells whether the user can update, delete or attach media to the recipe.
+func (srv *server) CanManageRecipe(c *gin.Context, id int, params api.CanManageRecipeParams) {
+	session := srv.createSessionWithTimeout(c.Request.Context())
+	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
+
+	recipe, ok := srv.getRecipeForAccess(c, session, id, false)
+	if !ok {
+		return
+	}
+
+	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
+	defer acancel()
+	if err := auth.CouldManageRecipe(actx, session, recipe, params.XUserID); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"msg": fmt.Sprint(recipeNoAccessMsg, err.Error())})
+
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"msg": "User can manage this recipe"})
 }
 
 func (srv *server) UpdateRecipe(c *gin.Context, id int, params api.UpdateRecipeParams) {
@@ -58,87 +89,57 @@ func (srv *server) UpdateRecipe(c *gin.Context, id int, params api.UpdateRecipeP
 		return
 	}
 
+	srv.manageRecipe(c, id, params.XUserID, false, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.UpdateRecipe(ctx, id, recipeProps)
+	}, nil)
+}
+
+func (srv *server) SoftDeleteRecipe(c *gin.Context, id int, params api.SoftDeleteRecipeParams) {
+	srv.manageRecipe(c, id, params.XUserID, false, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.SoftDeleteRecipe(ctx, id)
+	}, gin.H{descriptionKey: "Recipe soft deleted"})
+}
+
+// HardDeleteRecipe permanently deletes a recipe that was soft deleted before.
+func (srv *server) HardDeleteRecipe(c *gin.Context, id int, params api.HardDeleteRecipeParams) {
+	srv.manageRecipe(c, id, params.XUserID, true, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.HardDeleteRecipe(ctx, id)
+	}, gin.H{descriptionKey: "Recipe hard deleted"})
+}
+
+// manageRecipe loads the recipe, checks that the user can manage it, then runs the write work.
+// It responds with response, or with the result of the work when response is nil.
+func (srv *server) manageRecipe(
+	c *gin.Context, id, xUserID int, includeDeleted bool,
+	work func(ctx context.Context) neo4j.ManagedTransactionWork, response any,
+) {
 	session := srv.createSessionWithTimeout(c.Request.Context())
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
 
-	recipe, ok := srv.getRecipeForAccess(c, session, id, false)
+	recipe, ok := srv.getRecipeForAccess(c, session, id, includeDeleted)
 	if !ok {
 		return
 	}
 
 	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer acancel()
-	if err := auth.CouldManageRecipe(actx, session, recipe, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this recipe: ", err.Error())})
+	if err := auth.CouldManageRecipe(actx, session, recipe, xUserID); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint(recipeNoAccessMsg, err.Error())})
 
 		return
 	}
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpdateRecipe(qctx, id, recipeProps))
+	res, err := session.ExecuteWrite(qctx, work(qctx))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
 
 		return
 	}
 
-	c.JSON(http.StatusOK, res)
-}
-
-func (srv *server) SoftDeleteRecipe(c *gin.Context, id int, params api.SoftDeleteRecipeParams) { //nolint:dupl // This just does not worth abstracting anymore
-	session := srv.createSessionWithTimeout(c.Request.Context())
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
-
-	recipe, ok := srv.getRecipeForAccess(c, session, id, false)
-	if !ok {
-		return
+	if response == nil {
+		response = res
 	}
-
-	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer acancel()
-	if err := auth.CouldManageRecipe(actx, session, recipe, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this recipe: ", err.Error())})
-
-		return
-	}
-
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	if _, err := session.ExecuteWrite(qctx, memgraph.SoftDeleteRecipe(qctx, id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
-
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"description": "Recipe soft deleted"})
-}
-
-// HardDeleteRecipe permanently deletes a recipe that was soft deleted before.
-func (srv *server) HardDeleteRecipe(c *gin.Context, id int, params api.HardDeleteRecipeParams) { //nolint:dupl // This just does not worth abstracting anymore
-	session := srv.createSessionWithTimeout(c.Request.Context())
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
-
-	recipe, ok := srv.getRecipeForAccess(c, session, id, true)
-	if !ok {
-		return
-	}
-
-	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer acancel()
-	if err := auth.CouldManageRecipe(actx, session, recipe, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this recipe: ", err.Error())})
-
-		return
-	}
-
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	if _, err := session.ExecuteWrite(qctx, memgraph.HardDeleteRecipe(qctx, id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
-
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"description": "Recipe hard deleted"})
+	c.JSON(http.StatusOK, response)
 }

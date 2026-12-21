@@ -77,5 +77,5 @@ func (srv *server) DeleteRecipeRelationship(c *gin.Context, id int, params api.D
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"description": "Relationship with recipe deleted"})
+	c.JSON(http.StatusOK, gin.H{descriptionKey: "Relationship with recipe deleted"})
 }

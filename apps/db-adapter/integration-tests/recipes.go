@@ -23,13 +23,13 @@ var create_recipe []byte
 //go:embed payloads/update_recipe.json
 var update_recipe []byte
 
-func recipeURL(dbAdapterUri string, suffix string) string {
+func recipeURL(dbAdapterUri, suffix string) string {
 	return fmt.Sprintf("%s/recipe/%d%s", dbAdapterUri, int(createdRecipeId), suffix)
 }
 
 func doRecipeRequest(
 	t *testing.T, client *http.Client, method, url string, body []byte,
-) (int, map[string]any) {
+) (statusCode int, respBody map[string]any) {
 	t.Helper()
 
 	req, err := http.NewRequestWithContext(t.Context(), method, url, bytes.NewBuffer(body))
@@ -94,7 +94,7 @@ func SoftDeleteRecipeTest(dbAdapterUri string, client *http.Client) func(t *test
 
 		// A soft deleted recipe can not be read anymore.
 		status, _ = doRecipeRequest(t, client, http.MethodGet, recipeURL(dbAdapterUri, ""), nil)
-		require.Equal(t, http.StatusInternalServerError, status)
+		require.Equal(t, http.StatusNotFound, status)
 	}
 }
 
@@ -106,6 +106,6 @@ func HardDeleteRecipeTest(dbAdapterUri string, client *http.Client) func(t *test
 		require.Equal(t, http.StatusOK, status)
 
 		status, _ = doRecipeRequest(t, client, http.MethodGet, recipeURL(dbAdapterUri, ""), nil)
-		require.Equal(t, http.StatusInternalServerError, status)
+		require.Equal(t, http.StatusNotFound, status)
 	}
 }

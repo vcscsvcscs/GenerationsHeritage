@@ -53,7 +53,7 @@ func TestGetRecipesByPersonId(t *testing.T) {
 func TestCreateRecipe(t *testing.T) {
 	t.Run("Successful case", func(t *testing.T) {
 		srv, session := newRecipeTestServer(nil, false)
-		session.On("ExecuteWrite", mock.Anything, mock.Anything, mock.Anything).Return(dbtype.Node{Id: 3}, nil)
+		session.On("ExecuteWrite", mock.Anything, mock.Anything, mock.Anything).Return(dbtype.Node{ElementId: "3"}, nil)
 		c, w := newTestContext(t, http.MethodPost, "/person/1/recipes", `{"name": "Goulash"}`)
 
 		srv.CreateRecipe(c, 1, api.CreateRecipeParams{XUserID: 1})

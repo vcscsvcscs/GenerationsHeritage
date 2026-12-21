@@ -441,6 +441,11 @@ type HardDeleteRecipeParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
+// CanManageRecipeParams defines parameters for CanManageRecipe.
+type CanManageRecipeParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
 // DeleteRecipeRelationshipParams defines parameters for DeleteRecipeRelationship.
 type DeleteRecipeRelationshipParams struct {
 	// PersonId Person id
@@ -615,6 +620,9 @@ type ServerInterface interface {
 	// Hard delete a recipe by ID
 	// (DELETE /recipe/{id}/hard-delete)
 	HardDeleteRecipe(c *gin.Context, id int, params HardDeleteRecipeParams)
+	// Check whether the user can manage (update, delete, attach media to) the recipe. Allowed for the creator, users listed in allow_admin_access and admins of the creator.
+	// (GET /recipe/{id}/manage)
+	CanManageRecipe(c *gin.Context, id int, params CanManageRecipeParams)
 	// Delete the Likes relationship between a person (personId query) and the recipe in the path
 	// (DELETE /recipe/{id}/relationship)
 	DeleteRecipeRelationship(c *gin.Context, id int, params DeleteRecipeRelationshipParams)
@@ -1893,6 +1901,57 @@ func (siw *ServerInterfaceWrapper) HardDeleteRecipe(c *gin.Context) {
 	siw.Handler.HardDeleteRecipe(c, id, params)
 }
 
+// CanManageRecipe operation middleware
+func (siw *ServerInterfaceWrapper) CanManageRecipe(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CanManageRecipeParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CanManageRecipe(c, id, params)
+}
+
 // DeleteRecipeRelationship operation middleware
 func (siw *ServerInterfaceWrapper) DeleteRecipeRelationship(c *gin.Context) {
 
@@ -2286,6 +2345,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/recipe/:id", wrapper.GetRecipeById)
 	router.PATCH(options.BaseURL+"/recipe/:id", wrapper.UpdateRecipe)
 	router.DELETE(options.BaseURL+"/recipe/:id/hard-delete", wrapper.HardDeleteRecipe)
+	router.GET(options.BaseURL+"/recipe/:id/manage", wrapper.CanManageRecipe)
 	router.DELETE(options.BaseURL+"/recipe/:id/relationship", wrapper.DeleteRecipeRelationship)
 	router.POST(options.BaseURL+"/recipe/:id/relationship", wrapper.CreateRecipeRelationship)
 	router.POST(options.BaseURL+"/relationship", wrapper.CreateRelationship)

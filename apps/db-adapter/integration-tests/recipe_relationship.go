@@ -19,7 +19,7 @@ func CreateRecipeRelationshipTest(dbAdapterUri string, client *http.Client) func
 
 		require.Equal(t, http.StatusOK, status)
 		require.Equal(t, "Likes", body["Type"])
-		require.Equal(t, true, body["Props"].(map[string]any)["favourite"])
+		require.Equal(t, true, body["Props"].(map[string]any)["favourite"]) //nolint:misspell // API field name
 
 		status, body = doRecipeRequest(
 			t, client, http.MethodGet, dbAdapterUri+"/person/"+recipeCreatorId+"/recipes", nil,

@@ -2,11 +2,23 @@ package memgraph
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
+
+// Parameter names shared by the recipe cypher queries.
+const (
+	paramProps = "props"
+	paramId1   = "id1"
+	paramId2   = "id2"
+)
+
+// ErrRecipeNotFound is returned by GetRecipeById when no (non deleted) recipe has the given id.
+var ErrRecipeNotFound = errors.New("recipe not found")
 
 // CreateRecipe creates a recipe and a Created relationship from the creator person to it.
 func CreateRecipe(ctx context.Context, creatorId int, recipe *api.RecipeProperties) neo4j.ManagedTransactionWork {
@@ -43,6 +55,11 @@ func GetRecipeById(ctx context.Context, id int, includeDeleted bool) neo4j.Manag
 
 		record, err := result.Single(ctx)
 		if err != nil {
+			var usageErr *neo4j.UsageError
+			if errors.As(err, &usageErr) && strings.Contains(usageErr.Message, "no more records") {
+				return nil, ErrRecipeNotFound
+			}
+
 			return nil, err
 		}
 
@@ -72,8 +89,8 @@ func UpdateRecipe(ctx context.Context, id int, recipe *api.RecipeProperties) neo
 	convertedRecipe := StructToMap(recipe)
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, UpdateRecipeCypherQuery, map[string]any{
-			"id":    id,
-			"props": convertedRecipe,
+			"id":       id,
+			paramProps: convertedRecipe,
 		})
 		if err != nil {
 			return nil, err
@@ -130,8 +147,8 @@ func CreateRecipeLikes(
 	convertedRelationship := StructToMap(relationship)
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, CreateRecipeLikesCypherQuery, map[string]any{
-			"id1":          personId,
-			"id2":          recipeId,
+			paramId1:       personId,
+			paramId2:       recipeId,
 			"relationship": convertedRelationship,
 		})
 		if err != nil {
@@ -155,8 +172,8 @@ func CreateRecipeLikes(
 func DeleteRecipeLikes(ctx context.Context, personId, recipeId int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, DeleteRecipeLikesCypherQuery, map[string]any{
-			"id1": personId,
-			"id2": recipeId,
+			paramId1: personId,
+			paramId2: recipeId,
 		})
 		if err != nil {
 			return nil, err

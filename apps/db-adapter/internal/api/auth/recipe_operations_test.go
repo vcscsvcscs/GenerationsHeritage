@@ -17,7 +17,7 @@ func recipeResult(creator any, allowedAdminIds ...int64) map[string]any {
 	}
 
 	return map[string]any{
-		"recipe":     dbtype.Node{Id: 3, Props: map[string]any{"allow_admin_access": allowed}},
+		"recipe":     dbtype.Node{ElementId: "3", Props: map[string]any{"allow_admin_access": allowed}},
 		"creator_id": creator,
 	}
 }

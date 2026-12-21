@@ -12,16 +12,22 @@ import (
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
-// recipeCase describes one memgraph function taking a transaction and its expected behaviour.
+// recipeCase describes one memgraph function taking a transaction and its expected behavior.
 type recipeCase struct {
 	work     func(ctx context.Context) neo4j.ManagedTransactionWork
-	query    string
 	params   map[string]any
-	name     string
 	record   *neo4j.Record
 	expected any
+	query    string
+	name     string
 	single   bool
 }
+
+const (
+	nodeValue       = "node"
+	keyRecipe       = "recipe"
+	keyRelationship = "relationship"
+)
 
 func runRecipeCases(t *testing.T, cases []recipeCase) {
 	t.Helper()
@@ -81,10 +87,10 @@ func runRecipeCases(t *testing.T, cases []recipeCase) {
 func TestRecipeFunctions(t *testing.T) {
 	props := &api.RecipeProperties{Name: api.StringPtr("Goulash")}
 	propsMap := map[string]any{"name": "Goulash"}
-	likes := &api.LikesProperties{Favourite: api.BoolPtr(true)}
-	recipeRecord := &neo4j.Record{Values: []any{"node"}, Keys: []string{"recipe"}}
-	mapRecord := &neo4j.Record{Values: []any{"node", int64(1)}, Keys: []string{"recipe", "creator_id"}}
-	likesRecord := &neo4j.Record{Values: []any{"rel"}, Keys: []string{"relationship"}}
+	likes := &api.LikesProperties{Favourite: api.BoolPtr(true)} //nolint:misspell // generated field name
+	recipeRecord := &neo4j.Record{Values: []any{nodeValue}, Keys: []string{keyRecipe}}
+	mapRecord := &neo4j.Record{Values: []any{nodeValue, int64(1)}, Keys: []string{keyRecipe, "creator_id"}}
+	likesRecord := &neo4j.Record{Values: []any{"rel"}, Keys: []string{keyRelationship}}
 
 	runRecipeCases(t, []recipeCase{
 		{
@@ -94,7 +100,7 @@ func TestRecipeFunctions(t *testing.T) {
 			params:   map[string]any{"id": 1, "Recipe": propsMap},
 			single:   true,
 			record:   recipeRecord,
-			expected: "node",
+			expected: nodeValue,
 		},
 		{
 			name:     "GetRecipeById",
@@ -103,7 +109,7 @@ func TestRecipeFunctions(t *testing.T) {
 			params:   map[string]any{"id": 2, "includeDeleted": true},
 			single:   true,
 			record:   mapRecord,
-			expected: map[string]any{"recipe": "node", "creator_id": int64(1)},
+			expected: map[string]any{keyRecipe: nodeValue, "creator_id": int64(1)},
 		},
 		{
 			name:     "GetRecipesByPersonId",
@@ -112,16 +118,16 @@ func TestRecipeFunctions(t *testing.T) {
 			params:   map[string]any{"id": 1},
 			single:   true,
 			record:   recipeRecord,
-			expected: map[string]any{"recipe": "node"},
+			expected: map[string]any{keyRecipe: nodeValue},
 		},
 		{
 			name:     "UpdateRecipe",
 			work:     func(ctx context.Context) neo4j.ManagedTransactionWork { return UpdateRecipe(ctx, 2, props) },
 			query:    UpdateRecipeCypherQuery,
-			params:   map[string]any{"id": 2, "props": propsMap},
+			params:   map[string]any{"id": 2, paramProps: propsMap},
 			single:   true,
 			record:   recipeRecord,
-			expected: "node",
+			expected: nodeValue,
 		},
 		{
 			name:     "SoftDeleteRecipe",
@@ -130,7 +136,7 @@ func TestRecipeFunctions(t *testing.T) {
 			params:   map[string]any{"id": 2},
 			single:   true,
 			record:   recipeRecord,
-			expected: map[string]any{"recipe": "node"},
+			expected: map[string]any{keyRecipe: nodeValue},
 		},
 		{
 			name:   "HardDeleteRecipe",
@@ -143,7 +149,7 @@ func TestRecipeFunctions(t *testing.T) {
 			work:  func(ctx context.Context) neo4j.ManagedTransactionWork { return CreateRecipeLikes(ctx, 1, 2, likes) },
 			query: CreateRecipeLikesCypherQuery,
 			params: map[string]any{
-				"id1": 1, "id2": 2, "relationship": map[string]any{"favourite": true},
+				paramId1: 1, paramId2: 2, keyRelationship: map[string]any{"favourite": true}, //nolint:misspell // API field name
 			},
 			single:   true,
 			record:   likesRecord,
@@ -153,7 +159,7 @@ func TestRecipeFunctions(t *testing.T) {
 			name:   "DeleteRecipeLikes",
 			work:   func(ctx context.Context) neo4j.ManagedTransactionWork { return DeleteRecipeLikes(ctx, 1, 2) },
 			query:  DeleteRecipeLikesCypherQuery,
-			params: map[string]any{"id1": 1, "id2": 2},
+			params: map[string]any{paramId1: 1, paramId2: 2},
 		},
 	})
 }
@@ -178,4 +184,16 @@ func TestRecipeKeyMissing(t *testing.T) {
 			require.Nil(t, got)
 		})
 	}
+}
+
+func TestGetRecipeByIdNotFound(t *testing.T) {
+	ctx := context.Background()
+	tx := new(mock.Transaction)
+	res := new(mock.Result)
+	res.On("Single", ctx).Return(nil, &neo4j.UsageError{Message: "Result contains no more records"})
+	tx.On("Run", ctx, GetRecipeByIdCypherQuery, map[string]any{"id": 2, "includeDeleted": false}).Return(res, nil)
+
+	got, err := GetRecipeById(ctx, 2, false)(tx)
+	require.ErrorIs(t, err, ErrRecipeNotFound)
+	require.Nil(t, got)
 }

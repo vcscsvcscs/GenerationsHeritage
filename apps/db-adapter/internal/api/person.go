@@ -132,38 +132,14 @@ func (srv *server) SoftDeletePerson(c *gin.Context, id int, params api.SoftDelet
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"description": "Person soft deleted"})
+	c.JSON(http.StatusOK, gin.H{descriptionKey: "Person soft deleted"})
 }
 
 func (srv *server) UpdatePerson(c *gin.Context, id int, params api.UpdatePersonParams) {
-	var person *api.PersonProperties
-	if err := c.ShouldBindJSON(&person); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
-
-		return
-	}
-
-	session := srv.createSessionWithTimeout(c.Request.Context())
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
-
-	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer acancel()
-	if err := auth.CouldManagePersonUnknownAdmin(actx, session, id, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this person", err.Error())})
-
-		return
-	}
-
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpdatePerson(qctx, id, person))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
-
-		return
-	}
-
-	c.JSON(http.StatusOK, res)
+	writeAsPersonManager(srv, c, id, params.XUserID, http.StatusOK,
+		func(ctx context.Context, person *api.PersonProperties) neo4j.ManagedTransactionWork {
+			return memgraph.UpdatePerson(ctx, id, person)
+		})
 }
 
 func (srv *server) HardDeletePerson(c *gin.Context, id int, params api.HardDeletePersonParams) { //nolint:dupl,lll // This just does not worth abstracting anymore
@@ -188,6 +164,6 @@ func (srv *server) HardDeletePerson(c *gin.Context, id int, params api.HardDelet
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"description": "Person hard deleted",
+		descriptionKey: "Person hard deleted",
 	})
 }

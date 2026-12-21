@@ -11,7 +11,7 @@ import (
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
-const likesBody = `{"id": 1, "relationship": {"favourite": true}}`
+const likesBody = `{"id": 1, "relationship": {"favourite": true}}` //nolint:misspell // API field name
 
 func TestCreateRecipeRelationship(t *testing.T) {
 	t.Run("Successful case", func(t *testing.T) {
