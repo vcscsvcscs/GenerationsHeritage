@@ -5,7 +5,7 @@ optional MATCH (n)-[cc:Child*..]->(descendants:Person)
 OPTIONAL MATCH (ancestors)-[c:Child*1..4]->(children:Person)
 OPTIONAL MATCH (ancestors)-[s:Sibling]->(siblings:Person)
 OPTIONAL MATCH (n)-[ds:Sibling]->(direct_siblings:Person)
-WITH collections.to_set(
+WITH toSet(
   collect(n)+
   collect(descendants)+
   collect(ancestors)+
@@ -13,7 +13,7 @@ WITH collections.to_set(
   collect(direct_siblings)+
   collect(siblings)
   ) as people, 
-collections.to_set(
+toSet(
   collect(c) +
   collect(cc) + 
   collect(p) + 

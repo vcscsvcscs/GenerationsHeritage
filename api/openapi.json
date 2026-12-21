@@ -219,9 +219,9 @@
             }
         },
         "/comment/{id}": {
-            "post": {
-                "summary": "Comment on person's profile by ID",
-                "operationId": "commentOnPerson",
+            "get": {
+                "summary": "Get comments on a person's profile",
+                "operationId": "getCommentsOnPerson",
                 "parameters": [
                     {
                         "name": "id",
@@ -240,29 +240,19 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/Message"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "Message updated",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Messages"
+                                    "$ref": "#/components/schemas/CommentEntries"
                                 }
                             }
                         }
                     },
-                    "400": {
-                        "description": "Bad request",
+                    "401": {
+                        "description": "Unauthorized",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -276,8 +266,8 @@
                             }
                         }
                     },
-                    "401": {
-                        "description": "Unauthorized",
+                    "404": {
+                        "description": "Not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -308,9 +298,9 @@
                     }
                 }
             },
-            "get": {
-                "summary": "Get comments on person's profile by ID",
-                "operationId": "GetCommentsOnPerson",
+            "post": {
+                "summary": "Comment on a person's profile, replacing an earlier comment by the user",
+                "operationId": "commentOnPerson",
                 "parameters": [
                     {
                         "name": "id",
@@ -329,13 +319,23 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CommentInput"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
-                        "description": "Comments",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Messages"
+                                    "$ref": "#/components/schemas/CommentEntry"
                                 }
                             }
                         }
@@ -357,6 +357,21 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -388,8 +403,8 @@
                 }
             },
             "patch": {
-                "summary": "Edit comment on person's profile by ID",
-                "operationId": "editComment",
+                "summary": "Edit the user's comment on a person's profile",
+                "operationId": "editCommentOnPerson",
                 "parameters": [
                     {
                         "name": "id",
@@ -413,18 +428,18 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/Message"
+                                "$ref": "#/components/schemas/CommentInput"
                             }
                         }
                     }
                 },
                 "responses": {
                     "200": {
-                        "description": "Comment updated",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Messages"
+                                    "$ref": "#/components/schemas/CommentEntry"
                                 }
                             }
                         }
@@ -446,6 +461,21 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -477,7 +507,7 @@
                 }
             },
             "delete": {
-                "summary": "Comment on person's profile by ID",
+                "summary": "Delete the user's comment on a person's profile",
                 "operationId": "deleteCommentOnPerson",
                 "parameters": [
                     {
@@ -499,22 +529,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Deleted comment",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "msg": {
-                                            "type": "string"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -530,6 +545,21 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3404,6 +3434,1265 @@
                     }
                 }
             }
+        },
+        "/person/{id}/life-events": {
+            "post": {
+                "summary": "Create a life event on a profile and invite others",
+                "operationId": "createLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "event"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "$ref": "#/components/schemas/LifeEventInput"
+                                    },
+                                    "participant_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "maxItems": 50
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEvent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/life-events/search": {
+            "post": {
+                "summary": "Get the life events of several people; each event is returned once, people that cannot be seen are skipped",
+                "operationId": "searchLifeEvents",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "person_ids"
+                                ],
+                                "properties": {
+                                    "person_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "maxItems": 1000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEvents"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/life-events/invites": {
+            "get": {
+                "summary": "Get the pending invites the user may answer",
+                "operationId": "getLifeEventInvites",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEventInvites"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/life-event/{id}": {
+            "get": {
+                "summary": "Get a life event",
+                "operationId": "getLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEvent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "summary": "Replace the contents of a life event",
+                "operationId": "updateLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "event",
+                                    "version"
+                                ],
+                                "properties": {
+                                    "event": {
+                                        "$ref": "#/components/schemas/LifeEventInput"
+                                    },
+                                    "version": {
+                                        "type": "integer"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEvent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEventConflict"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Delete a life event; only its last participant can",
+                "operationId": "deleteLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEventConflict"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/life-event/{id}/participants": {
+            "post": {
+                "summary": "Tag people on a life event",
+                "operationId": "inviteToLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "person_ids"
+                                ],
+                                "properties": {
+                                    "person_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 50
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEvent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/life-event/{id}/participants/{person_id}": {
+            "patch": {
+                "summary": "Accept or decline an invite",
+                "operationId": "answerLifeEventInvite",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "person_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "accept"
+                                ],
+                                "properties": {
+                                    "accept": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LifeEvent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Withdraw an invite or leave a life event",
+                "operationId": "removeLifeEventParticipant",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "person_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/life-event/{id}/comment": {
+            "get": {
+                "summary": "Get comments on a life event",
+                "operationId": "getCommentsOnLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentEntries"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "summary": "Comment on a life event, replacing an earlier comment by the user",
+                "operationId": "commentOnLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CommentInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentEntry"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "summary": "Edit the user's comment on a life event",
+                "operationId": "editCommentOnLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CommentInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommentEntry"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Delete the user's comment on a life event",
+                "operationId": "deleteCommentOnLifeEvent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -3494,26 +4783,6 @@
                     },
                     "place_of_death": {
                         "type": "string",
-                        "nullable": true
-                    },
-                    "life_events": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "from": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "to": {
-                                    "type": "string",
-                                    "format": "date"
-                                },
-                                "description": {
-                                    "type": "string"
-                                }
-                            }
-                        },
                         "nullable": true
                     },
                     "occupations": {
@@ -4259,68 +5528,6 @@
                     }
                 }
             },
-            "Comment": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "start": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "end": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "type": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "label": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "props": {
-                        "$ref": "#/components/schemas/Message"
-                    }
-                }
-            },
-            "Message": {
-                "type": "object",
-                "properties": {
-                    "message": {
-                        "type": "string"
-                    },
-                    "edited": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true
-                    },
-                    "sent_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    }
-                }
-            },
-            "Messages": {
-                "type": "object",
-                "properties": {
-                    "people": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/OptimizedPersonNode"
-                        }
-                    },
-                    "comments": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/Comment"
-                        }
-                    }
-                }
-            },
             "RecipeEntry": {
                 "type": "object",
                 "properties": {
@@ -4426,6 +5633,397 @@
                     "last_name": {
                         "type": "string",
                         "nullable": true
+                    }
+                }
+            },
+            "LifeEventType": {
+                "type": "string",
+                "enum": [
+                    "work_study",
+                    "holiday",
+                    "personal",
+                    "travel"
+                ]
+            },
+            "LifeEventImportance": {
+                "type": "string",
+                "enum": [
+                    "very_important",
+                    "important",
+                    "medium",
+                    "small"
+                ]
+            },
+            "TransportMode": {
+                "type": "string",
+                "enum": [
+                    "car",
+                    "plane",
+                    "submarine",
+                    "ship",
+                    "motorbike",
+                    "bus",
+                    "rv"
+                ]
+            },
+            "ParticipantStatus": {
+                "type": "string",
+                "enum": [
+                    "pending",
+                    "accepted",
+                    "declined"
+                ]
+            },
+            "EventLocation": {
+                "type": "object",
+                "required": [
+                    "lat",
+                    "lng"
+                ],
+                "properties": {
+                    "lat": {
+                        "type": "number",
+                        "format": "double",
+                        "minimum": -90,
+                        "maximum": 90
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double",
+                        "minimum": -180,
+                        "maximum": 180
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 500
+                    }
+                }
+            },
+            "EventStop": {
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "to": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 5000
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/LifeEventType"
+                    },
+                    "importance": {
+                        "$ref": "#/components/schemas/LifeEventImportance"
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/EventLocation"
+                    },
+                    "transport": {
+                        "$ref": "#/components/schemas/TransportMode"
+                    }
+                },
+                "description": "An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop."
+            },
+            "LifeEventInput": {
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "to": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 5000
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/LifeEventType"
+                    },
+                    "importance": {
+                        "$ref": "#/components/schemas/LifeEventImportance"
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/EventLocation"
+                    },
+                    "stops": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventStop"
+                        },
+                        "maxItems": 50
+                    }
+                },
+                "description": "Stops are only allowed on travel events and are kept in the given order."
+            },
+            "EventPerson": {
+                "type": "object",
+                "required": [
+                    "hidden"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "first_name": {
+                        "type": "string"
+                    },
+                    "last_name": {
+                        "type": "string"
+                    },
+                    "profile_picture": {
+                        "type": "string"
+                    },
+                    "hidden": {
+                        "type": "boolean",
+                        "description": "The viewer may not see this person, so every other field is left out."
+                    }
+                }
+            },
+            "EventParticipant": {
+                "type": "object",
+                "required": [
+                    "key",
+                    "person",
+                    "status",
+                    "is_me",
+                    "can_respond",
+                    "can_remove"
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "Opaque key, unique within the event."
+                    },
+                    "person": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ParticipantStatus"
+                    },
+                    "is_me": {
+                        "type": "boolean"
+                    },
+                    "can_respond": {
+                        "type": "boolean",
+                        "description": "The viewer may accept or decline for this person."
+                    },
+                    "can_remove": {
+                        "type": "boolean",
+                        "description": "The viewer may withdraw this invite, or make this person leave."
+                    }
+                }
+            },
+            "LifeEvent": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "version",
+                    "type",
+                    "importance",
+                    "participants",
+                    "comment_count",
+                    "can_edit",
+                    "can_delete"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "from": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "to": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 5000
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/LifeEventType"
+                    },
+                    "importance": {
+                        "$ref": "#/components/schemas/LifeEventImportance"
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/EventLocation"
+                    },
+                    "stops": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventStop"
+                        },
+                        "maxItems": 50
+                    },
+                    "participants": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventParticipant"
+                        }
+                    },
+                    "comment_count": {
+                        "type": "integer"
+                    },
+                    "updated_at": {
+                        "type": "integer",
+                        "description": "Unix timestamp in seconds"
+                    },
+                    "updated_by": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    },
+                    "can_edit": {
+                        "type": "boolean"
+                    },
+                    "can_delete": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "LifeEvents": {
+                "type": "object",
+                "required": [
+                    "events"
+                ],
+                "properties": {
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LifeEvent"
+                        }
+                    }
+                }
+            },
+            "LifeEventInvite": {
+                "type": "object",
+                "required": [
+                    "event",
+                    "person",
+                    "is_me",
+                    "invited_by"
+                ],
+                "properties": {
+                    "event": {
+                        "$ref": "#/components/schemas/LifeEvent"
+                    },
+                    "person": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    },
+                    "is_me": {
+                        "type": "boolean"
+                    },
+                    "invited_by": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    }
+                }
+            },
+            "LifeEventInvites": {
+                "type": "object",
+                "required": [
+                    "invites"
+                ],
+                "properties": {
+                    "invites": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LifeEventInvite"
+                        }
+                    }
+                }
+            },
+            "CommentEntry": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "is_mine",
+                    "message",
+                    "sent_at",
+                    "commenter"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Opaque key"
+                    },
+                    "is_mine": {
+                        "type": "boolean"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "sent_at": {
+                        "type": "integer",
+                        "description": "Unix timestamp in seconds"
+                    },
+                    "edited": {
+                        "type": "integer",
+                        "description": "Unix timestamp in seconds"
+                    },
+                    "commenter": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    },
+                    "was_there": {
+                        "type": "boolean",
+                        "description": "The commenter is an accepted participant of the event."
+                    }
+                }
+            },
+            "CommentEntries": {
+                "type": "object",
+                "required": [
+                    "comments"
+                ],
+                "properties": {
+                    "comments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CommentEntry"
+                        }
+                    }
+                }
+            },
+            "CommentInput": {
+                "type": "object",
+                "required": [
+                    "message"
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 5000
+                    }
+                }
+            },
+            "LifeEventConflict": {
+                "type": "object",
+                "required": [
+                    "msg"
+                ],
+                "properties": {
+                    "msg": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/LifeEvent"
                     }
                 }
             }

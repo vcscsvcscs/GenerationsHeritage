@@ -2,119 +2,77 @@ package api
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/internal/api/auth"
+	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/internal/memgraph"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
-func (srv *server) CommentOnPerson(c *gin.Context, id int, params api.CommentOnPersonParams) { //nolint:dupl,lll // This just does not worth abstracting anymore
-	var comment api.Message
-	if err := c.ShouldBindJSON(&comment); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
+type commentChange func(
+	ctx context.Context, target memgraph.CommentTarget, userId int, message string,
+) neo4j.ManagedTransactionWork
 
-		return
-	}
-
-	session := srv.createSessionWithTimeout(c.Request.Context())
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
-
-	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer acancel()
-	if err := auth.CouldSeePersonsProfile(actx, session, id, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this person", err.Error())})
-
-		return
-	}
-
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpsertCommentOnProfile(
-		qctx, params.XUserID, id, &comment,
-	))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
-
-		return
-	}
-
-	c.JSON(http.StatusOK, res)
+func (srv *server) getComments(c *gin.Context, target memgraph.CommentTarget, userId int) {
+	srv.read(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.GetComments(ctx, target, userId)
+	})
 }
 
-func (srv *server) EditComment(c *gin.Context, id int, params api.EditCommentParams) { //nolint:dupl,lll // This just does not worth abstracting anymore
-	var comment api.Message
-	if err := c.ShouldBindJSON(&comment); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
+func (srv *server) changeComment(c *gin.Context, target memgraph.CommentTarget, userId int, change commentChange) {
+	var body api.CommentInput
+	if err := c.ShouldBindJSON(&body); err != nil {
+		badRequest(c, err)
 
 		return
 	}
 
-	session := srv.createSessionWithTimeout(c.Request.Context())
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
-
-	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer acancel()
-	if err := auth.CouldSeePersonsProfile(actx, session, id, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this person", err.Error())})
-
-		return
-	}
-
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpsertCommentOnProfile(
-		qctx, params.XUserID, id, &comment,
-	))
+	message, err := validateComment(body.Message)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		badRequest(c, err)
 
 		return
 	}
 
-	c.JSON(http.StatusOK, res)
+	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return change(ctx, target, userId, message)
+	})
 }
 
-func (srv *server) DeleteCommentOnPerson(c *gin.Context, id int, params api.DeleteCommentOnPersonParams) { //nolint:lll // handler boilerplate
-	session := srv.createSessionWithTimeout(c.Request.Context())
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
-
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	_, err := session.ExecuteWrite(qctx, memgraph.DeleteComment(
-		qctx, params.XUserID, id,
-	))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
-
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"msg": "Comment deleted successfully"})
+func (srv *server) deleteComment(c *gin.Context, target memgraph.CommentTarget, userId int) {
+	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.DeleteComment(ctx, target, userId)
+	})
 }
 
-func (srv *server) GetCommentsOnPerson(c *gin.Context, id int, params api.GetCommentsOnPersonParams) { //nolint:lll // This just does not worth abstracting anymore
-	session := srv.createSessionWithTimeout(c.Request.Context())
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
+func (srv *server) CommentOnPerson(c *gin.Context, id int, params api.CommentOnPersonParams) {
+	srv.changeComment(c, memgraph.ProfileComments(id), params.XUserID, memgraph.WriteComment)
+}
 
-	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer acancel()
-	if err := auth.CouldSeePersonsProfile(actx, session, id, params.XUserID); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this person", err.Error())})
+func (srv *server) EditCommentOnPerson(c *gin.Context, id int, params api.EditCommentOnPersonParams) {
+	srv.changeComment(c, memgraph.ProfileComments(id), params.XUserID, memgraph.EditComment)
+}
 
-		return
-	}
+func (srv *server) DeleteCommentOnPerson(c *gin.Context, id int, params api.DeleteCommentOnPersonParams) {
+	srv.deleteComment(c, memgraph.ProfileComments(id), params.XUserID)
+}
 
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	res, err := session.ExecuteRead(qctx, memgraph.GetCommentsOnProfile(qctx, id))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+func (srv *server) GetCommentsOnPerson(c *gin.Context, id int, params api.GetCommentsOnPersonParams) {
+	srv.getComments(c, memgraph.ProfileComments(id), params.XUserID)
+}
 
-		return
-	}
+func (srv *server) CommentOnLifeEvent(c *gin.Context, id string, params api.CommentOnLifeEventParams) {
+	srv.changeComment(c, memgraph.LifeEventComments(id), params.XUserID, memgraph.WriteComment)
+}
 
-	c.JSON(http.StatusOK, res)
+func (srv *server) EditCommentOnLifeEvent(c *gin.Context, id string, params api.EditCommentOnLifeEventParams) {
+	srv.changeComment(c, memgraph.LifeEventComments(id), params.XUserID, memgraph.EditComment)
+}
+
+func (srv *server) DeleteCommentOnLifeEvent(c *gin.Context, id string, params api.DeleteCommentOnLifeEventParams) {
+	srv.deleteComment(c, memgraph.LifeEventComments(id), params.XUserID)
+}
+
+func (srv *server) GetCommentsOnLifeEvent(c *gin.Context, id string, params api.GetCommentsOnLifeEventParams) {
+	srv.getComments(c, memgraph.LifeEventComments(id), params.XUserID)
 }

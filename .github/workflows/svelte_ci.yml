@@ -6,6 +6,7 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - "apps/app**"
+      - "api/**"
       - ".github/workflows/svelte_ci.yml"
       - ".github/workflows/svelte_test.yml"
       - ".github/workflows/svelte_lint.yml"

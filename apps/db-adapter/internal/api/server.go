@@ -52,8 +52,12 @@ func dbErrorStatus(err error) int {
 	switch {
 	case errors.Is(err, memgraph.ErrNotFound):
 		return http.StatusNotFound
-	case errors.Is(err, memgraph.ErrRecipeNotDeleted):
+	case errors.Is(err, memgraph.ErrRecipeNotDeleted), errors.Is(err, memgraph.ErrInvalidTransition):
 		return http.StatusConflict
+	case errors.Is(err, memgraph.ErrForbidden):
+		return http.StatusForbidden
+	case errors.Is(err, memgraph.ErrProfileNotVisible):
+		return http.StatusUnauthorized
 	default:
 		return http.StatusInternalServerError
 	}

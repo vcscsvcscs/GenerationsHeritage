@@ -13,8 +13,8 @@ func CommentOnRecipe(
 	message string,
 ) neo4j.ManagedTransactionWork {
 	comment := map[string]any{
-		"message": message,
-		"sent_at": time.Now().Unix(),
+		paramMessage: message,
+		"sent_at":    time.Now().Unix(),
 	}
 
 	return func(tx neo4j.ManagedTransaction) (any, error) {
@@ -63,10 +63,10 @@ func UpdateRecipeComment(
 
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, UpdateRecipeCommentCypherQuery, map[string]any{
-			"personId": personId,
-			"recipeId": recipeId,
-			"message":  message,
-			"edited":   edited,
+			"personId":   personId,
+			"recipeId":   recipeId,
+			paramMessage: message,
+			"edited":     edited,
 		})
 		if err != nil {
 			return nil, err

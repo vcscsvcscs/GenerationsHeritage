@@ -63,7 +63,8 @@ func GetFamilyTreeWithSpousesByIdTest(dbAdapterUri string, client *http.Client) 
 		err = json.NewDecoder(resp.Body).Decode(&responseBody)
 		require.NoError(t, err)
 
-		require.Len(t, responseBody.People, 5)        //nolint:mnd // 5 people in the family tree
-		require.Len(t, responseBody.Relationships, 5) //nolint:mnd // 5 relationships in the family tree
+		require.Len(t, responseBody.People, 5) //nolint:mnd // 5 people in the family tree
+		// 4 relatives, each connected to person 1 in both directions
+		require.Len(t, responseBody.Relationships, 8) //nolint:mnd // see above
 	}
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -14,12 +15,15 @@ import (
 func TestIntegration(t *testing.T) {
 	t.Parallel()
 
-	net, err := network.New(t.Context())
-	if err != nil {
-		t.Logf("failed to create network: %s", err)
+	// Run against an adapter (with an empty database) that is already running, for machines without Docker.
+	if uri := os.Getenv("INTEGRATION_DB_ADAPTER_URI"); uri != "" {
+		IntegrationTestFlow(uri)(t)
 
 		return
 	}
+
+	net, err := network.New(t.Context())
+	require.NoError(t, err, "failed to create network")
 	defer func() {
 		if err := net.Remove(t.Context()); err != nil { //nolint:govet // ignore shadowing
 			t.Logf("failed to remove network: %s", err)
@@ -30,7 +34,7 @@ func TestIntegration(t *testing.T) {
 		Name:         "memgraph",
 		Hostname:     "memgraph",
 		ExposedPorts: []string{"7687/tcp", "7444/tcp"},
-		Image:        "memgraph/memgraph-mage:latest",
+		Image:        "memgraph/memgraph-mage:3.12.0",
 		// ON_DISK_TRANSACTIONAL hides a vertex's edges after a property update (Memgraph bug); use in-memory.
 		Cmd: []string{
 			"--log-level=TRACE",
@@ -119,10 +123,7 @@ func IntegrationTestFlow(dbAdapterURI string) func(t *testing.T) {
 		t.Run("GetFamilyTreeWithSpousesByIdTest", integration_tests.GetFamilyTreeWithSpousesByIdTest(dbAdapterURI, client))
 		t.Run("VerifyRelationships", integration_tests.UpdateRelationshipTest(dbAdapterURI, client))
 		t.Run("DeleteRelationship", integration_tests.DeleteRelationshipTest(dbAdapterURI, client))
-		t.Run("CreateComment", integration_tests.CommentOnPersonTest(dbAdapterURI, client))
-		t.Run("GetCommentsOnPerson", integration_tests.GetCommentsOnPersonTest(dbAdapterURI, client))
-		t.Run("PatchCommentOnPerson", integration_tests.PatchCommentOnPersonTest(dbAdapterURI, client))
-		t.Run("DeleteCommentOnPerson", integration_tests.DeleteCommentOnPersonTest(dbAdapterURI, client))
+		t.Run("ProfileComments", integration_tests.ProfileCommentsTest(dbAdapterURI, client))
 		t.Run("CreateRecipeForPerson", integration_tests.CreateRecipeForPersonTest(dbAdapterURI, client))
 		t.Run("CreateRecipeForPersonForbidden", integration_tests.CreateRecipeForPersonForbiddenTest(dbAdapterURI, client))
 		t.Run("GetRecipesByPersonId", integration_tests.GetRecipesByPersonIdTest(dbAdapterURI, client))
@@ -150,5 +151,6 @@ func IntegrationTestFlow(dbAdapterURI string) func(t *testing.T) {
 		t.Run("SoftDeleteRecipeTwice", integration_tests.SoftDeleteRecipeTwiceTest(dbAdapterURI, client))
 		t.Run("HardDeleteRecipe", integration_tests.HardDeleteRecipeTest(dbAdapterURI, client))
 		t.Run("GetAdminRelationshipStatus", integration_tests.GetAdminRelationshipStatusTest(dbAdapterURI, client))
+		t.Run("LifeEvents", integration_tests.LifeEventsTest(dbAdapterURI, client))
 	}
 }

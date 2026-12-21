@@ -23,18 +23,6 @@
     "place_of_birth": "New York, USA",
     "died": null,
     "place_of_death": null,
-    "life_events": [
-        {
-            "from": "2000-01-01",
-            "to": "2004-12-31",
-            "description": "Studied at Harvard University"
-        },
-        {
-            "from": "2005-01-01",
-            "to": "2015-01-01",
-            "description": "Worked at NASA"
-        }
-    ],
     "occupations": [
         "Engineer",
         "Professor"

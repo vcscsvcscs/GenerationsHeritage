@@ -1,3 +1,4 @@
-MATCH (a)-[r:Comment]->(b)
-WHERE id(a) = $id1 AND id(b) = $id2
-DELETE r;
+MATCH (p:Person)-[c:%[3]s]->%[1]s
+WHERE id(p) = $userId AND %[2]s
+DELETE c
+RETURN true AS deleted;

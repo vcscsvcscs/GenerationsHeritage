@@ -66,6 +66,8 @@ func (srv *server) CreateRelationship(c *gin.Context, params api.CreateRelations
 		)
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"msg": "invalid relationship type"})
+
+		return
 	}
 	if relationshipError != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": relationshipError.Error()})

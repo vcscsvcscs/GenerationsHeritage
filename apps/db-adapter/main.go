@@ -78,6 +78,9 @@ func main() {
 	hc := healthcheck.New()
 
 	memgraphDriver := memgraph.InitDatabase(logger, memgraphURI, memgraphUser, memgraphPass)
+	if err = memgraph.EnsureLifeEventSchema(context.Background(), memgraphDriver); err != nil {
+		logger.Fatal("Unable to create the life event constraint and index", zap.Error(err))
+	}
 
 	router := gin.Default()
 	router.Use(cors.New(cors.Config{
