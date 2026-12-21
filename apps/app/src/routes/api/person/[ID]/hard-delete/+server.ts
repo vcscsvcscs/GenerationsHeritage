@@ -1,11 +1,11 @@
-import { redirect } from '@sveltejs/kit';
+import { jsonResponse } from '$lib/server/proxy';
 import { client } from '$lib/api/client';
 import { cleanupMediaAfterHardDelete, json } from '$lib/server/media';
 import type { RequestEvent } from './$types';
 
 export async function DELETE(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return jsonResponse({ msg: 'Unauthorized' }, 401);
 	}
 
 	const id = Number(event.params.ID);

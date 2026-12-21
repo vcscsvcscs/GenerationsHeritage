@@ -1,0 +1,55 @@
+import { getContext, setContext } from 'svelte';
+import type { components } from '$lib/api/api.gen';
+import { call } from '$lib/api/call';
+import type { LifeEvent } from '$lib/events/model';
+import { EventStore } from '$lib/events/store.svelte';
+import { FamilyStore } from '$lib/family/store.svelte';
+
+type PersonProperties = components['schemas']['PersonProperties'];
+
+/** What the pages behind the tabs share: loaded data, and the dialogs that open on top of any page. */
+export class AppState {
+	readonly family: FamilyStore;
+	readonly events = new EventStore();
+
+	profile: (PersonProperties & { id: string }) | undefined = $state();
+	/** The event whose details are shown. */
+	private eventId: string | undefined = $state();
+	/** An event being edited, or a new one if only the person is set. */
+	editing: { event?: LifeEvent; personId: number } | undefined = $state.raw();
+	showInvites = $state(false);
+
+	readonly event = $derived(this.events.all.find((event) => event.id === this.eventId));
+
+	constructor(tree: components['schemas']['FamilyTree'], userId: number) {
+		this.family = new FamilyStore(tree, userId);
+	}
+
+	get userId(): number {
+		return this.family.userId;
+	}
+
+	/** Shows what is known already while the rest loads. Returns the http status if that fails. */
+	async openProfile(id: number, known: PersonProperties = {}): Promise<number | null> {
+		this.profile = { ...known, id: String(id) };
+		const result = await call<components['schemas']['Person']>(`/api/person/${id}`);
+		if (!result.ok) return result.status;
+		// Another profile may have been opened, or this one closed, in the meantime.
+		if (this.profile?.id === String(id)) this.profile = { ...result.data.Props, id: String(id) };
+		return null;
+	}
+
+	openEvent(event: LifeEvent): void {
+		this.events.set(event);
+		this.eventId = event.id;
+	}
+
+	closeEvent(): void {
+		this.eventId = undefined;
+	}
+}
+
+const KEY = Symbol('app');
+
+export const setApp = (app: AppState): AppState => setContext(KEY, app);
+export const getApp = (): AppState => getContext(KEY);

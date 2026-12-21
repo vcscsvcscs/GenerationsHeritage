@@ -1,11 +1,11 @@
-import { redirect } from '@sveltejs/kit';
+import { jsonResponse } from '$lib/server/proxy';
 import { client } from '$lib/api/client';
 import type { RequestEvent } from './$types';
 import type { components } from '$lib/api/api.gen';
 
 export async function GET(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return jsonResponse({ msg: 'Unauthorized' }, 401);
 	}
 
 	const response = await client.GET('/relationship/{id1}/{id2}', {
@@ -28,7 +28,7 @@ export async function GET(event: RequestEvent): Promise<Response> {
 
 export async function PATCH(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return jsonResponse({ msg: 'Unauthorized' }, 401);
 	}
 
 	const response = await client.PATCH('/relationship/{id1}/{id2}', {
@@ -54,7 +54,7 @@ export async function PATCH(event: RequestEvent): Promise<Response> {
 
 export async function DELETE(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return jsonResponse({ msg: 'Unauthorized' }, 401);
 	}
 
 	const response = await client.DELETE('/relationship/{id1}/{id2}', {

@@ -29,7 +29,8 @@
 	import type { RecipeProperties } from './model';
 	type Photos = NonNullable<RecipeProperties['photos']>;
 	import RecipeFields from './RecipeFields.svelte';
-	import RecipeComments from './RecipeComments.svelte';
+	import Comments from '$lib/comments/Comments.svelte';
+	import { recipeComments } from '$lib/comments/api';
 	import RecipeVariations from './RecipeVariations.svelte';
 
 	type View = { id: number; props: RecipeProperties; canEdit: boolean };
@@ -393,7 +394,7 @@
 						<div class="divider my-0"></div>
 						<RecipeVariations recipeId={current.id} baseProps={current.props} onOpen={open} />
 						<div class="divider my-0"></div>
-						<RecipeComments recipeId={current.id} {currentUserId} />
+						<Comments source={recipeComments(current.id, currentUserId)} />
 					{/key}
 				{/if}
 			</div>

@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { draftInput, eventDraft, hasPerson, move, stopDraft, withType } from './model';
+import { lifeEvent, participant } from './test-events';
+
+const rome = { lat: 41.9, lng: 12.5, description: ' Rome ' };
+
+describe('drafts', () => {
+	it('survive a round trip', () => {
+		const input = {
+			from: '1950',
+			to: null,
+			type: 'travel' as const,
+			importance: 'small' as const,
+			description: 'Trip',
+			stops: [
+				{ from: null, to: null, type: 'personal' as const, importance: 'medium' as const },
+				{
+					from: null,
+					to: null,
+					type: 'holiday' as const,
+					importance: 'medium' as const,
+					transport: 'plane' as const
+				}
+			]
+		};
+		expect(draftInput(eventDraft(input))).toEqual(input);
+	});
+
+	it('only send what belongs to the type', () => {
+		const draft = { ...eventDraft(), location: rome, stops: [stopDraft()] };
+		expect(draftInput(draft).stops).toBeUndefined();
+		expect(draftInput(draft).location).toEqual({ lat: 41.9, lng: 12.5, description: 'Rome' });
+		expect(draftInput({ ...draft, type: 'travel' }).location).toBeUndefined();
+	});
+
+	it('leave out the transport of the first stop', () => {
+		const stops = [stopDraft({ from: null, to: null, transport: 'car' })];
+		expect(draftInput({ ...eventDraft(), type: 'travel', stops }).stops?.[0]).not.toHaveProperty(
+			'transport'
+		);
+	});
+
+	it('keep a picked place when the event becomes a travel', () => {
+		const travel = withType({ ...eventDraft(), location: rome }, 'travel');
+		expect(travel.stops.map((stop) => stop.location)).toEqual([rome]);
+		expect(travel.location).toBeNull();
+		expect(withType(travel, 'holiday').stops).toHaveLength(1);
+	});
+});
+
+describe('hasPerson', () => {
+	it('only counts people who accepted', () => {
+		const event = lifeEvent({ participants: [participant(1), participant(2, 'pending')] });
+		expect(hasPerson(event, 1)).toBe(true);
+		expect(hasPerson(event, 2)).toBe(false);
+	});
+});
+
+describe('move', () => {
+	it('swaps neighbours and stays within the list', () => {
+		expect(move([1, 2, 3], 0, 1)).toEqual([2, 1, 3]);
+		expect(move([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
+		expect(move([1, 2, 3], 2, 1)).toEqual([1, 2, 3]);
+	});
+});

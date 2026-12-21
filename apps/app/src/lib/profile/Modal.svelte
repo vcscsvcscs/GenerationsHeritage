@@ -10,6 +10,9 @@
 	import type { components } from '$lib/api/api.gen.js';
 	import { createMediaSession } from '$lib/media/mediaSession';
 	import { personMediaUrls, uploadMedia } from '$lib/media/uploadMedia';
+	import Comments from '$lib/comments/Comments.svelte';
+	import { profileComments } from '$lib/comments/api';
+	import { profile_comments, unsaved_changes } from '$lib/paraglide/messages';
 	import { savePerson } from './savePerson';
 
 	let {
@@ -82,8 +85,10 @@
 		}
 	}
 
+	const mayDiscard = () => Object.keys(draftPerson).length === 0 || confirm(unsaved_changes());
+
 	function close() {
-		if (working) return;
+		if (working || !mayDiscard()) return;
 		// Closing without saving: uploads that were never saved would stay in R2 forever.
 		void mediaSession.dispose();
 		closeModal();
@@ -94,6 +99,7 @@
 	function toggleEdit() {
 		if (working) return;
 		if (editorMode) {
+			if (!mayDiscard()) return;
 			// Back without saving: drop the draft and the uploads that belonged to it.
 			void mediaSession.discard();
 			draftPerson = {};
@@ -127,7 +133,7 @@
 </script>
 
 <div class="modal modal-open" transition:fade>
-	<div class="modal-box max-h-80 max-h-screen w-full max-w-5xl overflow-y-auto">
+	<div class="modal-box max-h-dvh w-full max-w-5xl overflow-y-auto">
 		<div class="bg-base-100 sticky top-0 z-7">
 			<ModalButtons
 				{editorMode}
@@ -158,11 +164,13 @@
 				? undefined
 				: (file, onProgress, signal) => uploadFile(file, undefined, onProgress, signal)}
 		/>
-		<LifeEventsTimeline
-			person_life_events={view.life_events}
-			{editorMode}
-			onChange={handleDraftPersonChange}
-		/>
+		{#if person.id !== undefined}
+			<LifeEventsTimeline personId={Number(person.id)} />
+		{/if}
 		<OtherDetails person={view} {editorMode} onChange={handleDraftPersonChange} />
+		{#if person.id !== undefined}
+			<div class="divider"></div>
+			<Comments source={profileComments(person.id)} title={profile_comments()} />
+		{/if}
 	</div>
 </div>

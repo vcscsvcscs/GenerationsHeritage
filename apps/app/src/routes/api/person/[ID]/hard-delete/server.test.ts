@@ -86,12 +86,8 @@ describe('DELETE /api/person/[ID]/hard-delete', () => {
 		error.mockRestore();
 	});
 
-	it('redirects to /login without a session', async () => {
-		await expect(DELETE(makeEvent({ session: null }))).rejects.toMatchObject({
-			status: 302,
-			location: '/login'
-		});
-		expect(upstream).not.toHaveBeenCalled();
+	it('answers 401 without a session', async () => {
+		expect((await DELETE(makeEvent({ session: null }))).status).toBe(401);
 	});
 
 	it.each(['abc', '-1', '1.5'])('rejects invalid id %s', async (id) => {

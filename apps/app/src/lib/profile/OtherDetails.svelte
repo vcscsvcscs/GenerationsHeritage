@@ -32,7 +32,6 @@
 		'profile_picture',
 		'photos',
 		'videos',
-		'life_events',
 		'residence',
 		'medications',
 		'medical_conditions',

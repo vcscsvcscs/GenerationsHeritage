@@ -1,27 +1,10 @@
+import { call, json } from '$lib/api/call';
 import type { components } from '$lib/api/api.gen';
 import type { RecipeProperties } from './model';
 
+export type { ApiResult } from '$lib/api/call';
+
 type Schemas = components['schemas'];
-
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number };
-
-async function call<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
-	try {
-		const response = await fetch(url, init);
-		if (!response.ok) return { ok: false, status: response.status };
-		const text = await response.text();
-		return { ok: true, data: (text ? JSON.parse(text) : undefined) as T };
-	} catch (e) {
-		console.error('Recipe API request failed:', url, e);
-		return { ok: false, status: 0 };
-	}
-}
-
-const json = (method: string, body: unknown): RequestInit => ({
-	method,
-	headers: { 'Content-Type': 'application/json' },
-	body: JSON.stringify(body)
-});
 
 export const getPersonRecipes = (personId: number | 'me') =>
 	call<Schemas['PersonRecipes']>(`/api/recipe/person/${personId}`);
