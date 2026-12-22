@@ -17,14 +17,15 @@ export const GET = withSessionAndUuid(async (_event: RequestEvent, userId, id) =
 	)
 );
 
-export const PUT = withSessionAndUuid(async (event: RequestEvent, userId, id) => {
-	const body = await readJson<{ event: components['schemas']['LifeEventInput']; version: number }>(
-		event.request
-	);
-	if (!body?.event) return badRequest('Invalid life event');
+export const PATCH = withSessionAndUuid(async (event: RequestEvent, userId, id) => {
+	const body = await readJson<{
+		changes: components['schemas']['LifeEventChanges'];
+		version: number;
+	}>(event.request);
+	if (!body?.changes) return badRequest('Invalid life event');
 
 	return toResponse(
-		await client.PUT('/life-event/{id}', {
+		await client.PATCH('/life-event/{id}', {
 			params: { path: { id }, header: userHeader(userId) },
 			body
 		})

@@ -1,9 +1,12 @@
 package memgraph
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -18,6 +21,11 @@ const (
 	paramMessage = "message"
 	paramNow     = "now"
 	paramStatus  = "status"
+)
+
+const (
+	propType       = "type"
+	propImportance = "importance"
 )
 
 // VersionConflictError is returned when an edit is based on an outdated version of a life event.
@@ -370,22 +378,26 @@ func getPeople(ctx context.Context, tx neo4j.ManagedTransaction, ids []any) (map
 func lifeEventProps(input *api.LifeEventInput) map[string]any {
 	props := StructToMap(input)
 	setLifeEventDefaults(props)
+	setStopDefaults(props)
+
+	return props
+}
+
+func setStopDefaults(props map[string]any) {
 	stops, _ := props["stops"].([]any)
 	for _, stop := range stops {
 		if stop, ok := stop.(map[string]any); ok {
 			setLifeEventDefaults(stop)
 		}
 	}
-
-	return props
 }
 
 func setLifeEventDefaults(props map[string]any) {
-	if _, ok := props["type"]; !ok {
-		props["type"] = string(api.Personal)
+	if _, ok := props[propType]; !ok {
+		props[propType] = string(api.Personal)
 	}
-	if _, ok := props["importance"]; !ok {
-		props["importance"] = string(api.Medium)
+	if _, ok := props[propImportance]; !ok {
+		props[propImportance] = string(api.Medium)
 	}
 }
 
@@ -467,10 +479,60 @@ func invite(ctx context.Context, tx neo4j.ManagedTransaction, viewer *Viewer, ev
 	return nil
 }
 
-// UpdateLifeEvent replaces the contents of an event and returns the new *api.LifeEvent.
-// It returns a *VersionConflictError if the event is no longer at version.
+// ParseLifeEventChanges returns the properties to change. Those that are null in the body are nil, which removes them.
+func ParseLifeEventChanges(body []byte) (map[string]any, error) {
+	var input api.LifeEventInput
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.DisallowUnknownFields() // the names end up as properties of the stored event
+	if err := decoder.Decode(&input); err != nil {
+		return nil, err
+	}
+
+	var sent map[string]any
+	if err := json.Unmarshal(body, &sent); err != nil {
+		return nil, err
+	}
+
+	if len(sent) == 0 {
+		return nil, errors.New("there is nothing to change")
+	}
+
+	changes := StructToMap(&input)
+	setStopDefaults(changes)
+	for name, value := range sent {
+		if value != nil {
+			continue
+		}
+		if name == propType || name == propImportance {
+			return nil, fmt.Errorf("%s cannot be removed", name)
+		}
+		changes[name] = nil
+	}
+
+	return changes, nil
+}
+
+// with returns the contents the event would have after the changes.
+func (e *lifeEvent) with(changes map[string]any) (*api.LifeEventInput, error) {
+	props := maps.Clone(e.props)
+	maps.Copy(props, changes)
+	encoded, err := json.Marshal(props)
+	if err != nil {
+		return nil, err
+	}
+
+	changed := &api.LifeEventInput{}
+	err = json.Unmarshal(encoded, changed)
+
+	return changed, err
+}
+
+// UpdateLifeEvent changes the given properties of an event and returns the new *api.LifeEvent.
+// It returns a *VersionConflictError if the event is no longer at version, and an *InvalidError
+// if validate rejects the event as it would be after the changes.
 func UpdateLifeEvent(
-	ctx context.Context, id string, userId, version int, input *api.LifeEventInput,
+	ctx context.Context, id string, userId, version int,
+	changes map[string]any, validate func(*api.LifeEventInput) error,
 ) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		viewer, event, err := getEditable(ctx, tx, id, userId)
@@ -482,11 +544,20 @@ func UpdateLifeEvent(
 			return nil, versionErr
 		}
 
+		changed, err := event.with(changes)
+		if err != nil {
+			return nil, err
+		}
+
+		if invalid := validate(changed); invalid != nil {
+			return nil, &InvalidError{Err: invalid}
+		}
+
 		if _, err = runSingle(ctx, tx, UpdateLifeEventCypherQuery, map[string]any{
 			"id":      id,
 			"userId":  userId,
 			"version": version,
-			"props":   lifeEventProps(input),
+			"changes": changes,
 			paramNow:  time.Now().Unix(),
 		}); err != nil {
 			return nil, err

@@ -49,7 +49,10 @@ func (srv *server) HealthCheck(c *gin.Context) {
 
 // dbErrorStatus maps errors returned by memgraph queries to the matching HTTP status code.
 func dbErrorStatus(err error) int {
+	var invalid *memgraph.InvalidError
 	switch {
+	case errors.As(err, &invalid):
+		return http.StatusBadRequest
 	case errors.Is(err, memgraph.ErrNotFound):
 		return http.StatusNotFound
 	case errors.Is(err, memgraph.ErrRecipeNotDeleted), errors.Is(err, memgraph.ErrInvalidTransition):

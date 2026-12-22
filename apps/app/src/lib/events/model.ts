@@ -18,6 +18,7 @@ type Schemas = components['schemas'];
 
 export type LifeEvent = Schemas['LifeEvent'];
 export type LifeEventInput = Schemas['LifeEventInput'];
+export type LifeEventChanges = Schemas['LifeEventChanges'];
 export type EventStop = Schemas['EventStop'];
 export type EventLocation = Schemas['EventLocation'];
 export type EventType = Schemas['LifeEventType'];
@@ -156,6 +157,15 @@ export function draftInput(draft: EventDraft): LifeEventInput {
 			...(index > 0 && transport && { transport })
 		}))
 	};
+}
+
+/** The fields that differ, to send only those. Null clears a field. */
+export function changesBetween(before: LifeEventInput, after: LifeEventInput): LifeEventChanges {
+	const names = keys({ ...before, ...after } as Record<keyof LifeEventInput, unknown>);
+	const changed = names.filter(
+		(name) => JSON.stringify(before[name] ?? null) !== JSON.stringify(after[name] ?? null)
+	);
+	return Object.fromEntries(changed.map((name) => [name, after[name] ?? null]));
 }
 
 /** Changes the type. A place that was already picked becomes the first stop of a travel event. */

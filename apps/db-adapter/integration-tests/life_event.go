@@ -33,7 +33,7 @@ func (f *family) createEvent(t *testing.T, tagged ...int) *api.LifeEvent {
 
 	event := &api.LifeEvent{}
 	f.call(t, http.MethodPost, fmt.Sprintf("/person/%d/life-events", f.me), f.me, http.StatusOK, map[string]any{
-		keyEvent: map[string]any{keyDescription: "Lake holiday", keyType: "holiday"}, keyParticipants: tagged,
+		keyEvent: map[string]any{keyDescription: "Lake holiday", keyType: holiday}, keyParticipants: tagged,
 	}, event)
 
 	return event
@@ -67,10 +67,10 @@ func (f *family) tag(t *testing.T, id string, userId, wantStatus int, people ...
 	f.call(t, http.MethodPost, "/life-event/"+id+"/participants", userId, wantStatus, map[string]any{"person_ids": people}, nil)
 }
 
-func (f *family) edit(t *testing.T, id string, userId, version, wantStatus int, event map[string]any, result any) {
+func (f *family) edit(t *testing.T, id string, userId, version, wantStatus int, changes map[string]any, result any) {
 	t.Helper()
 
-	f.call(t, http.MethodPut, "/life-event/"+id, userId, wantStatus, map[string]any{"version": version, keyEvent: event}, result)
+	f.call(t, http.MethodPatch, "/life-event/"+id, userId, wantStatus, map[string]any{"version": version, "changes": changes}, result)
 }
 
 func (f *family) search(t *testing.T, userId int, people ...int) []api.LifeEvent {
@@ -137,11 +137,11 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 
 func testTravelRoundTrip(t *testing.T, f *family) {
 	event := map[string]any{
-		keyType: "travel", "importance": "very_important", "from": "1987-07", "to": "1987-08-02",
+		keyType: "travel", "importance": "very_important", keyFrom: "1987-07", keyTo: "1987-08-02",
 		keyDescription: "Around the world", keyLocation: map[string]any{keyLat: 47.4979123, keyLng: 179.123456789, keyDescription: "Home"},
-		"stops": []any{
+		keyStops: []any{
 			map[string]any{keyDescription: "Rome", keyLocation: map[string]any{keyLat: 41.9, keyLng: 12.5}},
-			map[string]any{keyDescription: "Under the sea", "transport": "submarine", "importance": "small", keyType: "personal", "from": "1987"},
+			map[string]any{keyDescription: "Under the sea", "transport": "submarine", "importance": "small", keyType: "personal", keyFrom: "1987"},
 		},
 	}
 
@@ -171,13 +171,28 @@ func testEditing(t *testing.T, f *family) {
 	var edited api.LifeEvent
 	f.edit(t, event.Id, f.sibling, event.Version, http.StatusOK, map[string]any{keyType: "personal"}, &edited)
 	require.Equal(t, event.Version+1, edited.Version)
-	require.Nil(t, edited.Description, "left out fields are cleared")
+	require.Equal(t, "Lake holiday", *edited.Description, "left out fields stay as they are")
+	require.Len(t, edited.Participants, 2)
 	require.Equal(t, f.sibling, *edited.UpdatedBy.Id)
 
 	var conflict api.LifeEventConflict
 	f.edit(t, event.Id, f.me, event.Version, http.StatusConflict, map[string]any{keyDescription: "Mine"}, &conflict)
 	require.Equal(t, edited.Version, conflict.Current.Version)
-	require.Nil(t, f.getEvent(t, event.Id, f.me).Description, "a conflicting edit changes nothing")
+	require.Equal(t, "Lake holiday", *f.getEvent(t, event.Id, f.me).Description, "a conflicting edit changes nothing")
+
+	// What is not allowed depends on the fields that are already there.
+	f.edit(t, event.Id, f.me, 2, http.StatusOK, map[string]any{keyFrom: "1950", keyDescription: nil}, &edited)
+	stored := f.getEvent(t, event.Id, f.me)
+	require.Nil(t, stored.Description, "null clears a field")
+	require.Equal(t, "1950", *stored.From)
+	f.edit(t, event.Id, f.me, 3, http.StatusBadRequest, map[string]any{keyTo: "1949"}, nil)
+
+	stops := []any{map[string]any{keyDescription: "First"}}
+	f.edit(t, event.Id, f.me, 3, http.StatusBadRequest, map[string]any{keyStops: stops}, nil)
+	f.edit(t, event.Id, f.me, 3, http.StatusOK, map[string]any{keyType: "travel", keyStops: stops}, &edited)
+	f.edit(t, event.Id, f.me, edited.Version, http.StatusBadRequest, map[string]any{keyType: holiday}, nil)
+	f.edit(t, event.Id, f.me, edited.Version, http.StatusOK, map[string]any{keyType: holiday, keyStops: nil}, nil)
+	require.Nil(t, f.getEvent(t, event.Id, f.me).Stops)
 }
 
 func testAccepting(t *testing.T, f *family) {
@@ -191,7 +206,7 @@ func testAccepting(t *testing.T, f *family) {
 	require.Equal(t, "me", *invites[0].InvitedBy.FirstName)
 	require.False(t, invites[0].Event.CanEdit)
 
-	f.edit(t, event.Id, f.sibling, event.Version, http.StatusForbidden, map[string]any{}, nil)
+	f.edit(t, event.Id, f.sibling, event.Version, http.StatusForbidden, map[string]any{keyDescription: "x"}, nil)
 	f.answer(t, event.Id, f.me, f.sibling, http.StatusForbidden, true)
 	f.answer(t, event.Id, f.outsider, f.outsider, http.StatusNotFound, true)
 
@@ -405,10 +420,10 @@ func testConcurrentTagging(t *testing.T, f *family) {
 func testConcurrentEditing(t *testing.T, f *family) {
 	event := f.createEvent(t)
 	var first, second int
-	body := `{"version": 1, "event": {"description": "edited"}}`
+	body := `{"version": 1, "changes": {"description": "edited"}}`
 	together(
-		func() { first = f.status(t, http.MethodPut, "/life-event/"+event.Id, f.me, body) },
-		func() { second = f.status(t, http.MethodPut, "/life-event/"+event.Id, f.me, body) },
+		func() { first = f.status(t, http.MethodPatch, "/life-event/"+event.Id, f.me, body) },
+		func() { second = f.status(t, http.MethodPatch, "/life-event/"+event.Id, f.me, body) },
 	)
 	require.ElementsMatch(t, []int{http.StatusOK, http.StatusConflict}, []int{first, second})
 }

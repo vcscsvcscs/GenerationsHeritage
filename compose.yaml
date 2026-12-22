@@ -1,7 +1,7 @@
 ---
 services:
   memgraph:
-    image: "memgraph/memgraph-mage:3.12.0"
+    image: "memgraph/memgraph-mage:latest"
     container_name: memgraph
     volumes:
       - mg_lib:/var/lib
@@ -12,7 +12,7 @@ services:
       - "7444:7444"
     command: 
       - "--log-level=TRACE"
-      # ON_DISK_TRANSACTIONAL loses the relationships of a node when its properties are updated (Memgraph bug).
+      # On-disk mode loses the links between people and life events when an event is edited (Memgraph bug).
       - "--storage-mode=IN_MEMORY_TRANSACTIONAL"
       - "--storage-wal-enabled=true"
       - "--storage-snapshot-interval-sec=86400"

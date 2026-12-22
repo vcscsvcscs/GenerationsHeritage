@@ -22,6 +22,10 @@ const (
 	keyParticipants = "participant_ids"
 	keyRelationship = "relationship"
 	keyType         = "type"
+	keyFrom         = "from"
+	keyTo           = "to"
+	holiday         = "holiday"
+	keyStops        = "stops"
 )
 
 // family is a set of new people for tests that must not depend on what other tests created.

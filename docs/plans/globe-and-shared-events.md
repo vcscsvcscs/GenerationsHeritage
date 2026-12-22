@@ -9,7 +9,7 @@ There are no users and no data yet, so everything was built on one branch instea
 Where the text below disagrees with this list, this list is right.
 
 - No migration, cutover or config switch. `life_events` is gone from the person properties.
-- Events are saved whole with `PUT /life-event/{id}` and a version, not with a merging PATCH.
+- `PATCH /life-event/{id}` takes a version and only the changed fields. Stops and location are replaced whole.
 - The database runs `IN_MEMORY_TRANSACTIONAL` with a write-ahead log instead of on-disk mode, see phase 0.
   Data in an existing on-disk volume is not carried over.
 - OpenFreeMap is accepted as the source of the map images. The app says that it sees the IP address and the area.

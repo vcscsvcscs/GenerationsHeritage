@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -117,21 +118,32 @@ func (srv *server) GetLifeEvent(c *gin.Context, id string, params api.GetLifeEve
 }
 
 func (srv *server) UpdateLifeEvent(c *gin.Context, id string, params api.UpdateLifeEventParams) {
-	var body api.UpdateLifeEventJSONRequestBody
+	// Unlike the generated type, this tells a field that is cleared from one that is left out.
+	var body struct {
+		Changes json.RawMessage `json:"changes"`
+		Version int             `json:"version"`
+	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		badRequest(c, err)
 
 		return
 	}
 
-	if err := validateLifeEvent(&body.Event); err != nil {
+	if len(body.Changes) == 0 {
+		badRequest(c, errors.New("changes is required"))
+
+		return
+	}
+
+	changes, err := memgraph.ParseLifeEventChanges(body.Changes)
+	if err != nil {
 		badRequest(c, err)
 
 		return
 	}
 
 	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
-		return memgraph.UpdateLifeEvent(ctx, id, params.XUserID, body.Version, &body.Event)
+		return memgraph.UpdateLifeEvent(ctx, id, params.XUserID, body.Version, changes, validateLifeEvent)
 	})
 }
 

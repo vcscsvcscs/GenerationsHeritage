@@ -20,6 +20,15 @@ var (
 	ErrInvalidTransition = errors.New("this is not possible in the current state of the life event")
 )
 
+// InvalidError is returned when a change would leave something in a state that is not allowed.
+type InvalidError struct {
+	Err error
+}
+
+func (e *InvalidError) Error() string { return e.Err.Error() }
+
+func (e *InvalidError) Unwrap() error { return e.Err }
+
 // singleOrNotFound returns the only record of the result, or ErrNotFound if the result is empty.
 func singleOrNotFound(ctx context.Context, result neo4j.ResultWithContext) (*neo4j.Record, error) {
 	if !result.Peek(ctx) {

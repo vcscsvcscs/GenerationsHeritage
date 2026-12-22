@@ -245,6 +245,21 @@ type LifeEvent struct {
 	Version   int          `json:"version"`
 }
 
+// LifeEventChanges Only the fields to change. Null clears a field, a field that is left out stays as it is. location and stops are replaced as a whole.
+type LifeEventChanges struct {
+	Description *string `json:"description"`
+
+	// From YYYY, YYYY-MM or YYYY-MM-DD
+	From       *string              `json:"from"`
+	Importance *LifeEventImportance `json:"importance,omitempty"`
+	Location   *EventLocation       `json:"location"`
+	Stops      *[]EventStop         `json:"stops"`
+
+	// To YYYY, YYYY-MM or YYYY-MM-DD
+	To   *string        `json:"to"`
+	Type *LifeEventType `json:"type,omitempty"`
+}
+
 // LifeEventConflict defines model for LifeEventConflict.
 type LifeEventConflict struct {
 	Current *LifeEvent `json:"current,omitempty"`
@@ -635,9 +650,9 @@ type GetLifeEventParams struct {
 
 // UpdateLifeEventJSONBody defines parameters for UpdateLifeEvent.
 type UpdateLifeEventJSONBody struct {
-	// Event Stops are only allowed on travel events and are kept in the given order.
-	Event   LifeEventInput `json:"event"`
-	Version int            `json:"version"`
+	// Changes Only the fields to change. Null clears a field, a field that is left out stays as it is. location and stops are replaced as a whole.
+	Changes LifeEventChanges `json:"changes"`
+	Version int              `json:"version"`
 }
 
 // UpdateLifeEventParams defines parameters for UpdateLifeEvent.
@@ -998,8 +1013,8 @@ type ServerInterface interface {
 	// Get a life event
 	// (GET /life-event/{id})
 	GetLifeEvent(c *gin.Context, id string, params GetLifeEventParams)
-	// Replace the contents of a life event
-	// (PUT /life-event/{id})
+	// Change some fields of a life event
+	// (PATCH /life-event/{id})
 	UpdateLifeEvent(c *gin.Context, id string, params UpdateLifeEventParams)
 	// Delete the user's comment on a life event
 	// (DELETE /life-event/{id}/comment)
@@ -3796,7 +3811,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/health", wrapper.HealthCheck)
 	router.DELETE(options.BaseURL+"/life-event/:id", wrapper.DeleteLifeEvent)
 	router.GET(options.BaseURL+"/life-event/:id", wrapper.GetLifeEvent)
-	router.PUT(options.BaseURL+"/life-event/:id", wrapper.UpdateLifeEvent)
+	router.PATCH(options.BaseURL+"/life-event/:id", wrapper.UpdateLifeEvent)
 	router.DELETE(options.BaseURL+"/life-event/:id/comment", wrapper.DeleteCommentOnLifeEvent)
 	router.GET(options.BaseURL+"/life-event/:id/comment", wrapper.GetCommentsOnLifeEvent)
 	router.PATCH(options.BaseURL+"/life-event/:id/comment", wrapper.EditCommentOnLifeEvent)

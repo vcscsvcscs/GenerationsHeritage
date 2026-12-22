@@ -74,14 +74,32 @@ func TestLifeEventErrors(t *testing.T) {
 			err:  &memgraph.VersionConflictError{Current: &api.LifeEvent{Version: 7}},
 			body: `"version":7`, status: http.StatusConflict,
 		},
+		{err: &memgraph.InvalidError{Err: errors.New("bad")}, body: "bad", status: http.StatusBadRequest},
 		{err: errors.New("db error"), status: http.StatusInternalServerError},
 	} {
 		srv := mockServer(tc.err, map[string]any{})
-		c, w := requestWithBody(http.MethodPut, "/life-event/x", `{"event": {}, "version": 1}`)
+		c, w := requestWithBody(http.MethodPatch, "/life-event/x", `{"changes": {"to": null}, "version": 1}`)
 
 		srv.UpdateLifeEvent(c, "x", api.UpdateLifeEventParams{XUserID: 1})
 		assert.Equal(t, tc.status, w.Code)
 		assert.Contains(t, w.Body.String(), tc.body)
+	}
+}
+
+func TestUpdateRejectsInvalidChanges(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	for _, body := range []string{
+		`{"version": 1}`,
+		`{"version": 1, "changes": null}`,
+		`{"version": 1, "changes": {}}`,
+		`{"version": 1, "changes": {"type": null}}`,
+		`{"version": 1, "changes": {"created_by_id": 5}}`,
+		`{"version": 1, "changes": {"created_by_id": null}}`,
+	} {
+		c, w := requestWithBody(http.MethodPatch, "/life-event/x", body)
+		mockServer(nil, nil).UpdateLifeEvent(c, "x", api.UpdateLifeEventParams{XUserID: 1})
+		assert.Equal(t, http.StatusBadRequest, w.Code, body)
 	}
 }
 

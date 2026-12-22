@@ -271,7 +271,7 @@
 	"conflict_changed": "{name} módosította az eseményt, miközben szerkesztetted.",
 	"conflict_changed_unknown": "Valaki módosította az eseményt, miközben szerkesztetted.",
 	"load_theirs": "Az ő változatának betöltése",
-	"keep_mine": "Felülírás az enyémmel",
+	"keep_mine": "A saját módosításaim megtartása",
 	"unsaved_changes": "Nem mentett módosításaid vannak. Elveted őket?",
 	"perspectives": "Így emlékszünk rá",
 	"was_there": "ott volt",

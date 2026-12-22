@@ -36,6 +36,7 @@
 	import {
 		EVENT_TYPES,
 		TRANSPORTS,
+		changesBetween,
 		draftInput,
 		eventDraft,
 		keys,
@@ -66,6 +67,8 @@
 
 	let draft: EventDraft = $state.raw(eventDraft(event));
 	let version = event?.version ?? 0;
+	/** The contents that were loaded. Only what differs from them is sent. */
+	let original = draftInput(eventDraft(event));
 	let tagged: number[] = $state.raw([]);
 	let conflict: LifeEvent | undefined = $state.raw();
 	let saving = $state(false);
@@ -108,11 +111,13 @@
 
 	async function submit() {
 		if (saving || !valid) return;
+		const input = draftInput(draft);
+		const changes = changesBetween(original, input);
+		if (event && Object.keys(changes).length === 0) return onClose();
 		saving = true;
 		error = null;
-		const input = draftInput(draft);
 		const result = event
-			? await updateEvent(event.id, version, input)
+			? await updateEvent(event.id, version, changes)
 			: await createEvent(personId, input, tagged);
 		saving = false;
 
@@ -131,6 +136,7 @@
 		app.events.set(conflict);
 		draft = eventDraft(conflict);
 		version = conflict.version;
+		original = draftInput(draft);
 		saved = snapshot();
 		invalidLocations.clear();
 		conflict = undefined;

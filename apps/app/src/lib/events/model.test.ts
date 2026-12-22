@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { draftInput, eventDraft, hasPerson, move, stopDraft, withType } from './model';
+import {
+	changesBetween,
+	draftInput,
+	eventDraft,
+	hasPerson,
+	move,
+	stopDraft,
+	withType
+} from './model';
 import { lifeEvent, participant } from './test-events';
 
 const rome = { lat: 41.9, lng: 12.5, description: ' Rome ' };
@@ -45,6 +53,24 @@ describe('drafts', () => {
 		expect(travel.stops.map((stop) => stop.location)).toEqual([rome]);
 		expect(travel.location).toBeNull();
 		expect(withType(travel, 'holiday').stops).toHaveLength(1);
+	});
+});
+
+describe('changesBetween', () => {
+	const before = { from: '1950', to: null, type: 'personal' as const, description: 'Old' };
+
+	it('only contains what changed, with null for what was cleared', () => {
+		expect(changesBetween(before, { ...before })).toEqual({});
+		expect(changesBetween(before, { ...before, from: '1951' })).toEqual({ from: '1951' });
+		expect(changesBetween(before, { ...before, description: undefined })).toEqual({
+			description: null
+		});
+	});
+
+	it('clears the stops when an event is no longer a travel', () => {
+		const travel = eventDraft({ type: 'travel', stops: [{ location: rome }] });
+		const after = draftInput({ ...travel, type: 'holiday' });
+		expect(changesBetween(draftInput(travel), after)).toEqual({ type: 'holiday', stops: null });
 	});
 });
 

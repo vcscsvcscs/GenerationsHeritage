@@ -273,7 +273,7 @@
 	"conflict_changed": "{name} changed this event while you were editing it.",
 	"conflict_changed_unknown": "Someone changed this event while you were editing it.",
 	"load_theirs": "Load their version",
-	"keep_mine": "Overwrite with mine",
+	"keep_mine": "Keep my changes",
 	"unsaved_changes": "You have unsaved changes. Discard them?",
 	"perspectives": "How we remember it",
 	"was_there": "was there",

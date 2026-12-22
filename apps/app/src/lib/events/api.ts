@@ -1,6 +1,6 @@
 import type { components } from '$lib/api/api.gen';
 import { call, json, type ApiResult } from '$lib/api/call';
-import type { LifeEvent, LifeEventInput } from './model';
+import type { LifeEvent, LifeEventChanges, LifeEventInput } from './model';
 
 type Schemas = components['schemas'];
 
@@ -17,8 +17,8 @@ export const createEvent = (personId: number, event: LifeEventInput, participant
 		json('POST', { event, participant_ids: participantIds })
 	);
 
-export const updateEvent = (id: string, version: number, event: LifeEventInput) =>
-	call<LifeEvent>(path(id), json('PUT', { version, event }));
+export const updateEvent = (id: string, version: number, changes: LifeEventChanges) =>
+	call<LifeEvent>(path(id), json('PATCH', { version, changes }));
 
 export const deleteEvent = (id: string, version: number) =>
 	call<unknown>(`${path(id)}?version=${version}`, { method: 'DELETE' });

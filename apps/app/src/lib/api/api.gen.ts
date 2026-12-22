@@ -456,14 +456,14 @@ export interface paths {
         };
         /** Get a life event */
         get: operations["getLifeEvent"];
-        /** Replace the contents of a life event */
-        put: operations["updateLifeEvent"];
+        put?: never;
         post?: never;
         /** Delete a life event; only its last participant can */
         delete: operations["deleteLifeEvent"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change some fields of a life event */
+        patch: operations["updateLifeEvent"];
         trace?: never;
     };
     "/life-event/{id}/participants": {
@@ -832,6 +832,18 @@ export interface components {
             importance?: components["schemas"]["LifeEventImportance"];
             location?: components["schemas"]["EventLocation"];
             stops?: components["schemas"]["EventStop"][];
+        };
+        /** @description Only the fields to change. Null clears a field, a field that is left out stays as it is. location and stops are replaced as a whole. */
+        LifeEventChanges: {
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            from?: string | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            to?: string | null;
+            description?: string | null;
+            type?: components["schemas"]["LifeEventType"];
+            importance?: components["schemas"]["LifeEventImportance"];
+            location?: components["schemas"]["EventLocation"] | null;
+            stops?: components["schemas"]["EventStop"][] | null;
         };
         EventPerson: {
             id?: number;
@@ -3454,9 +3466,11 @@ export interface operations {
             };
         };
     };
-    updateLifeEvent: {
+    deleteLifeEvent: {
         parameters: {
-            query?: never;
+            query: {
+                version: number;
+            };
             header: {
                 "X-User-ID": number;
             };
@@ -3465,14 +3479,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    event: components["schemas"]["LifeEventInput"];
-                    version: number;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -3480,7 +3487,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LifeEvent"];
+                    "application/json": {
+                        msg?: string;
+                    };
                 };
             };
             /** @description Bad request */
@@ -3538,11 +3547,9 @@ export interface operations {
             };
         };
     };
-    deleteLifeEvent: {
+    updateLifeEvent: {
         parameters: {
-            query: {
-                version: number;
-            };
+            query?: never;
             header: {
                 "X-User-ID": number;
             };
@@ -3551,7 +3558,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    changes: components["schemas"]["LifeEventChanges"];
+                };
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -3559,9 +3573,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        msg?: string;
-                    };
+                    "application/json": components["schemas"]["LifeEvent"];
                 };
             };
             /** @description Bad request */

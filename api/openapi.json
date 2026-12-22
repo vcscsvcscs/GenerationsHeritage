@@ -3744,9 +3744,9 @@
                     }
                 }
             },
-            "put": {
-                "summary": "Replace the contents of a life event",
-                "operationId": "updateLifeEvent",
+            "delete": {
+                "summary": "Delete a life event; only its last participant can",
+                "operationId": "deleteLifeEvent",
                 "parameters": [
                     {
                         "name": "id",
@@ -3754,6 +3754,14 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
                         }
                     },
                     {
@@ -3765,35 +3773,18 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "required": [
-                                    "event",
-                                    "version"
-                                ],
-                                "properties": {
-                                    "event": {
-                                        "$ref": "#/components/schemas/LifeEventInput"
-                                    },
-                                    "version": {
-                                        "type": "integer"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/LifeEvent"
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -3870,9 +3861,9 @@
                     }
                 }
             },
-            "delete": {
-                "summary": "Delete a life event; only its last participant can",
-                "operationId": "deleteLifeEvent",
+            "patch": {
+                "summary": "Change some fields of a life event",
+                "operationId": "updateLifeEvent",
                 "parameters": [
                     {
                         "name": "id",
@@ -3880,14 +3871,6 @@
                         "required": true,
                         "schema": {
                             "type": "string"
-                        }
-                    },
-                    {
-                        "name": "version",
-                        "in": "query",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
                         }
                     },
                     {
@@ -3899,18 +3882,35 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "version",
+                                    "changes"
+                                ],
+                                "properties": {
+                                    "version": {
+                                        "type": "integer"
+                                    },
+                                    "changes": {
+                                        "$ref": "#/components/schemas/LifeEventChanges"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "msg": {
-                                            "type": "string"
-                                        }
-                                    }
+                                    "$ref": "#/components/schemas/LifeEvent"
                                 }
                             }
                         }
@@ -5766,6 +5766,50 @@
                     }
                 },
                 "description": "Stops are only allowed on travel events and are kept in the given order."
+            },
+            "LifeEventChanges": {
+                "type": "object",
+                "minProperties": 1,
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "to": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 5000,
+                        "nullable": true
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/LifeEventType"
+                    },
+                    "importance": {
+                        "$ref": "#/components/schemas/LifeEventImportance"
+                    },
+                    "location": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/EventLocation"
+                            }
+                        ]
+                    },
+                    "stops": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventStop"
+                        },
+                        "maxItems": 50,
+                        "nullable": true
+                    }
+                },
+                "description": "Only the fields to change. Null clears a field, a field that is left out stays as it is. location and stops are replaced as a whole."
             },
             "EventPerson": {
                 "type": "object",

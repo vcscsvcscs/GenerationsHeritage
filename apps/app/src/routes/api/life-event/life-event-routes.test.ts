@@ -27,7 +27,7 @@ beforeEach(() => Object.values(client).forEach((m) => m.mockReset()));
 describe('access', () => {
 	const handlers = {
 		'event GET': event.GET,
-		'event PUT': event.PUT,
+		'event PATCH': event.PATCH,
 		'event DELETE': event.DELETE,
 		'comment GET': comment.GET,
 		'comment POST': comment.POST,
@@ -54,10 +54,10 @@ describe('access', () => {
 describe('life events', () => {
 	it('passes the current event on when an edit conflicts', async () => {
 		const conflict = { msg: 'changed', current: { version: 3 } };
-		client.PUT.mockResolvedValue(upstreamFail(conflict, 409));
-		const body = { version: 2, event: { type: 'personal' } };
-		const res = await call(event.PUT, { params: { ID }, body });
-		expect(client.PUT).toHaveBeenCalledWith('/life-event/{id}', {
+		client.PATCH.mockResolvedValue(upstreamFail(conflict, 409));
+		const body = { version: 2, changes: { to: null } };
+		const res = await call(event.PATCH, { params: { ID }, body });
+		expect(client.PATCH).toHaveBeenCalledWith('/life-event/{id}', {
 			params: { path: { id: ID }, header },
 			body
 		});
