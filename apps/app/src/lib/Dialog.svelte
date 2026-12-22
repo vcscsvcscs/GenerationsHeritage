@@ -21,8 +21,19 @@
 
 	/** A native modal dialog keeps the focus inside and gives it back when closed. */
 	function modal(dialog: HTMLDialogElement) {
+		// Browsers let a repeated Esc or back gesture close it without asking. Then ask anyway.
+		const closed = () => {
+			dialog.showModal();
+			onClose();
+		};
 		dialog.showModal();
-		return { destroy: () => dialog.close() };
+		dialog.addEventListener('close', closed);
+		return {
+			destroy: () => {
+				dialog.removeEventListener('close', closed);
+				dialog.close();
+			}
+		};
 	}
 </script>
 
@@ -31,6 +42,10 @@
 	class="modal modal-bottom sm:modal-middle"
 	aria-labelledby={titleId}
 	oncancel={(event) => {
+		// A file input inside also sends this when its picker is cancelled.
+		if (event.target !== event.currentTarget) return;
+		// Then it closes regardless, which `closed` above takes care of.
+		if (!event.cancelable) return;
 		// The owner decides, because there may be unsaved changes.
 		event.preventDefault();
 		onClose();

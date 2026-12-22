@@ -7,6 +7,7 @@
 	import Dialog from '$lib/Dialog.svelte';
 	import PersonPicker from '$lib/family/PersonPicker.svelte';
 	import Icon from '$lib/Icon.svelte';
+	import MediaGallery from '$lib/media/MediaGallery.svelte';
 	import {
 		accept,
 		decline,
@@ -173,6 +174,8 @@
 			{/each}
 		</ol>
 	{/if}
+
+	<MediaGallery photos={event.photos} videos={event.videos} audios={event.audios} />
 
 	<section class="flex flex-col gap-2">
 		<h4 class="font-bold">{who_was_there()}</h4>

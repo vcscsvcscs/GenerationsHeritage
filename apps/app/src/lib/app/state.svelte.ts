@@ -13,6 +13,8 @@ export class AppState {
 	readonly events = new EventStore();
 
 	profile: (PersonProperties & { id: string }) | undefined = $state();
+	/** Whether all of `profile` is there. Until then it must not be edited. */
+	profileLoaded: boolean | 'failed' = $state(false);
 	/** The event whose details are shown. */
 	private eventId: string | undefined = $state();
 	/** An event being edited, or a new one if only the person is set. */
@@ -32,11 +34,14 @@ export class AppState {
 	/** Shows what is known already while the rest loads. Returns the http status if that fails. */
 	async openProfile(id: number, known: PersonProperties = {}): Promise<number | null> {
 		this.profile = { ...known, id: String(id) };
+		this.profileLoaded = false;
 		const result = await call<components['schemas']['Person']>(`/api/person/${id}`);
-		if (!result.ok) return result.status;
 		// Another profile may have been opened, or this one closed, in the meantime.
-		if (this.profile?.id === String(id)) this.profile = { ...result.data.Props, id: String(id) };
-		return null;
+		if (this.profile?.id === String(id)) {
+			if (result.ok) this.profile = { ...result.data.Props, id: String(id) };
+			this.profileLoaded = result.ok || 'failed';
+		}
+		return result.ok ? null : result.status;
 	}
 
 	openEvent(event: LifeEvent): void {

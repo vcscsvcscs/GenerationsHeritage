@@ -67,9 +67,18 @@
 		map.easeTo({ center: [lng, lat], zoom: await source.getClusterExpansionZoom(cluster_id) });
 	}
 
+	let stop = () => {};
+
 	function start() {
+		stop();
 		failed = false;
 		let gone = false;
+		stop = () => {
+			gone = true;
+			ready = false;
+			created?.destroy();
+			created = undefined;
+		};
 		createMap(
 			container,
 			{ center: [15, 40], zoom: 1.5, attributionControl: { compact: true } },
@@ -80,7 +89,8 @@
 					untrack(() => data)
 				);
 				ready = true;
-			}
+			},
+			() => (failed = true)
 		)
 			.then((result) => {
 				if (gone) return result.destroy();
@@ -100,13 +110,12 @@
 				console.error('Could not create the map', error);
 				failed = true;
 			});
-		return () => {
-			gone = true;
-			created?.destroy();
-		};
 	}
 
-	onMount(() => start());
+	onMount(() => {
+		start();
+		return () => stop();
+	});
 
 	$effect(() => {
 		const current = data;
@@ -127,7 +136,10 @@
 	class="h-full w-full text-black"
 ></div>
 {#if failed}
-	<div class="absolute inset-0 flex flex-col items-center justify-center gap-3" role="alert">
+	<div
+		class="bg-base-200 absolute inset-0 flex flex-col items-center justify-center gap-3"
+		role="alert"
+	>
 		<p>{map_failed()}</p>
 		<button type="button" class="btn btn-primary" onclick={start}>{retry()}</button>
 	</div>

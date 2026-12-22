@@ -33,7 +33,7 @@ export function withSessionAndId<E extends { locals: App.Locals; params: { ID: s
 ): (event: E) => Promise<Response> {
 	return withSession<E>((event, userId) => {
 		const id = Number(event.params.ID);
-		return Number.isInteger(id) && id > 0
+		return event.params.ID !== '' && Number.isInteger(id) && id >= 0
 			? handler(event, userId, id)
 			: Promise.resolve(badRequest('Invalid ID'));
 	});

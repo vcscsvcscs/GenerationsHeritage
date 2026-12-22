@@ -53,11 +53,17 @@ describe('withSession', () => {
 });
 
 describe('withSessionAndId', () => {
-	it.each(['abc', '0', '-1', '1.5', ''])('rejects invalid id %j with 400', async (id) => {
+	it.each(['abc', '-1', '1.5', ''])('rejects invalid id %j with 400', async (id) => {
 		const handler = vi.fn();
 		const res = await withSessionAndId<Ev>(handler)(ev(1, id));
 		expect(res.status).toBe(400);
 		expect(handler).not.toHaveBeenCalled();
+	});
+
+	it('accepts 0, the first person of a new database', async () => {
+		const handler = vi.fn().mockResolvedValue(new Response('ok'));
+		await withSessionAndId<Ev>(handler)(ev(0, '0'));
+		expect(handler).toHaveBeenCalledWith(expect.anything(), 0, 0);
 	});
 
 	it('passes numeric id', async () => {

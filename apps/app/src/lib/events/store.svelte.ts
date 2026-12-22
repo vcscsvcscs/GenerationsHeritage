@@ -7,6 +7,9 @@ import { hasPerson, type Invite, type LifeEvent } from './model';
 export class EventStore {
 	private events = new SvelteMap<string, LifeEvent>();
 	private loaded = new SvelteSet<number>();
+	/** When each event last changed here, so that an answer that was on its way cannot undo it. */
+	private changed = new Map<string, number>();
+	private clock = 0;
 	invites: Invite[] = $state.raw([]);
 	loading = $state(0);
 	/** Http status of the last load if it failed. */
@@ -25,6 +28,8 @@ export class EventStore {
 
 		wanted.forEach((id) => this.loaded.add(id));
 		this.loading += 1;
+		const asked = this.clock;
+		const isNewer = (id: string) => (this.changed.get(id) ?? 0) > asked;
 		const result = await searchEvents(wanted);
 		this.loading -= 1;
 		if (!result.ok) {
@@ -36,18 +41,20 @@ export class EventStore {
 		this.failure = null;
 		const found = new Set(result.data.events.map((event) => event.id));
 		for (const event of this.all) {
-			if (!found.has(event.id) && wanted.some((id) => hasPerson(event, id))) {
-				this.events.delete(event.id);
+			if (!found.has(event.id) && !isNewer(event.id) && wanted.some((id) => hasPerson(event, id))) {
+				this.remove(event.id);
 			}
 		}
-		result.data.events.forEach((event) => this.set(event));
+		result.data.events.filter((event) => !isNewer(event.id)).forEach((event) => this.set(event));
 	}
 
 	set(event: LifeEvent): void {
+		this.changed.set(event.id, ++this.clock);
 		this.events.set(event.id, event);
 	}
 
 	remove(id: string): void {
+		this.changed.set(id, ++this.clock);
 		this.events.delete(id);
 	}
 

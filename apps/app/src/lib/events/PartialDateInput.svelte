@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { day, month, year } from '$lib/paraglide/messages';
+	import { day, month, year, year_invalid } from '$lib/paraglide/messages';
 	import { languageTag } from '$lib/paraglide/runtime';
-	import { daysInMonth, joinDate, splitDate, type PartialDate } from './dates';
+	import { daysInMonth, isYear, joinDate, splitDate, type PartialDate } from './dates';
 
 	let {
 		value,
@@ -24,7 +24,15 @@
 	const numbers = (length: number) => Array.from({ length }, (_, index) => twoDigits(index + 1));
 	const days = $derived(numbers(parts.month ? daysInMonth(parts.year, parts.month) : 0));
 
+	let invalidYear = $state(false);
+
 	const set = (changes: Partial<typeof parts>) => onChange(joinDate({ ...parts, ...changes }));
+
+	function setYear(input: HTMLInputElement) {
+		// The browser gives an empty value for text it cannot read as a number.
+		invalidYear = input.validity.badInput || (input.value !== '' && !isYear(input.value));
+		if (!invalidYear) set({ year: input.value });
+	}
 </script>
 
 <fieldset class="min-w-0">
@@ -39,7 +47,8 @@
 			aria-label="{label}: {year()}"
 			placeholder={year()}
 			value={parts.year ? Number(parts.year) : ''}
-			onchange={(e) => set({ year: e.currentTarget.value })}
+			aria-invalid={invalidYear}
+			onchange={(e) => setYear(e.currentTarget)}
 		/>
 		<select
 			class="select select-bordered join-item min-w-0 flex-1"
@@ -67,4 +76,7 @@
 			{/each}
 		</select>
 	</div>
+	{#if invalidYear}
+		<p class="text-error text-sm" role="alert">{year_invalid()}</p>
+	{/if}
 </fieldset>

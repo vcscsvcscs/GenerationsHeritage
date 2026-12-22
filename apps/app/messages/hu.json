@@ -301,5 +301,14 @@
 	"retry": "Újra",
 	"map_privacy": "A térképképek az OpenFreeMap szolgáltatótól származnak, amely látja az IP-címedet és a megtekintett területet.",
 	"load_failed": "A családfát nem sikerült betölteni.",
-	"back_to_login": "Vissza a bejelentkezéshez"
+	"back_to_login": "Vissza a bejelentkezéshez",
+	"year_invalid": "Az évszám 1 és 9999 közé eshet.",
+	"relationship_request": "{inviter} kapcsolatot szeretne felvenni: {other} – {relation}: {name}.",
+	"relationship_request_sent": "Kapcsolatot kértél: {other} – {relation}: {name}. Válaszra vár.",
+	"relationship_request_warning": "Ha elfogadod, a családjaitok láthatják egymás profiljait és eseményeit.",
+	"relationship_needs_consent": "Elküldtük a kérést. A kapcsolat akkor jelenik meg a családfán, ha elfogadták.",
+	"relationship_conflict": "Ez nem lehetséges: már rokonok, vagy korábban elutasították a kérést.",
+	"withdraw_request": "Kérés visszavonása",
+	"save_and_add_media": "Mentés, majd fotók vagy videók hozzáadása",
+	"profile_incomplete": "A profil nem töltődött be teljesen, ezért most nem szerkeszthető."
 }

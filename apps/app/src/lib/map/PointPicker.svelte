@@ -22,12 +22,17 @@
 
 	onMount(() => {
 		let gone = false;
-		createMap(container!, {
-			center: value ? [value.lng, value.lat] : [15, 45],
-			zoom: value ? 11 : 2,
-			// The page around the map has to stay scrollable on a phone.
-			cooperativeGestures: true
-		})
+		createMap(
+			container!,
+			{
+				center: value ? [value.lng, value.lat] : [15, 45],
+				zoom: value ? 11 : 2,
+				// The page around the map has to stay scrollable on a phone.
+				cooperativeGestures: true
+			},
+			undefined,
+			() => (failed = true)
+		)
 			.then((result) => {
 				if (gone) return result.destroy();
 				result.map.addControl(new result.maplibre.NavigationControl({ showCompass: false }));
@@ -45,7 +50,7 @@
 	});
 
 	$effect(() => {
-		if (!created) return;
+		if (!created || failed) return;
 		if (!value) {
 			marker?.remove();
 			marker = undefined;

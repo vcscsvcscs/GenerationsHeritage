@@ -12,17 +12,20 @@
 	import { personMediaUrls, uploadMedia } from '$lib/media/uploadMedia';
 	import Comments from '$lib/comments/Comments.svelte';
 	import { profileComments } from '$lib/comments/api';
-	import { profile_comments, unsaved_changes } from '$lib/paraglide/messages';
+	import { profile_comments, profile_incomplete, unsaved_changes } from '$lib/paraglide/messages';
 	import { savePerson } from './savePerson';
 
 	let {
 		closeModal = () => {},
 		onSaved = () => {},
+		loaded = true,
 		person = {}
 	}: {
 		closeModal: () => void;
 		/** Called with the stored person after a successful save. */
 		onSaved?: (person: components['schemas']['PersonProperties'] & { id?: string }) => void;
+		/** Whether `person` is complete. Saving an incomplete profile would overwrite what is missing. */
+		loaded?: boolean | 'failed';
 		person: components['schemas']['PersonProperties'] & {
 			id?: string;
 		};
@@ -97,7 +100,7 @@
 	}
 
 	function toggleEdit() {
-		if (working) return;
+		if (working || loaded !== true) return;
 		if (editorMode) {
 			if (!mayDiscard()) return;
 			// Back without saving: drop the draft and the uploads that belonged to it.
@@ -138,12 +141,16 @@
 			<ModalButtons
 				{editorMode}
 				{working}
+				readOnly={loaded !== true}
 				onClose={close}
 				onSave={save}
 				onToggleEdit={toggleEdit}
 			/>
 			<div class="divider"></div>
 		</div>
+		{#if loaded === 'failed'}
+			<div class="alert alert-error alert-soft mb-4" role="alert">{profile_incomplete()}</div>
+		{/if}
 		<ProfileHeader
 			person={view}
 			{editorMode}

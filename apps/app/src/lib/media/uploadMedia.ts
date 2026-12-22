@@ -19,7 +19,7 @@ export type UploadFn = (
 	signal?: AbortSignal
 ) => Promise<string>;
 
-export type MediaTarget = { type: 'person' | 'recipe'; id: string | number };
+export type MediaTarget = { type: 'person' | 'recipe' | 'life-event'; id: string | number };
 
 function mediaEndpoint(target: MediaTarget): string {
 	return `/api/${target.type}/${target.id}/media`;

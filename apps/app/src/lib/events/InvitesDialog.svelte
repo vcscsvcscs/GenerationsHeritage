@@ -8,7 +8,16 @@
 		invited_by,
 		invited_by_for,
 		invites as invitesLabel,
-		no_invites
+		no_invites,
+		child,
+		parent,
+		relationship_conflict,
+		relationship_request,
+		relationship_request_sent,
+		relationship_request_warning,
+		sibling,
+		spouse,
+		withdraw_request
 	} from '$lib/paraglide/messages';
 	import { errorMessage } from '$lib/recipe/errors';
 	import { answerInvite } from './api';
@@ -21,8 +30,11 @@
 	let busy = $state(false);
 	let error: string | null = $state(null);
 
+	const RELATIONS = { child, parent, sibling, spouse };
+
 	const refresh = async () => {
-		const status = await app.events.loadInvites();
+		const failures = await Promise.all([app.events.loadInvites(), app.family.loadRequests()]);
+		const status = failures.find((failure) => failure !== null) ?? null;
 		if (status !== null) error = errorMessage(status);
 	};
 	onMount(refresh);
@@ -37,12 +49,59 @@
 		await refresh();
 		busy = false;
 	}
+
+	async function answerRequest(id: string, accepting: boolean) {
+		if (busy) return;
+		busy = true;
+		error = null;
+		const status = await app.family.answerRequest(id, accepting);
+		await refresh();
+		if (status !== null) error = status === 409 ? relationship_conflict() : errorMessage(status);
+		busy = false;
+	}
 </script>
 
 <Dialog title={invitesLabel()} {onClose}>
 	{#if error}
 		<div class="alert alert-error alert-soft py-2 text-sm" role="alert">{error}</div>
 	{/if}
+	{#each app.family.requests as request (request.id)}
+		{@const names = {
+			name: participantName(request.person2),
+			relation: RELATIONS[request.type]().toLowerCase(),
+			other: participantName(request.person1)
+		}}
+		<article class="bg-base-200 rounded-box flex flex-col gap-2 p-3">
+			{#if request.can_answer}
+				<p>
+					{relationship_request({ inviter: participantName(request.requested_by), ...names })}
+				</p>
+				<p class="text-sm opacity-70">{relationship_request_warning()}</p>
+			{:else}
+				<p>{relationship_request_sent(names)}</p>
+			{/if}
+			<div class="flex justify-end gap-2">
+				<button
+					type="button"
+					class="btn btn-sm"
+					disabled={busy}
+					onclick={() => answerRequest(request.id, false)}
+				>
+					{request.can_withdraw ? withdraw_request() : decline()}
+				</button>
+				{#if request.can_answer}
+					<button
+						type="button"
+						class="btn btn-primary btn-sm"
+						disabled={busy}
+						onclick={() => answerRequest(request.id, true)}
+					>
+						{accept()}
+					</button>
+				{/if}
+			</div>
+		</article>
+	{/each}
 	{#each app.events.invites as invite (invite.event.id + invite.person.id)}
 		<article class="flex flex-col gap-2">
 			<p class="text-sm">
@@ -73,7 +132,8 @@
 				</button>
 			</div>
 		</article>
-	{:else}
-		<p class="py-6 text-center opacity-70">{no_invites()}</p>
 	{/each}
+	{#if app.events.invites.length + app.family.requests.length === 0}
+		<p class="py-6 text-center opacity-70">{no_invites()}</p>
+	{/if}
 </Dialog>

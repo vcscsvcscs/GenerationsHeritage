@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { byDate, formatPeriod, isReversed, joinDate, latest, overlaps, splitDate } from './dates';
+import {
+	byDate,
+	formatDate,
+	formatPeriod,
+	isReversed,
+	joinDate,
+	latest,
+	overlaps,
+	splitDate
+} from './dates';
 
 describe('partial dates', () => {
 	it.each(['1950', '1950-05', '1950-05-10'])('splits and joins %s', (date) => {
@@ -49,5 +58,13 @@ describe('overlaps', () => {
 		expect(overlaps(event, null, '1950-05-01')).toBe(true);
 		expect(overlaps(event, null, '1950-04')).toBe(false);
 		expect(overlaps({ from: '1950', to: null }, '1950-12-31', '1951')).toBe(true);
+	});
+});
+
+describe('early years', () => {
+	it('are not taken for the 20th century', () => {
+		expect(formatDate('0050', 'en')).toBe('50');
+		expect(formatDate('0099-12-31', 'en')).toContain('99');
+		expect(formatDate('0099-12-31', 'en')).not.toContain('1999');
 	});
 });

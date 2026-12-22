@@ -1,5 +1,6 @@
 import { client } from '$lib/api/client';
 import type { components } from '$lib/api/api.gen';
+import { cleanupMediaAfterHardDelete } from '$lib/server/media';
 import {
 	badRequest,
 	readJson,
@@ -36,9 +37,9 @@ export const DELETE = withSessionAndUuid(async (event: RequestEvent, userId, id)
 	const version = Number(event.url.searchParams.get('version'));
 	if (!Number.isInteger(version) || version < 1) return badRequest('Invalid version');
 
-	return toResponse(
-		await client.DELETE('/life-event/{id}', {
-			params: { path: { id }, query: { version }, header: userHeader(userId) }
-		})
-	);
+	const result = await client.DELETE('/life-event/{id}', {
+		params: { path: { id }, query: { version }, header: userHeader(userId) }
+	});
+	if (result.response.ok) await cleanupMediaAfterHardDelete(event.platform, 'events', id);
+	return toResponse(result);
 });

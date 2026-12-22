@@ -10,9 +10,15 @@ Where the text below disagrees with this list, this list is right.
 
 - No migration, cutover or config switch. `life_events` is gone from the person properties.
 - `PATCH /life-event/{id}` takes a version and only the changed fields. Stops and location are replaced whole.
-- The database mode is not switched, `compose.yaml` is unchanged. In on-disk mode life events do not work reliably:
-  creating them failed in the integration tests, and editing one loses its links to people (Memgraph 3.12).
-  Changing the flag later does nothing on an existing on-disk volume, Memgraph stays in on-disk mode.
+- The database runs in memory, saved to disk by snapshots and the write-ahead log, in its own folder
+  (`/var/lib/memgraph/in-memory`) and with a fixed Memgraph version. On-disk mode reused ids after a restart, so new
+  people replaced existing ones, and it lost links when a person was edited. Old on-disk data is not moved over, and
+  sessions from before the switch have to be cleared: they contain person ids.
+- Relationships need consent. `POST /relationship` only creates one directly if the user answers for both people:
+  themselves, and profiles they manage that have no login. Otherwise it stores a `RelationshipRequest` edge, which no
+  family query follows, until everybody else accepted. A declined request blocks asking again.
+  `verified` on a relationship is set by the server and means that both sides agreed.
+- Events have photos, videos and audios, stored under `events/{event id}/`. Files need an existing event.
 - OpenFreeMap is accepted as the source of the map images. The app says that it sees the IP address and the area.
 - The map library is MapLibre GL JS 6. Its worker file has to be served as it is, minifying it again breaks it.
 - Not done: an automated browser test in CI. The flows were tried by script in Chromium only.

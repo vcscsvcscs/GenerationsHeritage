@@ -15,36 +15,37 @@ export async function canViewRecipe(recipeId: number, userId: number): Promise<b
 }
 
 /**
- * Recipe counterpart of requireManage in media.ts. The db-adapter decides who may edit a recipe
- * and reports it as `can_edit` on the recipe detail, so that endpoint is reused instead of
- * mirroring the owner/admin rules here.
- * Returns an error response, or null when allowed.
+ * Counterpart of requireManage in media.ts for what the db-adapter reports `can_edit` on, so that
+ * its rules are not mirrored here. Returns an error response, or null when allowed.
  */
-export async function requireManageRecipe(
-	recipeId: number,
-	userId: number
+export async function requireCanEdit(
+	entity: string,
+	load: () => Promise<{ data?: { can_edit?: boolean }; response: Response }>
 ): Promise<Response | null> {
 	let status: number;
 	let canEdit = false;
 	try {
-		const recipe = await client.GET('/recipe/{id}', {
-			params: { path: { id: recipeId }, header: { 'X-User-ID': userId } }
-		});
-		status = recipe.response.status;
-		canEdit = recipe.data?.can_edit === true;
+		const result = await load();
+		status = result.response.status;
+		canEdit = result.data?.can_edit === true;
 	} catch (error) {
-		console.error('Error checking recipe permission', error);
+		console.error(`Error checking ${entity} permission`, error);
 		return json({ msg: 'permission check unavailable' }, 502);
 	}
 
 	if (status >= 200 && status < 300) {
-		return canEdit ? null : json({ msg: 'user can not manage this recipe' }, 403);
+		return canEdit ? null : json({ msg: `user can not manage this ${entity}` }, 403);
 	}
 	if (status === 401 || status === 403) {
-		return json({ msg: 'user can not manage this recipe' }, 403);
+		return json({ msg: `user can not manage this ${entity}` }, 403);
 	}
 	if (status === 404) {
-		return json({ msg: 'recipe not found' }, 404);
+		return json({ msg: `${entity} not found` }, 404);
 	}
 	return json({ msg: 'permission check failed' }, 502);
 }
+
+export const requireManageRecipe = (id: number, userId: number): Promise<Response | null> =>
+	requireCanEdit('recipe', () =>
+		client.GET('/recipe/{id}', { params: { path: { id }, header: { 'X-User-ID': userId } } })
+	);

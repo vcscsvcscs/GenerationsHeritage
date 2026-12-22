@@ -4,6 +4,7 @@ import {
 	draftInput,
 	eventDraft,
 	hasPerson,
+	mergeMedia,
 	move,
 	stopDraft,
 	withType
@@ -87,5 +88,21 @@ describe('move', () => {
 		expect(move([1, 2, 3], 0, 1)).toEqual([2, 1, 3]);
 		expect(move([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
 		expect(move([1, 2, 3], 2, 1)).toEqual([1, 2, 3]);
+	});
+});
+
+describe('media', () => {
+	const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((url) => ({ url }));
+
+	it('keeps what both sides added and removed', () => {
+		expect(mergeMedia([a, b], [b, c], [a, b, d])).toEqual([b, d, c]);
+		expect(mergeMedia([a], [a], [])).toEqual([]);
+		expect(mergeMedia([a], [a, c], [a, c])).toEqual([a, c]);
+	});
+
+	it('is only sent when it changed', () => {
+		const before = draftInput({ ...eventDraft(), photos: [a] });
+		expect(changesBetween(before, before)).toEqual({});
+		expect(changesBetween(before, draftInput(eventDraft()))).toEqual({ photos: null });
 	});
 });

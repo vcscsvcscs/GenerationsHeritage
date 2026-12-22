@@ -206,7 +206,7 @@
 </script>
 
 <div class="modal modal-open max-h-screen" transition:fade>
-	<div class="modal-box flex w-full max-w-5xl flex-col items-center justify-center overflow-y-auto">
+	<div class="modal-box flex w-full max-w-5xl flex-col items-center overflow-y-auto">
 		<div class="flex w-full max-w-5xl items-center justify-between p-2">
 			<h3 class="text-left text-lg font-bold">
 				{relationshipStartID !== null ? create_relationship_and_person() : create_person()}

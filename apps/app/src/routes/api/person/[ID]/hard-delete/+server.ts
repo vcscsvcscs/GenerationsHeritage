@@ -22,6 +22,9 @@ export async function DELETE(event: RequestEvent): Promise<Response> {
 
 	if (response.response.ok) {
 		await cleanupMediaAfterHardDelete(event.platform, 'people', id);
+		for (const eventId of response.data?.deleted_life_events ?? []) {
+			await cleanupMediaAfterHardDelete(event.platform, 'events', eventId);
+		}
 		return new Response(null, {
 			status: response.response.status
 		});

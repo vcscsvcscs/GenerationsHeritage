@@ -303,5 +303,14 @@
 	"retry": "Try again",
 	"map_privacy": "Map images come from OpenFreeMap, which sees your IP address and the area you look at.",
 	"load_failed": "The family tree could not be loaded.",
-	"back_to_login": "Back to login"
+	"back_to_login": "Back to login",
+	"year_invalid": "The year has to be between 1 and 9999.",
+	"relationship_request": "{inviter} would like to add {name} as {relation} of {other}.",
+	"relationship_request_sent": "You asked to add {name} as {relation} of {other}. Waiting for an answer.",
+	"relationship_request_warning": "If you accept, your families can see each other's profiles and events.",
+	"relationship_needs_consent": "They have been asked to accept. The relationship appears in the family tree once they do.",
+	"relationship_conflict": "This is not possible: they are related already, or they declined earlier.",
+	"withdraw_request": "Withdraw request",
+	"save_and_add_media": "Save and add photos or videos",
+	"profile_incomplete": "The profile could not be loaded completely, so it cannot be edited now."
 }

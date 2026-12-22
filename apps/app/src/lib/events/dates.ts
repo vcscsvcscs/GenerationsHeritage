@@ -8,12 +8,21 @@ export function splitDate(date: PartialDate | null | undefined): DateParts {
 	return { year, month, day };
 }
 
+/** Unlike Date.UTC this does not turn the year 50 into 1950. */
+function utc(year: number, monthIndex: number, day: number): Date {
+	const date = new Date(0);
+	date.setUTCFullYear(year, monthIndex, day);
+	return date;
+}
+
 export const daysInMonth = (year: string, month: string): number =>
-	new Date(Date.UTC(Number(year) || 2000, Number(month), 0)).getUTCDate();
+	utc(Number(year) || 2000, Number(month), 0).getUTCDate();
+
+export const isYear = (text: string): boolean => /^\d{1,4}$/.test(text) && Number(text) > 0;
 
 /** Joins the parts, dropping what cannot be kept: no month without a year, no 31st of April. */
 export function joinDate({ year, month, day }: DateParts): PartialDate | null {
-	if (!/^\d{1,4}$/.test(year) || Number(year) === 0) return null;
+	if (!isYear(year)) return null;
 	const fullYear = year.padStart(4, '0');
 	if (!month) return fullYear;
 	if (!day) return `${fullYear}-${month}`;
@@ -41,7 +50,7 @@ export function formatDate(date: PartialDate, locale: string): string {
 		month: month ? 'long' : undefined,
 		day: day ? 'numeric' : undefined,
 		timeZone: 'UTC'
-	}).format(Date.UTC(Number(year), Number(month || 1) - 1, Number(day || 1)));
+	}).format(utc(Number(year), Number(month || 1) - 1, Number(day || 1)));
 }
 
 type Dated = { from?: PartialDate | null; to?: PartialDate | null };

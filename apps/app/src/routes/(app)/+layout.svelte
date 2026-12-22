@@ -15,6 +15,9 @@
 
 	const app = setApp(new AppState(data.tree, data.id));
 	const path = $derived(i18n.route(page.url.pathname));
+	const waiting = $derived(
+		app.events.invites.length + app.family.requests.filter((r) => r.can_answer).length
+	);
 	const tabs = [
 		{ href: '/', label: family_tree, icon: mdiFamilyTree },
 		{ href: '/map', label: mapLabel, icon: mdiEarth }
@@ -23,12 +26,15 @@
 	onMount(() => {
 		void app.family.loadManaged();
 		void app.events.loadInvites();
+		void app.family.loadRequests();
 	});
 </script>
 
 <div class="bg-base-200 flex h-dvh flex-col overflow-hidden">
 	<main class="relative min-h-0 flex-1">
-		{@render children()}
+		{#key app.family.revision}
+			{@render children()}
+		{/key}
 	</main>
 
 	<nav
@@ -54,8 +60,8 @@
 			onclick={() => (app.showInvites = true)}
 		>
 			<span class="indicator">
-				{#if app.events.invites.length > 0}
-					<span class="indicator-item badge badge-error badge-xs">{app.events.invites.length}</span>
+				{#if waiting > 0}
+					<span class="indicator-item badge badge-error badge-xs">{waiting}</span>
 				{/if}
 				<Icon path={mdiBell} />
 			</span>
@@ -68,6 +74,7 @@
 	{#key app.profile.id}
 		<PersonModal
 			person={app.profile}
+			loaded={app.profileLoaded}
 			onSaved={(saved) => {
 				app.profile = { ...app.profile!, ...saved };
 				const { first_name, middle_name, last_name, born, died, profile_picture } = saved;

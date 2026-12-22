@@ -9,10 +9,10 @@
 	} from '$lib/paraglide/messages';
 	import { isReversed } from './dates';
 	import LocationInput from './LocationInput.svelte';
-	import { EVENT_TYPES, IMPORTANCES, keys, type EventDraft, type EventType } from './model';
+	import { EVENT_TYPES, IMPORTANCES, keys, type ContentDraft, type EventType } from './model';
 	import PartialDateInput from './PartialDateInput.svelte';
 
-	type Fields = Omit<EventDraft, 'stops'>;
+	type Fields = ContentDraft;
 
 	let {
 		draft,

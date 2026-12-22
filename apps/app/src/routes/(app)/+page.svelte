@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import CreateRelationship from '$lib/relationship/Modal.svelte';
 	import { nodeTypes, edgeTypes } from '$lib/graph/model';
 	import { title, family_tree } from '$lib/paraglide/messages.js';
@@ -50,6 +51,17 @@
 	);
 	let nodes = $state.raw<Node[]>(layout.Nodes);
 	let edges = $state.raw<Edge[]>(layout.Edges);
+
+	// Names and pictures may be changed while the tree is shown.
+	$effect(() => {
+		const people = new Map(family.people.map((person) => [person.id, person]));
+		untrack(() => {
+			nodes = nodes.map((node) => {
+				const person = people.get(Number(node.data.id));
+				return person ? { ...node, data: { ...node.data, ...person } } : node;
+			});
+		});
+	});
 
 	let relationshipStart: number | null = $state(null);
 	let createPerson = $state(false);
@@ -246,106 +258,104 @@
 			<MiniMap class="!bg-base-300 max-md:hidden" />
 			<Controls class="!bg-base-300" />
 			<RememberViewport onLeave={(viewport) => (family.viewport = viewport)} />
-			{#if createPerson}
-				<CreatePerson
-					onOnlyPersonCreation={() => {
-						createPerson = false;
-					}}
-					onCreation={(node, edges) => {
-						onCreation([node], edges);
-						createPerson = false;
-					}}
-					closeModal={() => {
-						createPerson = false;
-					}}
-					relationshipStartID={relationshipStart}
-				></CreatePerson>
-			{/if}
-			{#if selectedRelationship}
-				<CreateRelationship
-					{createRelationship}
-					onCreation={(newEdges: Array<Edge>) => {
-						onCreation(null, newEdges);
-						createRelationship = false;
-					}}
-					closeModal={() => {
-						createRelationship = false;
-						selectedRelationship = undefined;
-						relationshipStart = null;
-						layout = familyTreeDAG.getLayoutedElements(
-							nodes,
-							edges,
-							tailwindClassToPixels('w-40') || 160,
-							tailwindClassToPixels('h-40') || 160,
-							'TB'
-						);
-						edges = [...layout.Edges];
-						nodes = [...layout.Nodes];
-					}}
-					startNode={String(selectedRelationship.source)}
-					endNode={String(selectedRelationship.target)}
-				/>
-			{/if}
 			{#if openPersonMenu !== undefined}
 				<PersonMenu {...openPersonMenu!} />
-			{/if}
-			{#if recipePersonId !== null}
-				<RecipeListModal
-					personId={recipePersonId}
-					currentUserId={app.userId}
-					personName={recipePersonName}
-					closeModal={() => {
-						recipePersonId = null;
-						recipePersonName = '';
-					}}
-				/>
-			{/if}
-			{#if showCookbook}
-				<CookbookModal
-					currentUserId={app.userId}
-					closeModal={() => {
-						showCookbook = false;
-					}}
-				/>
-			{/if}
-			{#if showLikedRecipes}
-				<RecipeListModal
-					personId={-1}
-					currentUserId={app.userId}
-					useMyRecipes={true}
-					closeModal={() => {
-						showLikedRecipes = false;
-					}}
-				/>
-			{/if}
-			{#if adminMenu}
-				<AdminMenu
-					createProfile={() => {
-						createPerson = true;
-						relationshipStart = null;
-					}}
-					createRelationshipAndProfile={(id: number) => {
-						createPerson = true;
-						relationshipStart = id;
-					}}
-					addRelationship={(id: number) => {
-						createRelationship = true;
-						selectedRelationship = {
-							id: 'relationship' + id,
-							source: String(id),
-							target: String(id)
-						};
-					}}
-					closeModal={() => {
-						adminMenu = false;
-					}}
-					editProfile={(id: number) => void openProfile(id)}
-					{removePersonFromGraph}
-				/>
 			{/if}
 		</SvelteFlow>
 	</SvelteFlowProvider>
 </div>
+
+<!-- Outside of the tree, whose layer is below the tab bar. -->
+{#if createPerson}
+	<CreatePerson
+		onOnlyPersonCreation={() => {
+			createPerson = false;
+		}}
+		onCreation={(node, edges) => {
+			onCreation([node], edges);
+			createPerson = false;
+		}}
+		closeModal={() => {
+			createPerson = false;
+		}}
+		relationshipStartID={relationshipStart}
+	></CreatePerson>
+{/if}
+{#if selectedRelationship}
+	<CreateRelationship
+		{createRelationship}
+		closeModal={() => {
+			createRelationship = false;
+			selectedRelationship = undefined;
+			relationshipStart = null;
+			layout = familyTreeDAG.getLayoutedElements(
+				nodes,
+				edges,
+				tailwindClassToPixels('w-40') || 160,
+				tailwindClassToPixels('h-40') || 160,
+				'TB'
+			);
+			edges = [...layout.Edges];
+			nodes = [...layout.Nodes];
+		}}
+		startNode={String(selectedRelationship.source)}
+		endNode={String(selectedRelationship.target)}
+	/>
+{/if}
+{#if recipePersonId !== null}
+	<RecipeListModal
+		personId={recipePersonId}
+		currentUserId={app.userId}
+		personName={recipePersonName}
+		closeModal={() => {
+			recipePersonId = null;
+			recipePersonName = '';
+		}}
+	/>
+{/if}
+{#if showCookbook}
+	<CookbookModal
+		currentUserId={app.userId}
+		closeModal={() => {
+			showCookbook = false;
+		}}
+	/>
+{/if}
+{#if showLikedRecipes}
+	<RecipeListModal
+		personId={-1}
+		currentUserId={app.userId}
+		useMyRecipes={true}
+		closeModal={() => {
+			showLikedRecipes = false;
+		}}
+	/>
+{/if}
+{#if adminMenu}
+	<AdminMenu
+		createProfile={() => {
+			createPerson = true;
+			relationshipStart = null;
+		}}
+		createRelationshipAndProfile={(id: number) => {
+			createPerson = true;
+			relationshipStart = id;
+		}}
+		addRelationship={(id: number) => {
+			createRelationship = true;
+			selectedRelationship = {
+				id: 'relationship' + id,
+				source: String(id),
+				target: String(id)
+			};
+		}}
+		closeModal={() => {
+			adminMenu = false;
+		}}
+		editProfile={(id: number) => void openProfile(id)}
+		{removePersonFromGraph}
+	/>
+{/if}
 
 <div class="absolute top-14 left-2 flex flex-row items-center gap-2 md:top-2">
 	<HamburgerIcon

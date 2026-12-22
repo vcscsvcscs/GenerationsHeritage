@@ -13,6 +13,11 @@ import * as participant from './[ID]/participants/[PERSON]/+server';
 import * as search from '../life-events/search/+server';
 import * as invites from '../life-events/invites/+server';
 import * as create from '../person/[ID]/life-events/+server';
+import * as media from './[ID]/media/+server';
+import * as mediaFile from '../media/[...key]/+server';
+import * as upload from './[ID]/media/upload/+server';
+import * as requests from '../relationship-requests/+server';
+import * as request from '../relationship-request/[ID]/+server';
 import * as profileComment from '../comment/[ID]/+server';
 
 type Handler = (event: never) => Promise<Response>;
@@ -37,6 +42,11 @@ describe('access', () => {
 		'search POST': search.POST,
 		'invites GET': invites.GET,
 		'create POST': create.POST,
+		'media DELETE': media.DELETE,
+		'upload POST': upload.POST,
+		'relationship requests GET': requests.GET,
+		'relationship request POST': request.POST,
+		'relationship request DELETE': request.DELETE,
 		'profile comment POST': profileComment.POST
 	};
 
@@ -95,5 +105,64 @@ describe('profile comments', () => {
 	it('rejects empty comments', async () => {
 		const res = await call(profileComment.POST, { params: { ID: '5' }, body: { message: ' ' } });
 		expect(res.status).toBe(400);
+	});
+});
+
+describe('life event media', () => {
+	const KEY = `events/${ID}/123e4567-e89b-12d3-a456-426614174000.mp4`;
+	const bucket = {
+		delete: vi.fn().mockResolvedValue(undefined),
+		get: vi.fn().mockResolvedValue(null),
+		list: vi.fn().mockResolvedValue({ objects: [{ key: KEY }], truncated: false }),
+		createMultipartUpload: vi.fn().mockResolvedValue({ uploadId: 'u' })
+	};
+	const withBucket = (opts: Parameters<typeof makeEvent>[0]) =>
+		({ ...makeEvent<object>(opts), platform: { env: { GH_MEDIA: bucket } } }) as never;
+	const remove = (key: string) =>
+		media.DELETE(withBucket({ params: { ID }, url: `http://localhost/?key=${key}` }));
+	const start = (contentType: string) => {
+		const event = withBucket({ params: { ID }, body: { contentType, size: 200_000_000 } });
+		(event as { request: Request }).request.headers.set('content-type', 'application/json');
+		return upload.POST(event);
+	};
+
+	beforeEach(() => Object.values(bucket).forEach((m) => m.mockClear()));
+
+	it('may be uploaded and deleted by those who can edit the event', async () => {
+		client.GET.mockResolvedValue(upstreamOk({ can_edit: true }));
+		expect((await start('video/mp4')).status).toBe(201);
+		expect(bucket.createMultipartUpload.mock.calls[0][0]).toMatch(`events/${ID}/`);
+		expect((await start('text/html')).status).toBe(415);
+		expect((await remove(KEY)).status).toBe(204);
+		expect(bucket.delete).toHaveBeenCalledWith(KEY);
+	});
+
+	it('is read-only for everyone else', async () => {
+		client.GET.mockResolvedValue(upstreamOk({ can_edit: false }));
+		expect((await start('video/mp4')).status).toBe(403);
+		expect((await remove(KEY)).status).toBe(403);
+		expect(bucket.delete).not.toHaveBeenCalled();
+	});
+
+	it('cannot be deleted through another event', async () => {
+		client.GET.mockResolvedValue(upstreamOk({ can_edit: true }));
+		expect((await remove(KEY.replace(ID, ID.replace('6', '7')))).status).toBe(400);
+	});
+
+	it('is only shown to those who see the event', async () => {
+		const get = () => mediaFile.GET(withBucket({ params: { key: KEY } }));
+		client.GET.mockResolvedValue(upstreamFail({}, 404));
+		expect((await get()).status).toBe(403);
+		expect(bucket.get).not.toHaveBeenCalled();
+		client.GET.mockResolvedValue(upstreamOk({}));
+		await get();
+		expect(bucket.get).toHaveBeenCalled();
+	});
+
+	it('is deleted together with the event', async () => {
+		client.DELETE.mockResolvedValue(upstreamOk({ msg: 'done' }));
+		await event.DELETE(withBucket({ params: { ID }, url: 'http://localhost/?version=1' }));
+		expect(bucket.list).toHaveBeenCalledWith({ prefix: `events/${ID}/`, cursor: undefined });
+		expect(bucket.delete).toHaveBeenCalledWith([KEY]);
 	});
 });

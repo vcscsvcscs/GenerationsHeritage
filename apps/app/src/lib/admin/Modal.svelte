@@ -102,7 +102,7 @@
 	}
 </script>
 
-<div class="modal modal-open z-8">
+<div class="modal modal-open">
 	<div class="modal-box w-full max-w-xl gap-4">
 		<div class="bg-base-100 sticky top-0 z-5">
 			<ModalButtons

@@ -28,18 +28,26 @@ export type CreatedMap = {
 /**
  * Creates a globe that follows the theme of the page. The library is only loaded when a map is shown.
  * `onStyle` runs whenever a style is ready, also after the theme changed, which removes added layers.
+ * `onFail` runs when the style cannot be loaded, which leaves the map empty.
  */
 export async function createMap(
 	container: HTMLElement,
 	options: Omit<MapOptions, 'container' | 'style'>,
-	onStyle: (map: MapLibreMap, scheme: Scheme) => void = () => {}
+	onStyle: (map: MapLibreMap, scheme: Scheme) => void = () => {},
+	onFail: () => void = () => {}
 ): Promise<CreatedMap> {
 	const maplibre = await import('maplibre-gl');
 	maplibre.setWorkerUrl(workerUrl);
 
 	let scheme = currentScheme();
 	const map = new maplibre.Map({ container, style: STYLES[scheme], ...options });
+	let styled = false;
+	map.on('error', ({ error }) => {
+		console.error('Map error', error);
+		if (!styled) onFail(); // a missing tile is not worth a message
+	});
 	map.on('style.load', () => {
+		styled = true;
 		map.setProjection({ type: 'globe' });
 		onStyle(map, scheme);
 	});
@@ -48,6 +56,7 @@ export async function createMap(
 		const next = currentScheme();
 		if (next === scheme) return;
 		scheme = next;
+		styled = false;
 		map.setStyle(STYLES[scheme], { diff: false });
 	};
 	const observer = new MutationObserver(follow);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { mdiCrosshairsGps, mdiMapMarkerPlus } from '@mdi/js';
 	import Icon from '$lib/Icon.svelte';
 	import PointPicker from '$lib/map/PointPicker.svelte';
@@ -43,6 +44,13 @@
 		onChange({ ...point, description: value?.description });
 	};
 
+	// What was typed is gone with this input, so it cannot keep the rest from being saved.
+	let gone = false;
+	onDestroy(() => {
+		gone = true;
+		onValid(true);
+	});
+
 	function type(key: 'lat' | 'lng', text: string) {
 		typed[key] = text;
 		const empty = typed.lat === '' && typed.lng === '';
@@ -70,6 +78,7 @@
 		locating = true;
 		navigator.geolocation.getCurrentPosition(
 			({ coords }) => {
+				if (gone) return;
 				locating = false;
 				place({
 					lat: Number(coords.latitude.toFixed(6)),

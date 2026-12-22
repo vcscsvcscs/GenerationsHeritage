@@ -12,6 +12,7 @@ import {
 	mdiSubmarine
 } from '@mdi/js';
 import type { components } from '$lib/api/api.gen';
+import type { MediaField, MediaItem } from '$lib/media/types';
 import * as m from '$lib/paraglide/messages';
 
 type Schemas = components['schemas'];
@@ -102,7 +103,10 @@ export type StopDraft = {
 	transport: Transport | null;
 };
 
-export type EventDraft = Omit<StopDraft, 'key' | 'transport'> & { stops: StopDraft[] };
+/** What an event and its stops have in common. */
+export type ContentDraft = Omit<StopDraft, 'key' | 'transport'>;
+
+export type EventDraft = ContentDraft & { stops: StopDraft[] } & Record<MediaField, MediaItem[]>;
 
 type Content = LifeEventInput | EventStop;
 
@@ -123,10 +127,13 @@ export const stopDraft = (stop?: EventStop): StopDraft => ({
 
 export const eventDraft = (event?: LifeEventInput): EventDraft => ({
 	...contentDraft(event),
-	stops: (event?.stops ?? []).map(stopDraft)
+	stops: (event?.stops ?? []).map(stopDraft),
+	photos: event?.photos ?? [],
+	videos: event?.videos ?? [],
+	audios: event?.audios ?? []
 });
 
-const contentInput = (draft: Omit<EventDraft, 'stops'>) => {
+const contentInput = (draft: ContentDraft) => {
 	const description = draft.description.trim();
 	const place = draft.location?.description?.trim();
 	return {
@@ -147,7 +154,12 @@ const contentInput = (draft: Omit<EventDraft, 'stops'>) => {
 
 /** What to send to the server. Only travel events keep stops, and they are where their stops are. */
 export function draftInput(draft: EventDraft): LifeEventInput {
-	const input = contentInput(draft);
+	const input = {
+		...contentInput(draft),
+		...(draft.photos.length > 0 && { photos: draft.photos }),
+		...(draft.videos.length > 0 && { videos: draft.videos }),
+		...(draft.audios.length > 0 && { audios: draft.audios })
+	};
 	if (draft.type !== 'travel') return input;
 	return {
 		...input,
@@ -166,6 +178,24 @@ export function changesBetween(before: LifeEventInput, after: LifeEventInput): L
 		(name) => JSON.stringify(before[name] ?? null) !== JSON.stringify(after[name] ?? null)
 	);
 	return Object.fromEntries(changed.map((name) => [name, after[name] ?? null]));
+}
+
+export const MEDIA_FIELDS: MediaField[] = ['photos', 'videos', 'audios'];
+
+export const mediaUrls = (event: Partial<Pick<LifeEvent, MediaField>>) =>
+	MEDIA_FIELDS.flatMap((field) => (event[field] ?? []).map(({ url }) => url));
+
+/** Repeats what was added to and removed from `before` on the list someone else saved meanwhile. */
+export function mergeMedia(
+	before: MediaItem[],
+	mine: MediaItem[],
+	theirs: MediaItem[]
+): MediaItem[] {
+	const has = (items: MediaItem[], item: MediaItem) => items.some(({ url }) => url === item.url);
+	return [
+		...theirs.filter((item) => !has(before, item) || has(mine, item)),
+		...mine.filter((item) => !has(before, item) && !has(theirs, item))
+	];
 }
 
 /** Changes the type. A place that was already picked becomes the first stop of a travel event. */
