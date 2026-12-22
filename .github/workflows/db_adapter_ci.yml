@@ -36,6 +36,7 @@ jobs:
     build:
         needs: test
         uses: ./.github/workflows/docker_build.yml
+        secrets: inherit
         with:
             working-directory: 'apps/db-adapter'
             service-name: 'gheritage-db-adapter'
