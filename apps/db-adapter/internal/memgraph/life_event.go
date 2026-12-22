@@ -1,18 +1,19 @@
 package memgraph
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
+	"go.uber.org/zap"
 )
 
 // Names shared by the parameters and results of several queries.
@@ -21,6 +22,11 @@ const (
 	paramMessage = "message"
 	paramNow     = "now"
 	paramStatus  = "status"
+)
+
+const (
+	schemaAttempts   = 30
+	schemaRetryPause = 2 * time.Second
 )
 
 const (
@@ -114,8 +120,8 @@ func (e *lifeEvent) toAPI(viewer *Viewer) (*api.LifeEvent, error) {
 
 	for i := range e.participants {
 		p := &e.participants[i]
-		if !p.is(api.Accepted) && !shown.CanEdit && !viewer.answersFor(p.id) {
-			continue // open and declined invites are only the business of the people involved
+		if !e.showsParticipant(viewer, p) {
+			continue
 		}
 
 		shown.Participants = append(shown.Participants, api.EventParticipant{
@@ -129,6 +135,12 @@ func (e *lifeEvent) toAPI(viewer *Viewer) (*api.LifeEvent, error) {
 	}
 
 	return shown, nil
+}
+
+// showsParticipant reports whether the viewer may know that someone, perhaps left anonymous, is on the event.
+// Open and declined invites are only the business of the people involved.
+func (e *lifeEvent) showsParticipant(viewer *Viewer, p *participant) bool {
+	return p.is(api.Accepted) || e.editableBy(viewer) || viewer.answersFor(p.id)
 }
 
 // checkRemoval reports whether the viewer may withdraw the participant's invite or make them leave.
@@ -482,9 +494,7 @@ func invite(ctx context.Context, tx neo4j.ManagedTransaction, viewer *Viewer, ev
 // ParseLifeEventChanges returns the properties to change. Those that are null in the body are nil, which removes them.
 func ParseLifeEventChanges(body []byte) (map[string]any, error) {
 	var input api.LifeEventInput
-	decoder := json.NewDecoder(bytes.NewReader(body))
-	decoder.DisallowUnknownFields() // the names end up as properties of the stored event
-	if err := decoder.Decode(&input); err != nil {
+	if err := json.Unmarshal(body, &input); err != nil {
 		return nil, err
 	}
 
@@ -499,7 +509,11 @@ func ParseLifeEventChanges(body []byte) (map[string]any, error) {
 
 	changes := StructToMap(&input)
 	setStopDefaults(changes)
+	allowed := jsonNames(reflect.TypeFor[api.LifeEventInput]())
 	for name, value := range sent {
+		if !slices.Contains(allowed, name) { // decoding ignores case, but the names end up on the stored event
+			return nil, fmt.Errorf("unknown field %q", name)
+		}
 		if value != nil {
 			continue
 		}
@@ -725,8 +739,8 @@ func RemoveLifeEventParticipant(ctx context.Context, id string, userId, personId
 		}
 
 		leaving := event.participant(int64(personId))
-		if leaving == nil {
-			return nil, ErrNotFound
+		if leaving == nil || !event.showsParticipant(viewer, leaving) || !viewer.CanSee(leaving.id) {
+			return nil, ErrNotFound // the same answer for all, so that nobody can find out who was invited
 		}
 
 		if removalErr := event.checkRemoval(viewer, leaving); removalErr != nil {
@@ -743,7 +757,22 @@ func RemoveLifeEventParticipant(ctx context.Context, id string, userId, personId
 }
 
 // EnsureLifeEventSchema creates the unique constraint and the index on LifeEvent ids. It is safe to repeat.
-func EnsureLifeEventSchema(ctx context.Context, driver neo4j.DriverWithContext) error {
+// Memgraph refuses while any other transaction is open, so it is tried again for a while.
+func EnsureLifeEventSchema(ctx context.Context, logger *zap.Logger, driver neo4j.DriverWithContext) error {
+	var err error
+	for attempt := 1; attempt <= schemaAttempts; attempt++ {
+		if err = createLifeEventSchema(ctx, driver); err == nil {
+			return nil
+		}
+
+		logger.Warn("Could not create the life event schema", zap.Error(err), zap.Int("attempt", attempt))
+		time.Sleep(schemaRetryPause)
+	}
+
+	return err
+}
+
+func createLifeEventSchema(ctx context.Context, driver neo4j.DriverWithContext) error {
 	session := driver.NewSession(ctx, neo4j.SessionConfig{})
 	defer session.Close(ctx)
 

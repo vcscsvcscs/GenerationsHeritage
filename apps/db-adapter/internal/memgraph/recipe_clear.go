@@ -13,7 +13,11 @@ import (
 // recipePropertyNames returns the JSON property names of api.RecipeProperties.
 // It is the fixed allowlist of properties that may be removed from a recipe.
 func recipePropertyNames() []string {
-	typ := reflect.TypeFor[api.RecipeProperties]()
+	return jsonNames(reflect.TypeFor[api.RecipeProperties]())
+}
+
+// jsonNames returns the names the fields of a struct have in JSON.
+func jsonNames(typ reflect.Type) []string {
 	names := make([]string, 0, typ.NumField())
 
 	for i := range typ.NumField() {

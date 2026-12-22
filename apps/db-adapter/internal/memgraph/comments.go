@@ -1,12 +1,15 @@
 package memgraph
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/neo4j/neo4j-go-driver/v5/neo4j/dbtype"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
@@ -95,24 +98,43 @@ func readComments(
 		entries.Comments = append(entries.Comments, commentEntry(viewer, props, wereThere))
 	}
 
+	slices.SortStableFunc(entries.Comments, func(a, b api.CommentEntry) int { return cmp.Compare(a.SentAt, b.SentAt) })
+
 	return entries, nil
+}
+
+// unixSeconds also reads the dates of comments written before they were stored as unix timestamps.
+func unixSeconds(stored any) int {
+	switch value := stored.(type) {
+	case int64:
+		return int(value)
+	case time.Time:
+		return int(value.Unix())
+	case dbtype.LocalDateTime:
+		return int(value.Time().Unix())
+	case string:
+		if parsed, err := time.Parse(time.RFC3339, value); err == nil {
+			return int(parsed.Unix())
+		}
+	}
+
+	return 0
 }
 
 func commentEntry(viewer *Viewer, props map[string]any, wereThere map[int64]bool) api.CommentEntry {
 	commenter := personFromMap(props)
 	key, _ := props[paramKey].(string)
 	message, _ := props[paramMessage].(string)
-	sentAt, _ := props["sent_at"].(int64)
 
 	entry := api.CommentEntry{
 		Id:        key,
 		IsMine:    commenter.id == viewer.id,
 		Message:   message,
-		SentAt:    int(sentAt),
+		SentAt:    unixSeconds(props["sent_at"]),
 		Commenter: viewer.show(&commenter),
 	}
-	if edited, ok := props["edited"].(int64); ok {
-		value := int(edited)
+	if props["edited"] != nil {
+		value := unixSeconds(props["edited"])
 		entry.Edited = &value
 	}
 	if wereThere != nil {

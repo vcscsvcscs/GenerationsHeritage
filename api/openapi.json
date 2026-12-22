@@ -857,7 +857,26 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Person hard deleted"
+                        "description": "Person hard deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "description": {
+                                            "type": "string"
+                                        },
+                                        "deleted_life_events": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Ids of the life events nobody else took part in"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "description": "Bad request",
@@ -1495,13 +1514,7 @@
                                         "type": "integer"
                                     },
                                     "type": {
-                                        "type": "string",
-                                        "enum": [
-                                            "child",
-                                            "parent",
-                                            "spouse",
-                                            "sibling"
-                                        ]
+                                        "$ref": "#/components/schemas/RelationshipType"
                                     },
                                     "relationship": {
                                         "$ref": "#/components/schemas/FamilyRelationship"
@@ -1525,8 +1538,68 @@
                             }
                         }
                     },
+                    "202": {
+                        "description": "The other person was asked to agree",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Person not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "They declined before, or are related already",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1555,7 +1628,8 @@
                             }
                         }
                     }
-                }
+                },
+                "description": "People with their own login, and profiles somebody else manages, have to agree first. Until then only a request is stored."
             }
         },
         "/relationship/{id1}/{id2}": {
@@ -1795,6 +1869,189 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/relationship-requests": {
+            "get": {
+                "summary": "Get the relationship requests the user may answer or withdraw",
+                "operationId": "getRelationshipRequests",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelationshipRequests"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/relationship-request/{id}": {
+            "post": {
+                "summary": "Agree to a relationship",
+                "operationId": "acceptRelationshipRequest",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Request not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Decline or withdraw a relationship request",
+                "operationId": "deleteRelationshipRequest",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Request not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5763,9 +6020,30 @@
                             "$ref": "#/components/schemas/EventStop"
                         },
                         "maxItems": 50
+                    },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100
+                    },
+                    "videos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100
+                    },
+                    "audios": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100
                     }
                 },
-                "description": "Stops are only allowed on travel events and are kept in the given order."
+                "description": "Stops are only allowed on travel events and are kept in the given order. Files are uploaded for an existing event, so photos, videos and audios can only be added by changing it."
             },
             "LifeEventChanges": {
                 "type": "object",
@@ -5807,9 +6085,33 @@
                         },
                         "maxItems": 50,
                         "nullable": true
+                    },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100,
+                        "nullable": true
+                    },
+                    "videos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100,
+                        "nullable": true
+                    },
+                    "audios": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100,
+                        "nullable": true
                     }
                 },
-                "description": "Only the fields to change. Null clears a field, a field that is left out stays as it is. location and stops are replaced as a whole."
+                "description": "Only the fields to change. Null clears a field, a field that is left out stays as it is. location, stops, photos, videos and audios are replaced as a whole."
             },
             "EventPerson": {
                 "type": "object",
@@ -5917,6 +6219,27 @@
                             "$ref": "#/components/schemas/EventStop"
                         },
                         "maxItems": 50
+                    },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100
+                    },
+                    "videos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100
+                    },
+                    "audios": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100
                     },
                     "participants": {
                         "type": "array",
@@ -6068,6 +6391,72 @@
                     },
                     "current": {
                         "$ref": "#/components/schemas/LifeEvent"
+                    }
+                }
+            },
+            "RelationshipType": {
+                "type": "string",
+                "enum": [
+                    "child",
+                    "parent",
+                    "spouse",
+                    "sibling"
+                ]
+            },
+            "RelationshipRequest": {
+                "type": "object",
+                "description": "A relationship that starts to exist when the people it is about agree. person2 is the type of person1.",
+                "required": [
+                    "id",
+                    "type",
+                    "person1",
+                    "person2",
+                    "requested_by",
+                    "can_answer",
+                    "can_withdraw"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/RelationshipType"
+                    },
+                    "person1": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    },
+                    "person2": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    },
+                    "requested_by": {
+                        "$ref": "#/components/schemas/EventPerson"
+                    },
+                    "relationship": {
+                        "$ref": "#/components/schemas/FamilyRelationship"
+                    },
+                    "requested_at": {
+                        "type": "integer",
+                        "description": "Unix timestamp in seconds"
+                    },
+                    "can_answer": {
+                        "type": "boolean"
+                    },
+                    "can_withdraw": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "RelationshipRequests": {
+                "type": "object",
+                "required": [
+                    "requests"
+                ],
+                "properties": {
+                    "requests": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RelationshipRequest"
+                        }
                     }
                 }
             }

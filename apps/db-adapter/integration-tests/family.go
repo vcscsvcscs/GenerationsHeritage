@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
 // Payload keys used across the tests.
@@ -26,6 +27,7 @@ const (
 	keyTo           = "to"
 	holiday         = "holiday"
 	keyStops        = "stops"
+	keyPhotos       = "photos"
 )
 
 // family is a set of new people for tests that must not depend on what other tests created.
@@ -91,13 +93,33 @@ func (f *family) relative(t *testing.T, userId int, name, relation string) int {
 	return int(body["person"].(map[string]any)["Id"].(float64))
 }
 
+// relate asks for a relationship as userId and agrees to it as otherId.
 func (f *family) relate(t *testing.T, userId, otherId int, relation string) {
 	t.Helper()
 
+	f.connect(t, userId, userId, otherId, http.StatusAccepted, relation)
+	requests := f.requests(t, otherId)
+	require.Len(t, requests, 1)
+	f.call(t, http.MethodPost, "/relationship-request/"+requests[0].Id, otherId, http.StatusOK, nil, nil)
+}
+
+// connect asks for a relationship between two people as userId.
+func (f *family) connect(t *testing.T, userId, id1, id2, wantStatus int, relation string) {
+	t.Helper()
+
 	status := f.send(t, http.MethodPost, f.url("/relationship"), userId, map[string]any{
-		"id1": userId, "id2": otherId, keyType: relation, keyRelationship: map[string]any{"verified": true},
+		"id1": id1, "id2": id2, keyType: relation, keyRelationship: map[string]any{"verified": true},
 	})
-	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, wantStatus, status)
+}
+
+func (f *family) requests(t *testing.T, userId int) []api.RelationshipRequest {
+	t.Helper()
+
+	var found api.RelationshipRequests
+	f.call(t, http.MethodGet, "/relationship-requests", userId, http.StatusOK, nil, &found)
+
+	return found.Requests
 }
 
 // send is for the relationship endpoints, which answer with lists instead of objects.

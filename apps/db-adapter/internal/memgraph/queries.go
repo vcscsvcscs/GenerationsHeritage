@@ -52,6 +52,8 @@ var SoftDeletePersonCypherQuery string
 
 // Requires id parameter.
 //
+// returns deletedEvents (ids of the life events nobody else took part in)
+//
 //go:embed queries/hard_delete_person_by_id.cypher
 var HardDeletePersonCypherQuery string
 
@@ -190,6 +192,39 @@ var getCommentsCypherTemplate string
 //
 //go:embed queries/delete_comment.cypher
 var deleteCommentCypherTemplate string
+
+// Requires id1, id2 parameters. Writing to the people first makes concurrent changes between them conflict and retry.
+//
+// returns related (whether they are family already)
+//
+//go:embed queries/lock_people.cypher
+var LockPeopleCypherQuery string
+
+// Requires id1, id2, request parameters.
+//
+// returns id
+//
+//go:embed queries/create_relationship_request.cypher
+var CreateRelationshipRequestCypherQuery string
+
+// Requires personIds parameter.
+//
+// returns requests (request, person1, person2)
+//
+//go:embed queries/get_relationship_requests.cypher
+var GetRelationshipRequestsCypherQuery string
+
+// Requires id, id2, changes parameters.
+//
+// returns id
+//
+//go:embed queries/update_relationship_request.cypher
+var UpdateRelationshipRequestCypherQuery string
+
+// Requires id1, id2 parameters. Deletes all requests between the two.
+//
+//go:embed queries/delete_relationship_requests.cypher
+var DeleteRelationshipRequestsCypherQuery string
 
 //go:embed queries/create_life_event_constraint.cypher
 var CreateLifeEventConstraintCypherQuery string

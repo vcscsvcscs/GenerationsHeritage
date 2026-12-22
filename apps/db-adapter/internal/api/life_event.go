@@ -40,12 +40,15 @@ func (srv *server) respond(
 		return execute(session, ctx, work)
 	})
 
+	_, requestSent := res.(memgraph.RequestSent)
 	var conflict *memgraph.VersionConflictError
 	switch {
 	case errors.As(err, &conflict):
 		c.JSON(http.StatusConflict, api.LifeEventConflict{Msg: err.Error(), Current: conflict.Current})
 	case err != nil:
 		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
+	case requestSent:
+		c.JSON(http.StatusAccepted, gin.H{"msg": "they have to agree first"})
 	case res == nil:
 		c.JSON(http.StatusOK, gin.H{"msg": "done"})
 	default:
@@ -65,7 +68,7 @@ func (srv *server) CreateLifeEvent(c *gin.Context, id int, params api.CreateLife
 		return
 	}
 
-	if err := validateLifeEvent(&body.Event); err != nil {
+	if err := validateLifeEvent("", &body.Event); err != nil {
 		badRequest(c, err)
 
 		return
@@ -120,8 +123,8 @@ func (srv *server) GetLifeEvent(c *gin.Context, id string, params api.GetLifeEve
 func (srv *server) UpdateLifeEvent(c *gin.Context, id string, params api.UpdateLifeEventParams) {
 	// Unlike the generated type, this tells a field that is cleared from one that is left out.
 	var body struct {
+		Version *int            `json:"version"`
 		Changes json.RawMessage `json:"changes"`
-		Version int             `json:"version"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		badRequest(c, err)
@@ -129,8 +132,8 @@ func (srv *server) UpdateLifeEvent(c *gin.Context, id string, params api.UpdateL
 		return
 	}
 
-	if len(body.Changes) == 0 {
-		badRequest(c, errors.New("changes is required"))
+	if len(body.Changes) == 0 || body.Version == nil {
+		badRequest(c, errors.New("changes and version are required"))
 
 		return
 	}
@@ -143,7 +146,9 @@ func (srv *server) UpdateLifeEvent(c *gin.Context, id string, params api.UpdateL
 	}
 
 	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
-		return memgraph.UpdateLifeEvent(ctx, id, params.XUserID, body.Version, changes, validateLifeEvent)
+		return memgraph.UpdateLifeEvent(ctx, id, params.XUserID, *body.Version, changes, func(event *api.LifeEventInput) error {
+			return validateLifeEvent(id, event)
+		})
 	})
 }
 

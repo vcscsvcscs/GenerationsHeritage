@@ -112,6 +112,12 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"leaving and deleting":  testLeavingAndDeleting,
 			"visibility":            testVisibility,
 			"comments":              testEventComments,
+			"media":                 testEventMedia,
+			"hidden participants":   testHiddenParticipants,
+			"asking for relatives":  testRelationshipRequests,
+			"declined relatives":    testDeclinedRelationship,
+			"managed relatives":     testManagedRelationship,
+			"logins":                testLogins,
 			"deleted people":        testDeletedPeople,
 			"relationships in tree": testTreeRelationships,
 		} {
@@ -124,6 +130,7 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"concurrent leaving": testConcurrentLeaving,
 			"concurrent tagging": testConcurrentTagging,
 			"concurrent editing": testConcurrentEditing,
+			"double click":       testConcurrentComments,
 		} {
 			for round := range concurrentRounds {
 				t.Run(fmt.Sprint(name, " ", round), func(t *testing.T) {
@@ -362,7 +369,11 @@ func testDeletedPeople(t *testing.T, f *family) {
 	require.True(t, f.getEvent(t, shared.Id, f.me).CanDelete)
 	require.Len(t, f.invites(t, f.sibling), 1)
 
-	f.call(t, http.MethodDelete, fmt.Sprintf("/person/%d/hard-delete", f.partner), f.me, http.StatusOK, nil, nil)
+	var deleted struct {
+		Events []string `json:"deleted_life_events"`
+	}
+	f.call(t, http.MethodDelete, fmt.Sprintf("/person/%d/hard-delete", f.partner), f.me, http.StatusOK, nil, &deleted)
+	require.Equal(t, []string{alone.Id}, deleted.Events)
 	require.Equal(t, 1, statuses(f.getEvent(t, shared.Id, f.me))["accepted"], "shared events survive")
 	require.Empty(t, f.invites(t, f.sibling), "events nobody takes part in are removed")
 }
@@ -430,7 +441,7 @@ func testConcurrentEditing(t *testing.T, f *family) {
 
 func testTreeRelationships(t *testing.T, f *family) {
 	child := f.relative(t, f.me, "child", "child")
-	f.relate(t, f.partner, child, "child")
+	f.connect(t, f.me, f.partner, child, http.StatusOK, "child")
 
 	var tree struct {
 		Relationships []struct {

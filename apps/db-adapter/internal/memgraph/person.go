@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/neo4j/neo4j-go-driver/v5/neo4j/dbtype"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
@@ -50,9 +51,23 @@ func GetPersonById(ctx context.Context, id int) neo4j.ManagedTransactionWork {
 	}
 }
 
+// UpdatePerson returns ErrForbidden for an invite code on a profile that has a login already:
+// whoever used the code would take the profile over.
 func UpdatePerson(ctx context.Context, id int, person *api.PersonProperties) neo4j.ManagedTransactionWork { //nolint:lll // mirrors UpdateRecipe
 	convertedPerson := StructToMap(person)
 	return func(tx neo4j.ManagedTransaction) (any, error) {
+		if person != nil && person.InviteCode != nil {
+			stored, err := GetPersonById(ctx, id)(tx)
+			if err != nil {
+				return nil, err
+			}
+
+			node, _ := stored.(dbtype.Node)
+			if login, _ := node.Props["google_id"].(string); login != "" {
+				return nil, ErrForbidden
+			}
+		}
+
 		result, err := tx.Run(ctx, UpdatePersonCypherQuery, map[string]any{
 			"id":    id,
 			"props": convertedPerson,
@@ -93,6 +108,7 @@ func SoftDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork 
 	}
 }
 
+// HardDeletePerson returns the ids ([]any) of the life events that were deleted because nobody else took part.
 func HardDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, HardDeletePersonCypherQuery, map[string]any{
@@ -102,10 +118,15 @@ func HardDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork 
 			return nil, err
 		}
 
-		if result.Peek(ctx) {
-			return nil, fmt.Errorf("record was returned when it wasn't supposed to happen")
+		if !result.Peek(ctx) {
+			return []any{}, result.Err()
 		}
 
-		return nil, nil
+		record, err := result.Single(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		return recordList(record, "deletedEvents"), nil
 	}
 }

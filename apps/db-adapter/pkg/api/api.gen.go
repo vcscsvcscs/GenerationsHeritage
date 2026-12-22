@@ -62,6 +62,14 @@ const (
 	Unknown  PersonRegistrationBiologicalSex = "unknown"
 )
 
+// Defines values for RelationshipType.
+const (
+	RelationshipTypeChild   RelationshipType = "child"
+	RelationshipTypeParent  RelationshipType = "parent"
+	RelationshipTypeSibling RelationshipType = "sibling"
+	RelationshipTypeSpouse  RelationshipType = "spouse"
+)
+
 // Defines values for TransportMode.
 const (
 	Bus       TransportMode = "bus"
@@ -79,14 +87,6 @@ const (
 	CreatePersonAndRelationshipJSONBodyTypeParent  CreatePersonAndRelationshipJSONBodyType = "parent"
 	CreatePersonAndRelationshipJSONBodyTypeSibling CreatePersonAndRelationshipJSONBodyType = "sibling"
 	CreatePersonAndRelationshipJSONBodyTypeSpouse  CreatePersonAndRelationshipJSONBodyType = "spouse"
-)
-
-// Defines values for CreateRelationshipJSONBodyType.
-const (
-	CreateRelationshipJSONBodyTypeChild   CreateRelationshipJSONBodyType = "child"
-	CreateRelationshipJSONBodyTypeParent  CreateRelationshipJSONBodyType = "parent"
-	CreateRelationshipJSONBodyTypeSibling CreateRelationshipJSONBodyType = "sibling"
-	CreateRelationshipJSONBodyTypeSpouse  CreateRelationshipJSONBodyType = "spouse"
 )
 
 // Admin defines model for Admin.
@@ -222,10 +222,11 @@ type FamilyTree struct {
 
 // LifeEvent defines model for LifeEvent.
 type LifeEvent struct {
-	CanDelete    bool    `json:"can_delete"`
-	CanEdit      bool    `json:"can_edit"`
-	CommentCount int     `json:"comment_count"`
-	Description  *string `json:"description,omitempty"`
+	Audios       *[]Media `json:"audios,omitempty"`
+	CanDelete    bool     `json:"can_delete"`
+	CanEdit      bool     `json:"can_edit"`
+	CommentCount int      `json:"comment_count"`
+	Description  *string  `json:"description,omitempty"`
 
 	// From YYYY, YYYY-MM or YYYY-MM-DD
 	From         *string             `json:"from"`
@@ -233,6 +234,7 @@ type LifeEvent struct {
 	Importance   LifeEventImportance `json:"importance"`
 	Location     *EventLocation      `json:"location,omitempty"`
 	Participants []EventParticipant  `json:"participants"`
+	Photos       *[]Media            `json:"photos,omitempty"`
 	Stops        *[]EventStop        `json:"stops,omitempty"`
 
 	// To YYYY, YYYY-MM or YYYY-MM-DD
@@ -243,21 +245,25 @@ type LifeEvent struct {
 	UpdatedAt *int         `json:"updated_at,omitempty"`
 	UpdatedBy *EventPerson `json:"updated_by,omitempty"`
 	Version   int          `json:"version"`
+	Videos    *[]Media     `json:"videos,omitempty"`
 }
 
-// LifeEventChanges Only the fields to change. Null clears a field, a field that is left out stays as it is. location and stops are replaced as a whole.
+// LifeEventChanges Only the fields to change. Null clears a field, a field that is left out stays as it is. location, stops, photos, videos and audios are replaced as a whole.
 type LifeEventChanges struct {
-	Description *string `json:"description"`
+	Audios      *[]Media `json:"audios"`
+	Description *string  `json:"description"`
 
 	// From YYYY, YYYY-MM or YYYY-MM-DD
 	From       *string              `json:"from"`
 	Importance *LifeEventImportance `json:"importance,omitempty"`
 	Location   *EventLocation       `json:"location"`
+	Photos     *[]Media             `json:"photos"`
 	Stops      *[]EventStop         `json:"stops"`
 
 	// To YYYY, YYYY-MM or YYYY-MM-DD
-	To   *string        `json:"to"`
-	Type *LifeEventType `json:"type,omitempty"`
+	To     *string        `json:"to"`
+	Type   *LifeEventType `json:"type,omitempty"`
+	Videos *[]Media       `json:"videos"`
 }
 
 // LifeEventConflict defines model for LifeEventConflict.
@@ -269,19 +275,22 @@ type LifeEventConflict struct {
 // LifeEventImportance defines model for LifeEventImportance.
 type LifeEventImportance string
 
-// LifeEventInput Stops are only allowed on travel events and are kept in the given order.
+// LifeEventInput Stops are only allowed on travel events and are kept in the given order. Files are uploaded for an existing event, so photos, videos and audios can only be added by changing it.
 type LifeEventInput struct {
-	Description *string `json:"description,omitempty"`
+	Audios      *[]Media `json:"audios,omitempty"`
+	Description *string  `json:"description,omitempty"`
 
 	// From YYYY, YYYY-MM or YYYY-MM-DD
 	From       *string              `json:"from"`
 	Importance *LifeEventImportance `json:"importance,omitempty"`
 	Location   *EventLocation       `json:"location,omitempty"`
+	Photos     *[]Media             `json:"photos,omitempty"`
 	Stops      *[]EventStop         `json:"stops,omitempty"`
 
 	// To YYYY, YYYY-MM or YYYY-MM-DD
-	To   *string        `json:"to"`
-	Type *LifeEventType `json:"type,omitempty"`
+	To     *string        `json:"to"`
+	Type   *LifeEventType `json:"type,omitempty"`
+	Videos *[]Media       `json:"videos,omitempty"`
 }
 
 // LifeEventInvite defines model for LifeEventInvite.
@@ -559,6 +568,29 @@ type Relationship struct {
 	Type       *string             `json:"type"`
 }
 
+// RelationshipRequest A relationship that starts to exist when the people it is about agree. person2 is the type of person1.
+type RelationshipRequest struct {
+	CanAnswer    bool                `json:"can_answer"`
+	CanWithdraw  bool                `json:"can_withdraw"`
+	Id           string              `json:"id"`
+	Person1      EventPerson         `json:"person1"`
+	Person2      EventPerson         `json:"person2"`
+	Relationship *FamilyRelationship `json:"relationship,omitempty"`
+
+	// RequestedAt Unix timestamp in seconds
+	RequestedAt *int             `json:"requested_at,omitempty"`
+	RequestedBy EventPerson      `json:"requested_by"`
+	Type        RelationshipType `json:"type"`
+}
+
+// RelationshipRequests defines model for RelationshipRequests.
+type RelationshipRequests struct {
+	Requests []RelationshipRequest `json:"requests"`
+}
+
+// RelationshipType defines model for RelationshipType.
+type RelationshipType string
+
 // TransportMode defines model for TransportMode.
 type TransportMode string
 
@@ -650,7 +682,7 @@ type GetLifeEventParams struct {
 
 // UpdateLifeEventJSONBody defines parameters for UpdateLifeEvent.
 type UpdateLifeEventJSONBody struct {
-	// Changes Only the fields to change. Null clears a field, a field that is left out stays as it is. location and stops are replaced as a whole.
+	// Changes Only the fields to change. Null clears a field, a field that is left out stays as it is. location, stops, photos, videos and audios are replaced as a whole.
 	Changes LifeEventChanges `json:"changes"`
 	Version int              `json:"version"`
 }
@@ -758,7 +790,7 @@ type HardDeletePersonParams struct {
 
 // CreateLifeEventJSONBody defines parameters for CreateLifeEvent.
 type CreateLifeEventJSONBody struct {
-	// Event Stops are only allowed on travel events and are kept in the given order.
+	// Event Stops are only allowed on travel events and are kept in the given order. Files are uploaded for an existing event, so photos, videos and audios can only be added by changing it.
 	Event          LifeEventInput `json:"event"`
 	ParticipantIds *[]int         `json:"participant_ids,omitempty"`
 }
@@ -869,10 +901,10 @@ type GetRecipeVariationsParams struct {
 
 // CreateRelationshipJSONBody defines parameters for CreateRelationship.
 type CreateRelationshipJSONBody struct {
-	Id1          *int                            `json:"id1,omitempty"`
-	Id2          *int                            `json:"id2,omitempty"`
-	Relationship *FamilyRelationship             `json:"relationship,omitempty"`
-	Type         *CreateRelationshipJSONBodyType `json:"type,omitempty"`
+	Id1          *int                `json:"id1,omitempty"`
+	Id2          *int                `json:"id2,omitempty"`
+	Relationship *FamilyRelationship `json:"relationship,omitempty"`
+	Type         *RelationshipType   `json:"type,omitempty"`
 }
 
 // CreateRelationshipParams defines parameters for CreateRelationship.
@@ -880,8 +912,20 @@ type CreateRelationshipParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
-// CreateRelationshipJSONBodyType defines parameters for CreateRelationship.
-type CreateRelationshipJSONBodyType string
+// DeleteRelationshipRequestParams defines parameters for DeleteRelationshipRequest.
+type DeleteRelationshipRequestParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// AcceptRelationshipRequestParams defines parameters for AcceptRelationshipRequest.
+type AcceptRelationshipRequestParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// GetRelationshipRequestsParams defines parameters for GetRelationshipRequests.
+type GetRelationshipRequestsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
 
 // DeleteRelationshipParams defines parameters for DeleteRelationship.
 type DeleteRelationshipParams struct {
@@ -1121,6 +1165,15 @@ type ServerInterface interface {
 	// Create a relationship between two persons
 	// (POST /relationship)
 	CreateRelationship(c *gin.Context, params CreateRelationshipParams)
+	// Decline or withdraw a relationship request
+	// (DELETE /relationship-request/{id})
+	DeleteRelationshipRequest(c *gin.Context, id string, params DeleteRelationshipRequestParams)
+	// Agree to a relationship
+	// (POST /relationship-request/{id})
+	AcceptRelationshipRequest(c *gin.Context, id string, params AcceptRelationshipRequestParams)
+	// Get the relationship requests the user may answer or withdraw
+	// (GET /relationship-requests)
+	GetRelationshipRequests(c *gin.Context, params GetRelationshipRequestsParams)
 	// Delete relationship between two persons
 	// (DELETE /relationship/{id1}/{id2})
 	DeleteRelationship(c *gin.Context, id1 int, id2 int, params DeleteRelationshipParams)
@@ -3590,6 +3643,150 @@ func (siw *ServerInterfaceWrapper) CreateRelationship(c *gin.Context) {
 	siw.Handler.CreateRelationship(c, params)
 }
 
+// DeleteRelationshipRequest operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRelationshipRequest(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteRelationshipRequestParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteRelationshipRequest(c, id, params)
+}
+
+// AcceptRelationshipRequest operation middleware
+func (siw *ServerInterfaceWrapper) AcceptRelationshipRequest(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AcceptRelationshipRequestParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptRelationshipRequest(c, id, params)
+}
+
+// GetRelationshipRequests operation middleware
+func (siw *ServerInterfaceWrapper) GetRelationshipRequests(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRelationshipRequestsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetRelationshipRequests(c, params)
+}
+
 // DeleteRelationship operation middleware
 func (siw *ServerInterfaceWrapper) DeleteRelationship(c *gin.Context) {
 
@@ -3847,6 +4044,9 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/recipe/:id/variation", wrapper.CreateRecipeVariation)
 	router.GET(options.BaseURL+"/recipe/:id/variations", wrapper.GetRecipeVariations)
 	router.POST(options.BaseURL+"/relationship", wrapper.CreateRelationship)
+	router.DELETE(options.BaseURL+"/relationship-request/:id", wrapper.DeleteRelationshipRequest)
+	router.POST(options.BaseURL+"/relationship-request/:id", wrapper.AcceptRelationshipRequest)
+	router.GET(options.BaseURL+"/relationship-requests", wrapper.GetRelationshipRequests)
 	router.DELETE(options.BaseURL+"/relationship/:id1/:id2", wrapper.DeleteRelationship)
 	router.GET(options.BaseURL+"/relationship/:id1/:id2", wrapper.GetRelationship)
 	router.PATCH(options.BaseURL+"/relationship/:id1/:id2", wrapper.UpdateRelationship)

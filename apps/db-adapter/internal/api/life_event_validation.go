@@ -15,14 +15,21 @@ const (
 	maxTextLength                = 5000
 	maxLocationDescriptionLength = 500
 	maxStops                     = 50
+	maxMedia                     = 100
 	maxInvites                   = 50
 	maxSearchedPeople            = 1000
 	maxLatitude                  = 90
 	maxLongitude                 = 180
 )
 
-// validateLifeEvent checks what the generated types cannot express.
-func validateLifeEvent(event *api.LifeEventInput) error {
+// validateLifeEvent checks what the generated types cannot express. id is empty for an event that is not stored yet.
+func validateLifeEvent(id string, event *api.LifeEventInput) error {
+	for _, media := range []*[]api.Media{event.Photos, event.Videos, event.Audios} {
+		if err := validateMedia(id, media); err != nil {
+			return err
+		}
+	}
+
 	if err := validateEventFields(
 		event.From, event.To, event.Description, event.Type, event.Importance, event.Location,
 	); err != nil {
@@ -44,6 +51,36 @@ func validateLifeEvent(event *api.LifeEventInput) error {
 	for i := range *event.Stops {
 		if err := validateStop(&(*event.Stops)[i]); err != nil {
 			return fmt.Errorf("stop %d: %w", i+1, err)
+		}
+	}
+
+	return nil
+}
+
+// validateMedia only accepts files that were uploaded for this event: everyone who sees it loads them.
+func validateMedia(eventId string, media *[]api.Media) error {
+	if media == nil || len(*media) == 0 {
+		return nil
+	}
+
+	if eventId == "" {
+		return errors.New("media can only be added to an existing event")
+	}
+
+	if len(*media) > maxMedia {
+		return fmt.Errorf("an event can have at most %d files of a kind", maxMedia)
+	}
+
+	for i := range *media {
+		item := &(*media)[i]
+		if item.Url == nil || !strings.HasPrefix(*item.Url, "/api/media/events/"+eventId+"/") {
+			return errors.New("the media does not belong to this event")
+		}
+
+		for _, text := range []*string{item.Name, item.Description} {
+			if text != nil && utf8.RuneCountInString(*text) > maxTextLength {
+				return fmt.Errorf("media texts can be at most %d characters", maxTextLength)
+			}
 		}
 	}
 

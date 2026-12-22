@@ -26,15 +26,20 @@ func TestValidateLifeEvent(t *testing.T) {
 		"travel": {Type: ptr(api.Travel), Stops: stops(
 			api.EventStop{}, api.EventStop{Transport: ptr(api.Submarine), Type: ptr(api.Holiday)},
 		)},
+		"own media":                     {Photos: &[]api.Media{{Url: ptr("/api/media/events/e1/x.jpg")}}},
 		"empty stops on a normal event": {Type: ptr(api.Personal), Stops: stops()},
 	}
 	for name, event := range valid {
 		t.Run(name, func(t *testing.T) {
-			require.NoError(t, validateLifeEvent(&event))
+			require.NoError(t, validateLifeEvent("e1", &event))
 		})
 	}
 
 	invalid := map[string]api.LifeEventInput{
+		"media of another event":   {Photos: &[]api.Media{{Url: ptr("/api/media/events/e2/x.jpg")}}},
+		"media elsewhere":          {Videos: &[]api.Media{{Url: ptr("https://example.com/x.mp4")}}},
+		"media without url":        {Audios: &[]api.Media{{}}},
+		"too much media":           {Photos: ptr(make([]api.Media, maxMedia+1))},
 		"unknown type":             {Type: ptr(api.LifeEventType("party"))},
 		"unknown importance":       {Importance: ptr(api.LifeEventImportance("huge"))},
 		"latitude":                 {Location: &api.EventLocation{Lat: 90.1}},
@@ -53,7 +58,7 @@ func TestValidateLifeEvent(t *testing.T) {
 	}
 	for name, event := range invalid {
 		t.Run(name, func(t *testing.T) {
-			require.Error(t, validateLifeEvent(&event))
+			require.Error(t, validateLifeEvent("e1", &event))
 		})
 	}
 }
@@ -94,6 +99,11 @@ func TestUpdateRejectsInvalidChanges(t *testing.T) {
 		`{"version": 1, "changes": null}`,
 		`{"version": 1, "changes": {}}`,
 		`{"version": 1, "changes": {"type": null}}`,
+		`{"changes": {"to": null}}`,
+		`{"version": 1, "changes": {"Description": null}}`,
+		`{"version": 1, "changes": {"location": {}}}`,
+		`{"version": 1, "changes": {"location": {"lat": null, "lng": 5}}}`,
+		`{"version": 1, "changes": {"stops": [{"location": {"lat": 5}}]}}`,
 		`{"version": 1, "changes": {"created_by_id": 5}}`,
 		`{"version": 1, "changes": {"created_by_id": null}}`,
 	} {
@@ -109,4 +119,18 @@ func TestAnswerRequiresAccept(t *testing.T) {
 
 	mockServer(nil, nil).AnswerLifeEventInvite(c, "x", 1, api.AnswerLifeEventInviteParams{XUserID: 1})
 	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+
+func TestCreateRejectsMediaAndIncompleteLocations(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	for _, event := range []string{
+		`{"location": {"description": "home"}}`,
+		`{"location": {"lat": 47.5}}`,
+		`{"photos": [{"url": "/api/media/events//x.jpg"}]}`,
+	} {
+		c, w := requestWithBody(http.MethodPost, "/person/1/life-events", `{"event": `+event+`}`)
+		mockServer(nil, nil).CreateLifeEvent(c, 1, api.CreateLifeEventParams{XUserID: 1})
+		assert.Equal(t, http.StatusBadRequest, w.Code, event)
+	}
 }
