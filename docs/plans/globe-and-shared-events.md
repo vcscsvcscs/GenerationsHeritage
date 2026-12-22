@@ -10,8 +10,9 @@ Where the text below disagrees with this list, this list is right.
 
 - No migration, cutover or config switch. `life_events` is gone from the person properties.
 - `PATCH /life-event/{id}` takes a version and only the changed fields. Stops and location are replaced whole.
-- The database runs `IN_MEMORY_TRANSACTIONAL` with a write-ahead log instead of on-disk mode, see phase 0.
-  Data in an existing on-disk volume is not carried over.
+- The database mode is not switched, `compose.yaml` is unchanged. In on-disk mode life events do not work reliably:
+  creating them failed in the integration tests, and editing one loses its links to people (Memgraph 3.12).
+  Changing the flag later does nothing on an existing on-disk volume, Memgraph stays in on-disk mode.
 - OpenFreeMap is accepted as the source of the map images. The app says that it sees the IP address and the area.
 - The map library is MapLibre GL JS 6. Its worker file has to be served as it is, minifying it again breaks it.
 - Not done: an automated browser test in CI. The flows were tried by script in Chromium only.

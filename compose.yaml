@@ -12,9 +12,7 @@ services:
       - "7444:7444"
     command: 
       - "--log-level=TRACE"
-      # On-disk mode loses the links between people and life events when an event is edited (Memgraph bug).
-      - "--storage-mode=IN_MEMORY_TRANSACTIONAL"
-      - "--storage-wal-enabled=true"
+      - "--storage-mode=ON_DISK_TRANSACTIONAL"
       - "--storage-snapshot-interval-sec=86400"
       - "--storage-snapshot-retention-count=60"
       - "--storage-property-store-compression-enabled=true"
