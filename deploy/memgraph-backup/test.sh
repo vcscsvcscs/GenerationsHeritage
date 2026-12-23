@@ -10,7 +10,12 @@ dc() { docker compose -f compose.yaml -f deploy/memgraph-backup/compose.ci.yaml 
 cypher() { dc exec -T memgraph mgconsole --username ci --password ci-password --output-format csv <<<"$1"; }
 backup() { dc run --rm -T memgraph-backup "$@"; }
 fail() { echo "FAILED: $*" >&2; exit 1; }
-trap 'code=$?; [ $code -eq 0 ] || dc logs --tail 40 memgraph db-adapter s3; exit $code' EXIT
+show_logs() {
+	local code=$?
+	[ "$code" -eq 0 ] || dc logs --tail 40 memgraph db-adapter s3
+	exit "$code"
+}
+trap show_logs EXIT
 
 [ -z "$(ls -A /data/memgraph/lib/memgraph)" ] || fail "/data/memgraph is in use"
 
