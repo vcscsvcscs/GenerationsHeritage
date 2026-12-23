@@ -34,7 +34,7 @@ func TestIntegration(t *testing.T) {
 		Name:         "memgraph",
 		Hostname:     "memgraph",
 		ExposedPorts: []string{"7687/tcp", "7444/tcp"},
-		Image:        "memgraph/memgraph-mage:3.12.0",
+		Image:        "memgraph/memgraph-mage:3.15.0",
 		// ON_DISK_TRANSACTIONAL hides a vertex's edges after a property update (Memgraph bug); use in-memory.
 		Cmd: []string{
 			"--log-level=TRACE",
