@@ -35,7 +35,14 @@ npm run build
 
 You can preview the production build with `npm run preview`.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## Deploying
+
+Merging to `main` builds the app and deploys it to the Cloudflare Pages project `generations-heritage`
+(`.github/workflows/cloudflare_cd.yml`). It can also be started by hand from the Actions tab.
+
+The Google and Cloudflare Access values are built into the server code, so changing a secret needs a new deploy.
+The workflow reads them from the repository secrets `PROD_GOOGLE_CLIENT_ID`, `PROD_GOOGLE_CLIENT_SECRET`,
+`PROD_CF_ACCESS_CLIENT_ID` and `PROD_CF_ACCESS_CLIENT_SECRET`.
 
 ## Media uploads (max 300 MB)
 
