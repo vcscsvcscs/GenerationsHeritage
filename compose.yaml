@@ -1,5 +1,5 @@
 ---
-# The server: database, backend, Cloudflare tunnel and weekly backup.
+# The server: database, backend and weekly backup. The Cloudflare tunnel runs separately.
 # Copy .env.example to .env first, see deploy/README.md.
 services:
   memgraph:
@@ -80,15 +80,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
-  cloudflared:
-    image: cloudflare/cloudflared:2026.12.2
-    restart: always
-    container_name: cloudflared
-    command: tunnel --no-autoupdate run
-    depends_on:
-      - db-adapter
-    environment:
-      - TUNNEL_TOKEN=${TUNNEL_TOKEN:?set it in .env}
   memgraph-backup: &backup
     image: rclone/rclone:1.76.1
     restart: always

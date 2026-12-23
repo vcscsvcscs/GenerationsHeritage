@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-export MEMGRAPH_USER=ci MEMGRAPH_PASSWORD=ci-password TUNNEL_TOKEN=unused CLOUDFLARE_ACCOUNT_ID=unused
+export MEMGRAPH_USER=ci MEMGRAPH_PASSWORD=ci-password CLOUDFLARE_ACCOUNT_ID=unused
 export BACKUP_ACCESS_KEY_ID=ci-key BACKUP_SECRET_ACCESS_KEY=ci-secret BACKUP_BUCKET=backups
 
 dc() { docker compose -f compose.yaml -f deploy/memgraph-backup/compose.ci.yaml "$@"; }

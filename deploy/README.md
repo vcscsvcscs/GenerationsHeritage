@@ -1,7 +1,8 @@
 # Server
 
-`compose.yaml` runs Memgraph, Memgraph Lab, the db-adapter, a Cloudflare tunnel and the weekly backup.
-The web app itself runs on Cloudflare and reaches the db-adapter through the tunnel.
+`compose.yaml` runs Memgraph, Memgraph Lab, the db-adapter and the weekly backup.
+The web app itself runs on Cloudflare and reaches the db-adapter through a Cloudflare tunnel,
+which is not part of this stack.
 
 ## Set up
 
@@ -16,7 +17,9 @@ The web app itself runs on Cloudflare and reaches the db-adapter through the tun
    1. Access > Service credentials: create a service token. The app sends it as `CF_ACCESS_CLIENT_ID` and
       `CF_ACCESS_CLIENT_SECRET`.
    2. Access > Applications: add the db-adapter's hostname with one policy, action **Service Auth**, that token.
-   3. Networks > Tunnels: create a tunnel, copy its token, and route the hostname to `http://db-adapter:5237`.
+   3. Networks > Tunnels: add the hostname to the server's tunnel. Route it to `http://localhost:5237` if
+      `cloudflared` runs on the server itself or with host networking. If it runs in a normal container, connect
+      that container to this stack's network and use `http://db-adapter:5237`.
 
    The db-adapter believes whatever user id it is sent. Without the Access application anyone could read and
    change every family, so create that before the route.
