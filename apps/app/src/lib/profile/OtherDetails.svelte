@@ -10,6 +10,13 @@
 		field: K,
 		value: components['schemas']['PersonProperties'][K]
 	) => void;
+	/** Notes are edited immutably: the objects are shared with the stored person. */
+	function updateNote(index: number, key: 'title' | 'note', value: string) {
+		onChange(
+			'notes',
+			(person.notes ?? []).map((n, idx) => (idx === index ? { ...n, [key]: value } : n))
+		);
+	}
 	const skipFields = [
 		'id',
 		'first_name',
@@ -47,22 +54,24 @@
 						type="text"
 						class="input input-bordered input-sm mb-2 w-full"
 						placeholder={theme()}
-						bind:value={note.title}
-						oninput={() => onChange('notes', person.notes)}
+						value={note.title ?? ''}
+						oninput={(e) => updateNote(i, 'title', e.currentTarget.value)}
 					/>
 					<textarea
 						class="textarea textarea-bordered textarea-sm w-full"
 						placeholder={notes()}
-						bind:value={note.note}
-						oninput={() => onChange('notes', person.notes)}
+						value={note.note ?? ''}
+						oninput={(e) => updateNote(i, 'note', e.currentTarget.value)}
 					></textarea>
 					<button
 						type="button"
 						class="btn btn-xs btn-ghost text-error absolute top-2 right-2 ml-2"
 						aria-label="Remove note"
 						onclick={() => {
-							person.notes = (person.notes ?? []).filter((_, idx) => idx !== i);
-							onChange('notes', person.notes);
+							onChange(
+								'notes',
+								(person.notes ?? []).filter((_, idx) => idx !== i)
+							);
 						}}
 					>
 						&#10005;
@@ -86,8 +95,7 @@
 					String(now.getMonth() + 1).padStart(2, '0') +
 					'-' +
 					String(now.getDate()).padStart(2, '0');
-				person.notes = [...(person.notes ?? []), { title: '', note: '', date: formattedDate }];
-				onChange('notes', person.notes);
+				onChange('notes', [...(person.notes ?? []), { title: '', note: '', date: formattedDate }]);
 			}}
 		>
 			{add_note()}
@@ -104,23 +112,23 @@
 						{#if typeof value === 'string'}
 							{#if value.length > 100}
 								<textarea
-									bind:value={person[key as keyof components['schemas']['PersonProperties']]}
+									{value}
 									class="textarea textarea-bordered textarea-sm w-full"
-									oninput={() =>
+									oninput={(e) =>
 										onChange(
 											key as keyof components['schemas']['PersonProperties'],
-											String(person[key as keyof components['schemas']['PersonProperties']])
+											e.currentTarget.value
 										)}
 								></textarea>
 							{:else}
 								<input
 									type="text"
 									class="input input-bordered input-sm w-full"
-									bind:value={person[key as keyof components['schemas']['PersonProperties']]}
-									oninput={() =>
+									{value}
+									oninput={(e) =>
 										onChange(
 											key as keyof components['schemas']['PersonProperties'],
-											String(person[key as keyof components['schemas']['PersonProperties']])
+											e.currentTarget.value
 										)}
 								/>
 							{/if}
@@ -128,22 +136,23 @@
 							<input
 								type="checkbox"
 								class="checkbox checkbox-primary"
-								bind:value={person[key as keyof components['schemas']['PersonProperties']]}
-								onchange={() =>
+								{value}
+								checked={value}
+								onchange={(e) =>
 									onChange(
 										key as keyof components['schemas']['PersonProperties'],
-										Boolean(person[key as keyof components['schemas']['PersonProperties']])
+										e.currentTarget.checked
 									)}
 							/>
 						{:else if typeof value === 'number'}
 							<input
 								type="number"
 								class="input input-bordered input-sm w-full"
-								bind:value={person[key as keyof components['schemas']['PersonProperties']]}
-								oninput={() =>
+								{value}
+								oninput={(e) =>
 									onChange(
 										key as keyof components['schemas']['PersonProperties'],
-										Number(person[key as keyof components['schemas']['PersonProperties']])
+										Number(e.currentTarget.value)
 									)}
 							/>
 						{/if}

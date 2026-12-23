@@ -1,20 +1,25 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { fade } from 'svelte/transition';
 
 	import ModalButtons from './ModalButtons.svelte';
 	import ProfileHeader from './ProfileHeader.svelte';
-	import MediaGallery from './MediaGallery.svelte';
+	import MediaGallery from '$lib/media/MediaGallery.svelte';
 	import LifeEventsTimeline from './LifeEventsTimeline.svelte';
 	import OtherDetails from './OtherDetails.svelte';
 	import type { components } from '$lib/api/api.gen.js';
-	import { deleteUnreferencedMedia } from './uploadMedia';
+	import { createMediaSession } from '$lib/media/mediaSession';
+	import { personMediaUrls, uploadMedia } from '$lib/media/uploadMedia';
 	import { savePerson } from './savePerson';
 
 	let {
 		closeModal = () => {},
+		onSaved = () => {},
 		person = {}
 	}: {
 		closeModal: () => void;
+		/** Called with the stored person after a successful save. */
+		onSaved?: (person: components['schemas']['PersonProperties'] & { id?: string }) => void;
 		person: components['schemas']['PersonProperties'] & {
 			id?: string;
 		};
@@ -22,9 +27,47 @@
 
 	let editorMode = $state(false);
 	let draftPerson = $state({} as components['schemas']['PersonProperties']);
-	const removedMedia = new Set<string>();
+	/** What the editor shows: the stored person plus unsaved edits. Edits never touch `person`. */
+	const view = $derived({ ...person, ...draftPerson });
+	let uploads = $state(0);
+	let saving = $state(false);
+	const working = $derived(saving || uploads > 0);
+	const mediaSession = createMediaSession(() =>
+		person.id === undefined ? undefined : { type: 'person', id: person.id }
+	);
+	// Safety net when the parent unmounts the modal: stop uploads and delete unsaved ones.
+	onDestroy(() => void mediaSession.dispose());
 
-	editorMode = false;
+	async function uploadFile(
+		file: File,
+		kind?: 'profile_picture',
+		onProgress?: (fraction: number) => void,
+		signal?: AbortSignal
+	) {
+		uploads += 1;
+		try {
+			// Aborted when the editor is closed, so an upload cannot outlive a discard.
+			const url = await uploadMedia(
+				{ type: 'person', id: person.id! },
+				file,
+				kind,
+				onProgress,
+				signal ? AbortSignal.any([signal, mediaSession.signal]) : mediaSession.signal
+			);
+			// After dispose this deletes the late upload instead of tracking it.
+			mediaSession.trackUpload(url);
+			return url;
+		} finally {
+			uploads -= 1;
+		}
+	}
+
+	function handleGalleryChange(
+		field: 'photos' | 'videos' | 'audios',
+		items: components['schemas']['PersonProperties'][typeof field]
+	) {
+		handleDraftPersonChange(field, items);
+	}
 
 	function handleDraftPersonChange<K extends keyof components['schemas']['PersonProperties']>(
 		field: K,
@@ -40,17 +83,27 @@
 	}
 
 	function close() {
+		if (working) return;
+		// Closing without saving: uploads that were never saved would stay in R2 forever.
+		void mediaSession.dispose();
 		closeModal();
 		editorMode = false;
 		draftPerson = {};
-		removedMedia.clear();
 	}
 
 	function toggleEdit() {
+		if (working) return;
+		if (editorMode) {
+			// Back without saving: drop the draft and the uploads that belonged to it.
+			void mediaSession.discard();
+			draftPerson = {};
+		}
 		editorMode = !editorMode;
 	}
 
 	async function save() {
+		if (working) return;
+		saving = true;
 		try {
 			console.debug('Saving person data:', draftPerson);
 			const failure = await savePerson(person.id, draftPerson);
@@ -61,38 +114,55 @@
 			}
 
 			person = { ...person, ...draftPerson };
-			await deleteUnreferencedMedia(person.id!, removedMedia, person);
-			removedMedia.clear();
+			draftPerson = {};
+			onSaved(person);
+			await mediaSession.commit(personMediaUrls(person));
+			editorMode = false;
 		} catch (error) {
 			alert('An unexpected error occurred: ' + error);
+		} finally {
+			saving = false;
 		}
-		editorMode = !editorMode;
 	}
 </script>
 
 <div class="modal modal-open" transition:fade>
 	<div class="modal-box max-h-80 max-h-screen w-full max-w-5xl overflow-y-auto">
 		<div class="bg-base-100 sticky top-0 z-7">
-			<ModalButtons {editorMode} onClose={close} onSave={save} onToggleEdit={toggleEdit} />
+			<ModalButtons
+				{editorMode}
+				{working}
+				onClose={close}
+				onSave={save}
+				onToggleEdit={toggleEdit}
+			/>
 			<div class="divider"></div>
 		</div>
 		<ProfileHeader
-			{person}
+			person={view}
 			{editorMode}
 			onChange={handleDraftPersonChange}
-			onRemoveMedia={(url) => removedMedia.add(url)}
+			onRemoveMedia={mediaSession.markRemoved}
+			uploadPicture={person.id === undefined
+				? () => Promise.reject(new Error('missing person id'))
+				: (file, onProgress, signal) => uploadFile(file, 'profile_picture', onProgress, signal)}
 		/>
 		<MediaGallery
-			{person}
+			photos={view.photos}
+			videos={view.videos}
+			audios={view.audios}
 			{editorMode}
-			onChange={handleDraftPersonChange}
-			onRemoveMedia={(url) => removedMedia.add(url)}
+			onChange={handleGalleryChange}
+			onRemoveMedia={mediaSession.markRemoved}
+			upload={person.id === undefined
+				? undefined
+				: (file, onProgress, signal) => uploadFile(file, undefined, onProgress, signal)}
 		/>
 		<LifeEventsTimeline
-			person_life_events={person.life_events}
+			person_life_events={view.life_events}
 			{editorMode}
 			onChange={handleDraftPersonChange}
 		/>
-		<OtherDetails {person} {editorMode} onChange={handleDraftPersonChange} />
+		<OtherDetails person={view} {editorMode} onChange={handleDraftPersonChange} />
 	</div>
 </div>

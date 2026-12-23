@@ -15,6 +15,9 @@
 
 	import type { components } from '$lib/api/api.gen';
 	import type { NodeMenu } from '$lib/graph/model';
+	import RecipeListModal from '$lib/recipe/RecipeListModal.svelte';
+	import CookbookModal from '$lib/recipe/CookbookModal.svelte';
+	import { cookbook, liked_recipes } from '$lib/paraglide/messages.js';
 
 	import { handleNodeClick } from '$lib/graph/node_click';
 
@@ -34,6 +37,10 @@
 	let openPersonMenu: NodeMenu | undefined = $state(undefined);
 	let createRelationship = $state(false);
 	let adminMenu = $state(false);
+	let recipePersonId: number | null = $state(null);
+	let recipePersonName = $state('');
+	let showCookbook = $state(false);
+	let showLikedRecipes = $state(false);
 
 	let familyTreeDAG = new FamilyTree();
 	let layout = familyTreeDAG.getLayoutedElements(
@@ -123,7 +130,8 @@
 				openPersonMenu = undefined;
 			},
 			addRecipe: () => {
-				relationshipStart = Number(node.data.id);
+				recipePersonId = Number(node.data.id);
+				recipePersonName = [node.data.first_name, node.data.last_name].filter(Boolean).join(' ');
 				openPersonMenu = undefined;
 			},
 			id: String(node.data.id),
@@ -247,6 +255,7 @@
 			{#if openPersonPanel}
 				<PersonModal
 					person={selectedPerson}
+					onSaved={(saved) => (selectedPerson = { ...selectedPerson, ...saved })}
 					closeModal={() => {
 						openPersonPanel = false;
 					}}
@@ -294,6 +303,35 @@
 			{/if}
 			{#if openPersonMenu !== undefined}
 				<PersonMenu {...openPersonMenu!} />
+			{/if}
+			{#if recipePersonId !== null}
+				<RecipeListModal
+					personId={recipePersonId}
+					currentUserId={Number(data.id)}
+					personName={recipePersonName}
+					closeModal={() => {
+						recipePersonId = null;
+						recipePersonName = '';
+					}}
+				/>
+			{/if}
+			{#if showCookbook}
+				<CookbookModal
+					currentUserId={Number(data.id)}
+					closeModal={() => {
+						showCookbook = false;
+					}}
+				/>
+			{/if}
+			{#if showLikedRecipes}
+				<RecipeListModal
+					personId={-1}
+					currentUserId={Number(data.id)}
+					useMyRecipes={true}
+					closeModal={() => {
+						showLikedRecipes = false;
+					}}
+				/>
 			{/if}
 			{#if adminMenu}
 				<AdminMenu
@@ -357,4 +395,20 @@
 			adminMenu = !adminMenu;
 		}}
 	/>
+	<button
+		class="btn btn-sm btn-primary"
+		onclick={() => {
+			showCookbook = !showCookbook;
+		}}
+	>
+		{cookbook()}
+	</button>
+	<button
+		class="btn btn-sm btn-primary"
+		onclick={() => {
+			showLikedRecipes = !showLikedRecipes;
+		}}
+	>
+		{liked_recipes()}
+	</button>
 </div>
