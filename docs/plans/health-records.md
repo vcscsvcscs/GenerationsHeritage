@@ -7,7 +7,7 @@ Branch: `feature/settings-and-health-records`, from `origin/main` (`d871a1c`).
 | Phase | Status | Notes |
 |---|---|---|
 | 0. Profile access | Done | Integration suite passes on Memgraph 3.12, CI uses 3.15. The note on restricted profiles moved to phase 1 |
-| 1. Settings and privacy notice | Not started | |
+| 1. Settings and privacy notice | In progress | |
 | 2. Account data and profile admins | Not started | |
 | 3. Lineage on parent links | Not started | |
 | 4. Terms and health records backend | Not started | |
@@ -81,8 +81,10 @@ The list of terms starts empty. Adding one:
 - A name is at most 80 characters. The form says that everyone can see it and that it must not describe a person.
 
 ```
-(:Person).settings { language, theme, notice_version, notice_accepted_at, health_consent_at }
+(:Person)-[:HasSettings]->(:UserSettings { language, theme, notice_version, notice_accepted_at, health_consent_at })
 ```
+
+Settings are a separate node for the same reason as health records: a person is returned to relatives whole.
 
 `blood_type`, `height` and `weight` stay on the person and follow the profile access rule.
 
