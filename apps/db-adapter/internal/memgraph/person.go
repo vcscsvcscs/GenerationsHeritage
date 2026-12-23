@@ -130,3 +130,23 @@ func HardDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork 
 		return recordList(record, "deletedEvents"), nil
 	}
 }
+
+// GetCloseFamilyMember returns ErrNotFound unless targetId is a blood relative or the spouse of userId.
+func GetCloseFamilyMember(ctx context.Context, userId, targetId int) neo4j.ManagedTransactionWork {
+	return func(tx neo4j.ManagedTransaction) (any, error) {
+		result, err := tx.Run(ctx, GetCloseFamilyMemberCypherQuery, map[string]any{
+			"userId":   userId,
+			"targetId": targetId,
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		record, err := singleOrNotFound(ctx, result)
+		if err != nil {
+			return nil, err
+		}
+
+		return record.AsMap(), nil
+	}
+}

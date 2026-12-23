@@ -137,6 +137,13 @@ var GetProfileAdminsCypherQuery string
 //go:embed queries/get_managed_profiles.cypher
 var GetManagedProfilesCypherQuery string
 
+// Requires userId, targetId parameters. Close family is every blood relative and the spouse of userId.
+//
+// returns id, or no record if targetId is not close family
+//
+//go:embed queries/get_close_family_member.cypher
+var GetCloseFamilyMemberCypherQuery string
+
 // Requires id parameter.
 //
 // returns people, relationships

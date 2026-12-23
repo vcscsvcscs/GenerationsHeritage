@@ -654,6 +654,8 @@ export interface components {
             ElementId?: string;
             Labels?: string[];
             Props?: components["schemas"]["PersonProperties"];
+            /** @description Only the base profile is included, as the viewer is neither close family nor a manager. */
+            Restricted?: boolean;
         };
         FamilyRelationship: {
             verified?: boolean | null;

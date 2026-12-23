@@ -118,13 +118,51 @@ func (srv *server) GetPersonById(c *gin.Context, id int, params api.GetPersonByI
 		return
 	}
 
-	// With the invite code anyone could take the profile over.
-	if node, ok := res.(dbtype.Node); ok && auth.CouldManagePersonUnknownAdmin(qctx, session, id, params.XUserID) != nil {
-		delete(node.Props, "invite_code")
-		delete(node.Props, "google_id")
+	node, ok := res.(dbtype.Node)
+	if !ok || auth.CouldManagePersonUnknownAdmin(qctx, session, id, params.XUserID) == nil {
+		c.JSON(http.StatusOK, res)
+
+		return
 	}
 
-	c.JSON(http.StatusOK, res)
+	// With the invite code anyone could take the profile over.
+	delete(node.Props, "invite_code")
+	delete(node.Props, "google_id")
+
+	_, err = session.ExecuteRead(qctx, memgraph.GetCloseFamilyMember(qctx, params.XUserID, id))
+
+	switch {
+	case err == nil:
+		c.JSON(http.StatusOK, node)
+	case errors.Is(err, memgraph.ErrNotFound):
+		c.JSON(http.StatusOK, baseProfile(node))
+	default:
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
+	}
+}
+
+// restrictedPerson is a person of whom the viewer only gets the base profile.
+type restrictedPerson struct {
+	dbtype.Node
+	Restricted bool
+}
+
+// baseProfile keeps only what the family tree shows too. New properties stay hidden unless listed here.
+func baseProfile(node dbtype.Node) restrictedPerson {
+	shown := []string{
+		"first_name", "middle_name", "last_name", "born", "died", "biological_sex", "profile_picture",
+	}
+	props := make(map[string]any, len(shown))
+
+	for _, key := range shown {
+		if value, ok := node.Props[key]; ok {
+			props[key] = value
+		}
+	}
+
+	node.Props = props
+
+	return restrictedPerson{Node: node, Restricted: true}
 }
 
 func (srv *server) SoftDeletePerson(c *gin.Context, id int, params api.SoftDeletePersonParams) { //nolint:lll // This just does not worth abstracting anymore

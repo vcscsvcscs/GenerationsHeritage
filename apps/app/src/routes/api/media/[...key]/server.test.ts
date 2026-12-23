@@ -82,6 +82,20 @@ describe('GET /api/media/[...key]', () => {
 		expect(get).not.toHaveBeenCalled();
 	});
 
+	it('serves only the profile picture to those with the base profile', async () => {
+		const person = (picture: string) => ({
+			response: { ok: true },
+			data: { Restricted: true, Props: { profile_picture: picture } }
+		});
+
+		GET.mockResolvedValue(person('/api/media/people/1/another.png'));
+		expect((await serve(makeEvent({ userId: 2 }))).status).toBe(403);
+		expect(get).not.toHaveBeenCalled();
+
+		GET.mockResolvedValue(person(`/api/media/${KEY}`));
+		expect((await serve(makeEvent({ userId: 2 }))).status).toBe(200);
+	});
+
 	it('returns 404 when the object does not exist', async () => {
 		get.mockResolvedValue(null);
 		expect((await serve(makeEvent())).status).toBe(404);

@@ -118,6 +118,7 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"declined relatives":    testDeclinedRelationship,
 			"managed relatives":     testManagedRelationship,
 			"logins":                testLogins,
+			"profile access":        testProfileAccess,
 			"deleted people":        testDeletedPeople,
 			"relationships in tree": testTreeRelationships,
 		} {

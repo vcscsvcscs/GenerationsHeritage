@@ -157,6 +157,64 @@ func TestGetPersonById(t *testing.T) {
 	})
 }
 
+func TestGetPersonByIdOfSomeoneElse(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	const private = "private@example.com"
+
+	testCases := []struct {
+		closeErr   error
+		name       string
+		status     int
+		restricted bool
+	}{
+		{name: "close family gets the detailed profile", status: http.StatusOK},
+		{name: "others get the base profile", closeErr: memgraph.ErrNotFound, status: http.StatusOK, restricted: true},
+		{name: "nothing is returned if the check fails", closeErr: errors.New("db"), status: http.StatusInternalServerError},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			mockSession := new(memgraphMock.SessionWithContext)
+			mockDriver := new(memgraphMock.DriverWithContext)
+			mockDriver.On("NewSession", mock.Anything, mock.Anything).Return(mockSession)
+			mockSession.On("Close", mock.Anything).Return(nil)
+
+			read := func(result any, err error) {
+				mockSession.On("ExecuteRead", mock.Anything, mock.Anything, mock.Anything).Return(result, err).Once()
+			}
+			// Not an admin, but the person is in the family tree of the viewer.
+			read(nil, memgraph.ErrNotFound)
+			read(map[string]any{"people": []any{map[string]any{"id": int64(2)}}}, nil)
+			read(dbtype.Node{Props: map[string]any{
+				"first_name": "Jane", "email": private, "invite_code": "secret",
+			}}, nil)
+			read(nil, memgraph.ErrNotFound)
+			read(map[string]any{"id": int64(2)}, tc.closeErr)
+
+			srv := &server{db: mockDriver, dbOpTimeout: 5 * time.Second}
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/person/2", http.NoBody)
+
+			srv.GetPersonById(c, 2, api.GetPersonByIdParams{XUserID: 1})
+
+			assert.Equal(t, tc.status, w.Code)
+			assert.NotContains(t, w.Body.String(), "secret")
+
+			if tc.status != http.StatusOK {
+				assert.NotContains(t, w.Body.String(), private)
+
+				return
+			}
+
+			assert.Contains(t, w.Body.String(), "Jane")
+			assert.Equal(t, !tc.restricted, strings.Contains(w.Body.String(), private))
+			assert.Equal(t, tc.restricted, strings.Contains(w.Body.String(), `"Restricted":true`))
+		})
+	}
+}
+
 func TestSoftDeletePerson(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

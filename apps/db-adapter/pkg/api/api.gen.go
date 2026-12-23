@@ -367,6 +367,9 @@ type Person struct {
 	Id        *int              `json:"Id,omitempty"`
 	Labels    *[]string         `json:"Labels,omitempty"`
 	Props     *PersonProperties `json:"Props,omitempty"`
+
+	// Restricted Only the base profile is included, as the viewer is neither close family nor a manager.
+	Restricted *bool `json:"Restricted,omitempty"`
 }
 
 // PersonProperties defines model for PersonProperties.

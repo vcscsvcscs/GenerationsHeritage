@@ -5330,6 +5330,10 @@
                     },
                     "Props": {
                         "$ref": "#/components/schemas/PersonProperties"
+                    },
+                    "Restricted": {
+                        "type": "boolean",
+                        "description": "Only the base profile is included, as the viewer is neither close family nor a manager."
                     }
                 }
             },
