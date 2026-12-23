@@ -33,10 +33,29 @@ export function withSessionAndId<E extends { locals: App.Locals; params: { ID: s
 ): (event: E) => Promise<Response> {
 	return withSession<E>((event, userId) => {
 		const id = Number(event.params.ID);
-		return Number.isInteger(id) && id > 0
+		return event.params.ID !== '' && Number.isInteger(id) && id >= 0
 			? handler(event, userId, id)
 			: Promise.resolve(badRequest('Invalid ID'));
 	});
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Like withSessionAndId, for life events, which are identified by a uuid. */
+export function withSessionAndUuid<E extends { locals: App.Locals; params: { ID: string } }>(
+	handler: (event: E, userId: number, id: string) => Promise<Response>
+): (event: E) => Promise<Response> {
+	return withSession<E>((event, userId) =>
+		UUID.test(event.params.ID)
+			? handler(event, userId, event.params.ID)
+			: Promise.resolve(badRequest('Invalid ID'))
+	);
+}
+
+/** Reads a comment from the request, or returns null if there is no text in it. */
+export async function readMessage(request: Request): Promise<string | null> {
+	const body = await readJson<{ message?: unknown }>(request);
+	return typeof body?.message === 'string' && body.message.trim() !== '' ? body.message : null;
 }
 
 export const userHeader = (userId: number) => ({ 'X-User-ID': userId });

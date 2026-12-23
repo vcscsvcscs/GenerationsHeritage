@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -14,6 +15,8 @@ import (
 	"go.uber.org/zap"
 )
 
+var errPersonRequired = errors.New("a person is required")
+
 func (srv *server) CreatePerson(c *gin.Context, params api.CreatePersonParams) {
 	var person *api.PersonProperties
 	if err := c.ShouldBindJSON(&person); err != nil {
@@ -21,6 +24,13 @@ func (srv *server) CreatePerson(c *gin.Context, params api.CreatePersonParams) {
 
 		return
 	}
+
+	if person == nil {
+		badRequest(c, errPersonRequired)
+
+		return
+	}
+	person.GoogleId = nil // only signing in sets it
 
 	session := srv.db.NewSession(c.Request.Context(), neo4j.SessionConfig{})
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
@@ -108,10 +118,16 @@ func (srv *server) GetPersonById(c *gin.Context, id int, params api.GetPersonByI
 		return
 	}
 
+	// With the invite code anyone could take the profile over.
+	if node, ok := res.(dbtype.Node); ok && auth.CouldManagePersonUnknownAdmin(qctx, session, id, params.XUserID) != nil {
+		delete(node.Props, "invite_code")
+		delete(node.Props, "google_id")
+	}
+
 	c.JSON(http.StatusOK, res)
 }
 
-func (srv *server) SoftDeletePerson(c *gin.Context, id int, params api.SoftDeletePersonParams) { //nolint:dupl,lll // This just does not worth abstracting anymore
+func (srv *server) SoftDeletePerson(c *gin.Context, id int, params api.SoftDeletePersonParams) { //nolint:lll // This just does not worth abstracting anymore
 	session := srv.createSessionWithTimeout(c.Request.Context())
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
 
@@ -143,6 +159,18 @@ func (srv *server) UpdatePerson(c *gin.Context, id int, params api.UpdatePersonP
 		return
 	}
 
+	if person == nil {
+		badRequest(c, errPersonRequired)
+
+		return
+	}
+
+	if person.GoogleId != nil {
+		badRequest(c, errors.New("the login of a person cannot be changed"))
+
+		return
+	}
+
 	session := srv.createSessionWithTimeout(c.Request.Context())
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
 
@@ -158,7 +186,7 @@ func (srv *server) UpdatePerson(c *gin.Context, id int, params api.UpdatePersonP
 	defer qCancel()
 	res, err := session.ExecuteWrite(qctx, memgraph.UpdatePerson(qctx, id, person))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}
@@ -166,7 +194,7 @@ func (srv *server) UpdatePerson(c *gin.Context, id int, params api.UpdatePersonP
 	c.JSON(http.StatusOK, res)
 }
 
-func (srv *server) HardDeletePerson(c *gin.Context, id int, params api.HardDeletePersonParams) { //nolint:dupl,lll // This just does not worth abstracting anymore
+func (srv *server) HardDeletePerson(c *gin.Context, id int, params api.HardDeletePersonParams) { //nolint:lll // This just does not worth abstracting anymore
 	session := srv.createSessionWithTimeout(c.Request.Context())
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
 
@@ -180,7 +208,7 @@ func (srv *server) HardDeletePerson(c *gin.Context, id int, params api.HardDelet
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	_, err := session.ExecuteWrite(qctx, memgraph.HardDeletePerson(qctx, id))
+	deletedEvents, err := session.ExecuteWrite(qctx, memgraph.HardDeletePerson(qctx, id))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
 
@@ -188,6 +216,7 @@ func (srv *server) HardDeletePerson(c *gin.Context, id int, params api.HardDelet
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"description": "Person hard deleted",
+		"description":         "Person hard deleted",
+		"deleted_life_events": deletedEvents, // so that their media can be deleted too
 	})
 }

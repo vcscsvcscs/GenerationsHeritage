@@ -6,6 +6,7 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - "apps/db-adapter**"
+      - "api/**"
       - ".github/workflows/db_adapter_ci.yml"
       - ".github/workflows/go_test.yml"
       - ".github/workflows/docker_build.yml"
@@ -35,6 +36,7 @@ jobs:
     build:
         needs: test
         uses: ./.github/workflows/docker_build.yml
+        secrets: inherit
         with:
             working-directory: 'apps/db-adapter'
             service-name: 'gheritage-db-adapter'

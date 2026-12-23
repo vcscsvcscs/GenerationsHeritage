@@ -10,7 +10,7 @@
 
 <ParaglideJS {i18n}>
 	{@render children()}
-	<div class="absolute top-2 right-2 flex flex-row items-center gap-2">
+	<div class="absolute top-2 right-2 z-10 flex flex-row items-center gap-2">
 		<ThemeButton />
 		<Logout show={!page.url.pathname.includes('login')} />
 	</div>

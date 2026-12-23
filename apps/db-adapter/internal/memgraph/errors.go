@@ -12,7 +12,22 @@ var (
 	ErrNotFound = errors.New("resource not found")
 	// ErrRecipeNotDeleted is returned when hard deleting a recipe that was not soft deleted first.
 	ErrRecipeNotDeleted = errors.New("recipe must be soft deleted before it can be hard deleted")
+	// ErrProfileNotVisible is returned when the user may not see the profile a request is about.
+	ErrProfileNotVisible = errors.New("user does not have access to this person")
+	// ErrForbidden is returned when the user can see something but may not do this with it.
+	ErrForbidden = errors.New("user is not allowed to do this")
+	// ErrInvalidTransition is returned when a participant's or request's status does not allow the requested change.
+	ErrInvalidTransition = errors.New("this is not possible in the current state")
 )
+
+// InvalidError is returned when a change would leave something in a state that is not allowed.
+type InvalidError struct {
+	Err error
+}
+
+func (e *InvalidError) Error() string { return e.Err.Error() }
+
+func (e *InvalidError) Unwrap() error { return e.Err }
 
 // singleOrNotFound returns the only record of the result, or ErrNotFound if the result is empty.
 func singleOrNotFound(ctx context.Context, result neo4j.ResultWithContext) (*neo4j.Record, error) {

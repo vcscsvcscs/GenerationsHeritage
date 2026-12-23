@@ -19,6 +19,12 @@ describe('parseMediaKey', () => {
 		expect(parseMediaKey(`recipes/5/${UUID}.mp4`)).toEqual({ scope: 'recipes', id: 5 });
 	});
 
+	it('parses life event keys, whose ids are uuids', () => {
+		expect(parseMediaKey(`events/${UUID}/${UUID}.mp4`)).toEqual({ scope: 'events', id: UUID });
+		expect(parseMediaKey(`events/5/${UUID}.mp4`)).toBeNull();
+		expect(parseMediaKey(`people/${UUID}/${UUID}.png`)).toBeNull();
+	});
+
 	it('accepts id 0 and 16 digit ids that are safe integers', () => {
 		expect(parseMediaKey(`people/0/${UUID}.png`)).toEqual({ scope: 'people', id: 0 });
 		expect(parseMediaKey(`people/9007199254740991/${UUID}.png`)?.id).toBe(9007199254740991);

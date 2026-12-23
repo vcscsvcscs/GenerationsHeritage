@@ -1,99 +1,49 @@
-import { redirect } from '@sveltejs/kit';
 import { client } from '$lib/api/client';
+import {
+	badRequest,
+	readMessage,
+	toResponse,
+	userHeader,
+	withSessionAndId
+} from '$lib/server/proxy';
 import type { RequestEvent } from './$types';
-import type { components } from '$lib/api/api.gen';
 
-export async function POST(event: RequestEvent): Promise<Response> {
-	if (event.locals.session === null) {
-		return redirect(302, '/login');
-	}
+export const GET = withSessionAndId(async (_event: RequestEvent, userId, id) =>
+	toResponse(
+		await client.GET('/comment/{id}', {
+			params: { path: { id }, header: userHeader(userId) }
+		})
+	)
+);
 
-	const message = (await event.request.json()) as components['schemas']['Message'];
-	message.edited = null;
-	message.sent_at = new Date(Date.now()).toISOString();
+export const POST = withSessionAndId(async (event: RequestEvent, userId, id) => {
+	const message = await readMessage(event.request);
+	if (message === null) return badRequest('Message must not be empty');
 
-	const response = await client.POST('/comment/{id}', {
-		params: {
-			path: { id: Number(event.params.ID) },
-			header: { 'X-User-ID': event.locals.session.userId }
-		},
-		body: message
-	});
+	return toResponse(
+		await client.POST('/comment/{id}', {
+			params: { path: { id }, header: userHeader(userId) },
+			body: { message }
+		})
+	);
+});
 
-	return new Response(await response.response.json(), {
-		status: response.response.status
-	});
-}
+export const PATCH = withSessionAndId(async (event: RequestEvent, userId, id) => {
+	const message = await readMessage(event.request);
+	if (message === null) return badRequest('Message must not be empty');
 
-export async function GET(event: RequestEvent): Promise<Response> {
-	if (event.locals.session === null) {
-		return redirect(302, '/login');
-	}
+	return toResponse(
+		await client.PATCH('/comment/{id}', {
+			params: { path: { id }, header: userHeader(userId) },
+			body: { message }
+		})
+	);
+});
 
-	const response = await client.GET('/comment/{id}', {
-		params: {
-			path: { id: Number(event.params.ID) },
-			header: { 'X-User-ID': event.locals.session.userId }
-		}
-	});
-
-	if (response.response.ok) {
-		return new Response(JSON.stringify(response.data), {
-			status: response.response.status
-		});
-	} else {
-		return new Response(JSON.stringify(response.error), {
-			status: response.response.status
-		});
-	}
-}
-
-export async function DELETE(event: RequestEvent): Promise<Response> {
-	if (event.locals.session === null) {
-		return redirect(302, '/login');
-	}
-
-	const response = await client.DELETE('/comment/{id}', {
-		params: {
-			path: { id: Number(event.params.ID) },
-			header: { 'X-User-ID': event.locals.session.userId }
-		}
-	});
-
-	if (response.response.ok) {
-		return new Response(null, {
-			status: response.response.status
-		});
-	} else {
-		return new Response(JSON.stringify(response.error), {
-			status: response.response.status
-		});
-	}
-}
-
-export async function PATCH(event: RequestEvent): Promise<Response> {
-	if (event.locals.session === null) {
-		return redirect(302, '/login');
-	}
-
-	const message = (await event.request.json()) as components['schemas']['Message'];
-	message.edited = new Date(Date.now()).toISOString();
-
-	const response = await client.PATCH('/comment/{id}', {
-		params: {
-			path: { id: Number(event.params.ID) },
-			header: { 'X-User-ID': event.locals.session.userId }
-		},
-		body: message
-	});
-
-	if (response.response.ok) {
-		return new Response(JSON.stringify(response.data), {
-			status: response.response.status
-		});
-	} else {
-		return new Response(JSON.stringify(response.error), {
-			status: response.response.status
-		});
-	}
-}
+export const DELETE = withSessionAndId(async (_event: RequestEvent, userId, id) =>
+	toResponse(
+		await client.DELETE('/comment/{id}', {
+			params: { path: { id }, header: userHeader(userId) }
+		})
+	)
+);

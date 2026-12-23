@@ -9,12 +9,16 @@ import {
 	type MediaKind
 } from '$lib/media/mediaLimits';
 import { extensionFor, isAllowedMediaType, normalizeContentType } from '$lib/media/mediaTypes';
+import { requireEditEvent } from '$lib/server/eventAccess';
 import {
+	deleteMediaKey,
+	isEventId,
 	json,
 	mediaPrefix,
 	parseMediaKey,
 	requireManage,
 	unauthenticated,
+	type MediaId,
 	type MediaScope
 } from '$lib/server/media';
 import { requireManageRecipe } from '$lib/server/recipeAccess';
@@ -24,36 +28,50 @@ import { requireManageRecipe } from '$lib/server/recipeAccess';
  * config; every call re-checks the session and manage permission and validates the key
  * against the scope and entity id in the route.
  */
-export interface MultipartScope {
+export interface MultipartScope<Id extends MediaId> {
 	scope: MediaScope;
 	/** Used in error messages. */
-	entity: 'person' | 'recipe';
-	isValidId(id: number): boolean;
+	entity: 'person' | 'recipe' | 'life event';
+	/** Reads the id from the route, null when malformed. */
+	parseId(id: string): Id | null;
 	/** Returns an error response, or null when the user may manage the entity. */
-	requireManage(id: number, userId: number): Promise<Response | null>;
+	requireManage(id: Id, userId: number): Promise<Response | null>;
 	/** Kinds the client may declare. */
 	allowedKinds: readonly MediaKind[];
 	/** Kind applied when the client declares none (e.g. recipes accept images only). */
 	defaultKind: MediaKind | null;
 }
 
-export const personUploads: MultipartScope = {
+const integer = (id: string, min: number): number | null =>
+	Number.isSafeInteger(Number(id)) && Number(id) >= min ? Number(id) : null;
+
+export const personUploads: MultipartScope<number> = {
 	scope: 'people',
 	entity: 'person',
-	isValidId: (id) => Number.isSafeInteger(id) && id >= 0,
+	parseId: (id) => integer(id, 0),
 	requireManage,
 	allowedKinds: ['profile_picture'],
 	defaultKind: null
 };
 
 /** Recipes: images only, so the image ceiling (25 MB) applies to every recipe upload. */
-export const recipeUploads: MultipartScope = {
+export const recipeUploads: MultipartScope<number> = {
 	scope: 'recipes',
 	entity: 'recipe',
-	isValidId: (id) => Number.isSafeInteger(id) && id > 0,
+	parseId: (id) => integer(id, 1),
 	requireManage: requireManageRecipe,
 	allowedKinds: [],
 	defaultKind: 'image'
+};
+
+/** Life events: photos, videos and audio, with the general ceiling. */
+export const eventUploads: MultipartScope<string> = {
+	scope: 'events',
+	entity: 'life event',
+	parseId: (id) => (isEventId(id) ? id : null),
+	requireManage: requireEditEvent,
+	allowedKinds: [],
+	defaultKind: null
 };
 
 /** R2 upload ids are opaque url-safe-ish tokens; reject anything else before using them. */
@@ -85,7 +103,10 @@ function hasContentType(request: Request, expected: string): boolean {
 }
 
 /** Resolves the kind a client declared, or an error response when the scope does not allow it. */
-function resolveKind(config: MultipartScope, declared: unknown): Response | MediaKind | null {
+function resolveKind(
+	config: Pick<MultipartScope<never>, 'allowedKinds' | 'defaultKind'>,
+	declared: unknown
+): Response | MediaKind | null {
 	if (declared === null || declared === undefined) return config.defaultKind;
 	if (!isMediaKind(declared) || !config.allowedKinds.includes(declared)) {
 		return json({ msg: 'invalid kind' }, 400);
@@ -94,10 +115,10 @@ function resolveKind(config: MultipartScope, declared: unknown): Response | Medi
 }
 
 /** Session, bucket binding and entity id shared by every upload endpoint. */
-function getUploadContext(
+function getUploadContext<Id extends MediaId>(
 	event: Pick<UploadEvent, 'params' | 'locals' | 'platform'>,
-	config: MultipartScope
-): Response | { bucket: R2Bucket; id: number; userId: number } {
+	config: MultipartScope<Id>
+): Response | { bucket: R2Bucket; id: Id; userId: number } {
 	if (event.locals.session === null) {
 		return unauthenticated();
 	}
@@ -109,8 +130,8 @@ function getUploadContext(
 		});
 	}
 
-	const id = Number(event.params.ID);
-	if (!config.isValidId(id)) {
+	const id = config.parseId(event.params.ID);
+	if (id === null) {
 		return json({ msg: `invalid ${config.entity} id` }, 400);
 	}
 
@@ -122,9 +143,9 @@ function getUploadContext(
  * Re-checks the session and manage permission each time, and requires the key to be
  * a well-formed media key that belongs to the entity in the route.
  */
-async function authorizeUpload(
+async function authorizeUpload<Id extends MediaId>(
 	event: UploadEvent,
-	config: MultipartScope,
+	config: MultipartScope<Id>,
 	opts: { needSize: boolean }
 ): Promise<Response | AuthorizedUpload> {
 	const context = getUploadContext(event, config);
@@ -171,7 +192,10 @@ async function authorizeUpload(
  * What was declared (size, uploader, kind) is stored as custom metadata on the multipart
  * upload and is re-verified against the assembled object when the upload completes.
  */
-export async function startUpload(event: UploadEvent, config: MultipartScope): Promise<Response> {
+export async function startUpload<Id extends MediaId>(
+	event: UploadEvent,
+	config: MultipartScope<Id>
+): Promise<Response> {
 	const context = getUploadContext(event, config);
 	if (context instanceof Response) {
 		return context;
@@ -236,8 +260,31 @@ export async function startUpload(event: UploadEvent, config: MultipartScope): P
 	}
 }
 
+/** Deletes one uploaded file of the entity in the route. */
+export async function deleteUploaded<Id extends MediaId>(
+	event: Pick<UploadEvent, 'params' | 'locals' | 'platform' | 'url'>,
+	config: MultipartScope<Id>
+): Promise<Response> {
+	const context = getUploadContext(event, config);
+	if (context instanceof Response) {
+		return context;
+	}
+	const { bucket, id, userId } = context;
+
+	const key = event.url.searchParams.get('key') ?? '';
+	const parsed = parseMediaKey(key);
+	if (parsed?.scope !== config.scope || parsed.id !== id) {
+		return json({ msg: 'invalid media key' }, 400);
+	}
+
+	return (await config.requireManage(id, userId)) ?? deleteMediaKey(bucket, key);
+}
+
 /** Aborts a chunked upload and discards its uploaded parts. */
-export async function abortUpload(event: UploadEvent, config: MultipartScope): Promise<Response> {
+export async function abortUpload<Id extends MediaId>(
+	event: UploadEvent,
+	config: MultipartScope<Id>
+): Promise<Response> {
 	const upload = await authorizeUpload(event, config, { needSize: false });
 	if (upload instanceof Response) {
 		return upload;
@@ -256,7 +303,10 @@ export async function abortUpload(event: UploadEvent, config: MultipartScope): P
  * Stores one chunk. The request body is streamed to R2 without buffering, which needs a
  * known length, so Content-Length is mandatory and must match the expected part length.
  */
-export async function uploadPart(event: UploadEvent, config: MultipartScope): Promise<Response> {
+export async function uploadPart<Id extends MediaId>(
+	event: UploadEvent,
+	config: MultipartScope<Id>
+): Promise<Response> {
 	const upload = await authorizeUpload(event, config, { needSize: true });
 	if (upload instanceof Response) {
 		return upload;
@@ -318,9 +368,9 @@ const isPermanentCompleteError = (error: unknown): boolean =>
 		error instanceof Error ? error.message : String(error)
 	);
 
-export async function completeUpload(
+export async function completeUpload<Id extends MediaId>(
 	event: UploadEvent,
-	config: MultipartScope
+	config: MultipartScope<Id>
 ): Promise<Response> {
 	const upload = await authorizeUpload(event, config, { needSize: true });
 	if (upload instanceof Response) {

@@ -1,11 +1,12 @@
 import { client } from '$lib/api/client';
-import { badRequest, readJson, toResponse, userHeader, withSessionAndId } from '$lib/server/proxy';
+import {
+	badRequest,
+	readMessage,
+	toResponse,
+	userHeader,
+	withSessionAndId
+} from '$lib/server/proxy';
 import type { RequestEvent } from './$types';
-
-async function readMessage(request: Request): Promise<string | null> {
-	const body = await readJson<{ message?: unknown }>(request);
-	return typeof body?.message === 'string' && body.message.trim() !== '' ? body.message : null;
-}
 
 export const GET = withSessionAndId(async (_event: RequestEvent, userId, id) =>
 	toResponse(

@@ -1,10 +1,10 @@
+import { jsonResponse } from '$lib/server/proxy';
 import { client } from '$lib/api/client';
-import { redirect } from '@sveltejs/kit';
 import type { RequestEvent } from './$types';
 
 export async function GET(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return jsonResponse({ msg: 'Unauthorized' }, 401);
 	}
 
 	const response = await client.GET('/managed_profiles', {

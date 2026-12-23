@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { toIsoDate } from '$lib/date';
 	import type { components } from '$lib/api/api.gen';
 	import { v4 as uuidv4 } from 'uuid';
 	import {
@@ -50,8 +51,8 @@
 					minDate: new Date(1900, 0, 1),
 					field: birth_date,
 					onSelect: function (date) {
-						birth_date.value = date.toISOString().split('T')[0];
-						onChange('born', date.toISOString().split('T')[0]);
+						birth_date.value = toIsoDate(date);
+						onChange('born', toIsoDate(date));
 					}
 				});
 				// Clean up when component unmounts
@@ -65,8 +66,8 @@
 					minDate: new Date(1900, 0, 1),
 					field: death_date,
 					onSelect: function (date) {
-						death_date.value = date.toISOString().split('T')[0];
-						onChange('died', date.toISOString().split('T')[0]);
+						death_date.value = toIsoDate(date);
+						onChange('died', toIsoDate(date));
 					}
 				});
 				// Clean up when component unmounts

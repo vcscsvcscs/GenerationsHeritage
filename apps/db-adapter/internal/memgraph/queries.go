@@ -52,6 +52,8 @@ var SoftDeletePersonCypherQuery string
 
 // Requires id parameter.
 //
+// returns deletedEvents (ids of the life events nobody else took part in)
+//
 //go:embed queries/hard_delete_person_by_id.cypher
 var HardDeletePersonCypherQuery string
 
@@ -142,31 +144,161 @@ var GetManagedProfilesCypherQuery string
 //go:embed queries/get_blood_relations_by_id.cypher
 var GetBloodRelativesCypherQuery string
 
+// Collects everyone $id may see, themselves included. It is the start of a query: continue after it with n and people.
+//
+//go:embed queries/visible_people.cypher
+var visiblePeopleCypherFragment string
+
+//go:embed queries/get_family_tree_with_spouses.cypher
+var familyTreeWithSpousesCypherFragment string
+
 // Requires id parameter.
 //
-// returns people, relationships
-//
-//go:embed queries/get_family_tree_with_spouses.cypher
-var GetFamilyTreeWithSpousesCypherQuery string
+// returns people, relationships (every family relationship between the returned people)
+var GetFamilyTreeWithSpousesCypherQuery = visiblePeopleCypherFragment + familyTreeWithSpousesCypherFragment
 
-// Requires comment, id1 as commenter and id2 as profile that is commented on parameter.
+//go:embed queries/get_viewer.cypher
+var viewerCypherFragment string
+
+// Requires id parameter.
 //
-// returns people, comments
+// returns visible (person ids), managed (id, has_login)
+var GetViewerCypherQuery = visiblePeopleCypherFragment + viewerCypherFragment
+
+// Requires userId, targetId, key, message, now parameters. See commentQuery for the placeholders.
+//
+// returns commenter
 //
 //go:embed queries/comment.cypher
-var CommentCypherQuery string
+var commentCypherTemplate string
 
-// Requires id1 as commenter and id2 as profile that is commented on parameter.
+// Requires userId, targetId, message, now parameters. See commentQuery for the placeholders.
+//
+// returns commenter
+//
+//go:embed queries/edit_comment.cypher
+var editCommentCypherTemplate string
+
+// Requires targetId parameter. See commentQuery for the placeholders.
+//
+// returns comments
+//
+//go:embed queries/get_comments.cypher
+var getCommentsCypherTemplate string
+
+// Requires userId, targetId parameters. See commentQuery for the placeholders.
+//
+// returns deleted
 //
 //go:embed queries/delete_comment.cypher
-var DeleteCommentCypherQuery string
+var deleteCommentCypherTemplate string
 
-// Requires id1 as profile that is commented on parameter.
+// Requires id1, id2 parameters. Writing to the people first makes concurrent changes between them conflict and retry.
 //
-// returns comments, people
+// returns related (whether they are family already)
 //
-//go:embed queries/comments_on_profile.cypher
-var CommentsOnProfileCypherQuery string
+//go:embed queries/lock_people.cypher
+var LockPeopleCypherQuery string
+
+// Requires id1, id2, request parameters.
+//
+// returns id
+//
+//go:embed queries/create_relationship_request.cypher
+var CreateRelationshipRequestCypherQuery string
+
+// Requires personIds parameter.
+//
+// returns requests (request, person1, person2)
+//
+//go:embed queries/get_relationship_requests.cypher
+var GetRelationshipRequestsCypherQuery string
+
+// Requires id, id2, changes parameters.
+//
+// returns id
+//
+//go:embed queries/update_relationship_request.cypher
+var UpdateRelationshipRequestCypherQuery string
+
+// Requires id1, id2 parameters. Deletes all requests between the two.
+//
+//go:embed queries/delete_relationship_requests.cypher
+var DeleteRelationshipRequestsCypherQuery string
+
+//go:embed queries/create_life_event_constraint.cypher
+var CreateLifeEventConstraintCypherQuery string
+
+//go:embed queries/create_life_event_index.cypher
+var CreateLifeEventIndexCypherQuery string
+
+// Requires personId, userId, id, key, props, now parameters.
+//
+// returns id
+//
+//go:embed queries/create_life_event.cypher
+var CreateLifeEventCypherQuery string
+
+// Requires id, version, userId, props, now parameters. Matches nothing when version is outdated.
+//
+// returns id
+//
+//go:embed queries/update_life_event.cypher
+var UpdateLifeEventCypherQuery string
+
+// Requires ids parameter.
+//
+// returns one record per event: event, comments, participants, updated_by
+//
+//go:embed queries/get_life_events.cypher
+var GetLifeEventsCypherQuery string
+
+// Requires personIds, status parameters.
+//
+// returns ids
+//
+//go:embed queries/get_life_event_ids_of_people.cypher
+var GetLifeEventIdsOfPeopleCypherQuery string
+
+// Requires ids parameter.
+//
+// returns people
+//
+//go:embed queries/get_people_by_ids.cypher
+var GetPeopleByIdsCypherQuery string
+
+// Requires id parameter. Writing to the event first makes concurrent participant changes conflict and retry.
+//
+// returns id
+//
+//go:embed queries/lock_life_event.cypher
+var LockLifeEventCypherQuery string
+
+// Requires id, personId, userId, key, status, now parameters.
+//
+// returns key
+//
+//go:embed queries/invite_to_life_event.cypher
+var InviteToLifeEventCypherQuery string
+
+// Requires id, personId, status, now parameters.
+//
+// returns status
+//
+//go:embed queries/set_life_event_status.cypher
+var SetLifeEventStatusCypherQuery string
+
+// Requires id, personId parameters.
+//
+// returns removed
+//
+//go:embed queries/remove_life_event_participant.cypher
+var RemoveLifeEventParticipantCypherQuery string
+
+// Requires id parameter.
+//
+//go:embed queries/delete_life_event.cypher
+var DeleteLifeEventCypherQuery string
 
 // Requires personId, Recipe, Relationship parameters.
 //

@@ -87,7 +87,7 @@ func TestCreatePerson(t *testing.T) {
 func TestHardDeletePerson(t *testing.T) {
 	testCases := []struct {
 		mockTxSetup    func() *mock.Transaction
-		expectedResult map[string]any
+		expectedResult any
 		expectedError  error
 		name           string
 	}{
@@ -97,10 +97,11 @@ func TestHardDeletePerson(t *testing.T) {
 				mockTx := new(mock.Transaction)
 				mockResult := new(mock.Result)
 				mockResult.On("Peek", context.Background()).Return(false, nil)
+				mockResult.On("Err").Return(nil)
 				mockTx.On("Run", context.Background(), HardDeletePersonCypherQuery, map[string]any{"id": 123}).Return(mockResult, nil)
 				return mockTx
 			},
-			expectedResult: nil,
+			expectedResult: []any{},
 			expectedError:  nil,
 		},
 		{
@@ -114,16 +115,17 @@ func TestHardDeletePerson(t *testing.T) {
 			expectedError:  errors.New("run error"),
 		},
 		{
-			name: "Unexpected record returned",
+			name: "Deleted events",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
 				mockResult := new(mock.Result)
 				mockResult.On("Peek", context.Background()).Return(true, nil)
+				mockResult.On("Single", context.Background()).Return(
+					&neo4j.Record{Keys: []string{"deletedEvents"}, Values: []any{[]any{"event"}}}, nil)
 				mockTx.On("Run", context.Background(), HardDeletePersonCypherQuery, map[string]any{"id": 123}).Return(mockResult, nil)
 				return mockTx
 			},
-			expectedResult: nil,
-			expectedError:  errors.New("record was returned when it wasn't supposed to happen"),
+			expectedResult: []any{"event"},
 		},
 	}
 
@@ -141,7 +143,7 @@ func TestHardDeletePerson(t *testing.T) {
 				require.Nil(t, result)
 			} else {
 				require.NoError(t, err)
-				require.Nil(t, result)
+				require.Equal(t, tc.expectedResult, result)
 			}
 		})
 	}

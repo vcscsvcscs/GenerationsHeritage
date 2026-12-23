@@ -1,6 +1,7 @@
 package memgraph
 
 import (
+	"encoding/json"
 	"reflect"
 	"time"
 
@@ -132,4 +133,14 @@ func processSlice(val reflect.Value) []any {
 	}
 
 	return slice
+}
+
+// fromMap fills result with stored properties, the reverse of StructToMap.
+func fromMap(props, result any) error {
+	encoded, err := json.Marshal(props)
+	if err != nil {
+		return err
+	}
+
+	return json.Unmarshal(encoded, result)
 }

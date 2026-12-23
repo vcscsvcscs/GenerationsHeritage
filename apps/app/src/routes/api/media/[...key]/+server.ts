@@ -1,6 +1,7 @@
-import { redirect } from '@sveltejs/kit';
+import { jsonResponse } from '$lib/server/proxy';
 import { client } from '$lib/api/client';
 import { parseMediaKey } from '$lib/server/media';
+import { canViewEvent } from '$lib/server/eventAccess';
 import { canViewRecipe } from '$lib/server/recipeAccess';
 import type { RequestEvent } from './$types';
 
@@ -14,7 +15,7 @@ function byteRange(range: R2Range, size: number): [number, number] {
 
 export async function GET(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return jsonResponse({ msg: 'Unauthorized' }, 401);
 	}
 
 	const bucket = event.platform?.env?.GH_MEDIA;
@@ -34,7 +35,7 @@ export async function GET(event: RequestEvent): Promise<Response> {
 		if (parsed.id !== userId) {
 			const person = await client.GET('/person/{id}', {
 				params: {
-					path: { id: parsed.id },
+					path: { id: Number(parsed.id) },
 					header: { 'X-User-ID': userId }
 				}
 			});
@@ -42,7 +43,11 @@ export async function GET(event: RequestEvent): Promise<Response> {
 				return new Response(null, { status: 403 });
 			}
 		}
-	} else if (!(await canViewRecipe(parsed.id, userId))) {
+	} else if (
+		!(parsed.scope === 'events'
+			? await canViewEvent(String(parsed.id), userId)
+			: await canViewRecipe(Number(parsed.id), userId))
+	) {
 		return new Response(null, { status: 403 });
 	}
 

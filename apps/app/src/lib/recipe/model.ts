@@ -119,19 +119,6 @@ export const formatUnixSeconds = (
 		? null
 		: new Date(seconds * 1000).toLocaleString(locale);
 
-export const ownComment = (
-	comments: RecipeComment[],
-	userId: number | null | undefined
-): RecipeComment | undefined =>
-	userId === null || userId === undefined
-		? undefined
-		: comments.find((c) => c.commenter?.id === userId);
-
-export const mergeComment = (comments: RecipeComment[], updated: RecipeComment): RecipeComment[] =>
-	comments.some((c) => c.commenter?.id === updated.commenter?.id)
-		? comments.map((c) => (c.commenter?.id === updated.commenter?.id ? updated : c))
-		: [...comments, updated];
-
 /** Url of the first photo of a recipe, used as list thumbnail. */
 export const thumbnailUrl = (props: RecipeProperties | undefined | null): string | undefined =>
 	props?.photos?.find((photo) => !!photo.url)?.url;

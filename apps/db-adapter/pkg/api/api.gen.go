@@ -6,11 +6,26 @@ package api
 import (
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
+)
+
+// Defines values for LifeEventImportance.
+const (
+	Important     LifeEventImportance = "important"
+	Medium        LifeEventImportance = "medium"
+	Small         LifeEventImportance = "small"
+	VeryImportant LifeEventImportance = "very_important"
+)
+
+// Defines values for LifeEventType.
+const (
+	Holiday   LifeEventType = "holiday"
+	Personal  LifeEventType = "personal"
+	Travel    LifeEventType = "travel"
+	WorkStudy LifeEventType = "work_study"
 )
 
 // Defines values for OptimizedPersonNodeBiologicalSex.
@@ -20,6 +35,13 @@ const (
 	OptimizedPersonNodeBiologicalSexMale     OptimizedPersonNodeBiologicalSex = "male"
 	OptimizedPersonNodeBiologicalSexOther    OptimizedPersonNodeBiologicalSex = "other"
 	OptimizedPersonNodeBiologicalSexUnknown  OptimizedPersonNodeBiologicalSex = "unknown"
+)
+
+// Defines values for ParticipantStatus.
+const (
+	Accepted ParticipantStatus = "accepted"
+	Declined ParticipantStatus = "declined"
+	Pending  ParticipantStatus = "pending"
 )
 
 // Defines values for PersonPropertiesBiologicalSex.
@@ -40,20 +62,31 @@ const (
 	Unknown  PersonRegistrationBiologicalSex = "unknown"
 )
 
+// Defines values for RelationshipType.
+const (
+	RelationshipTypeChild   RelationshipType = "child"
+	RelationshipTypeParent  RelationshipType = "parent"
+	RelationshipTypeSibling RelationshipType = "sibling"
+	RelationshipTypeSpouse  RelationshipType = "spouse"
+)
+
+// Defines values for TransportMode.
+const (
+	Bus       TransportMode = "bus"
+	Car       TransportMode = "car"
+	Motorbike TransportMode = "motorbike"
+	Plane     TransportMode = "plane"
+	Rv        TransportMode = "rv"
+	Ship      TransportMode = "ship"
+	Submarine TransportMode = "submarine"
+)
+
 // Defines values for CreatePersonAndRelationshipJSONBodyType.
 const (
 	CreatePersonAndRelationshipJSONBodyTypeChild   CreatePersonAndRelationshipJSONBodyType = "child"
 	CreatePersonAndRelationshipJSONBodyTypeParent  CreatePersonAndRelationshipJSONBodyType = "parent"
 	CreatePersonAndRelationshipJSONBodyTypeSibling CreatePersonAndRelationshipJSONBodyType = "sibling"
 	CreatePersonAndRelationshipJSONBodyTypeSpouse  CreatePersonAndRelationshipJSONBodyType = "spouse"
-)
-
-// Defines values for CreateRelationshipJSONBodyType.
-const (
-	CreateRelationshipJSONBodyTypeChild   CreateRelationshipJSONBodyType = "child"
-	CreateRelationshipJSONBodyTypeParent  CreateRelationshipJSONBodyType = "parent"
-	CreateRelationshipJSONBodyTypeSibling CreateRelationshipJSONBodyType = "sibling"
-	CreateRelationshipJSONBodyTypeSpouse  CreateRelationshipJSONBodyType = "spouse"
 )
 
 // Admin defines model for Admin.
@@ -78,14 +111,33 @@ type AdminRelationship struct {
 	Type           *string `json:"Type,omitempty"`
 }
 
-// Comment defines model for Comment.
-type Comment struct {
-	End   *int     `json:"end"`
-	Id    *int     `json:"id"`
-	Label *string  `json:"label"`
-	Props *Message `json:"props,omitempty"`
-	Start *int     `json:"start"`
-	Type  *string  `json:"type"`
+// CommentEntries defines model for CommentEntries.
+type CommentEntries struct {
+	Comments []CommentEntry `json:"comments"`
+}
+
+// CommentEntry defines model for CommentEntry.
+type CommentEntry struct {
+	Commenter EventPerson `json:"commenter"`
+
+	// Edited Unix timestamp in seconds
+	Edited *int `json:"edited,omitempty"`
+
+	// Id Opaque key
+	Id      string `json:"id"`
+	IsMine  bool   `json:"is_mine"`
+	Message string `json:"message"`
+
+	// SentAt Unix timestamp in seconds
+	SentAt int `json:"sent_at"`
+
+	// WasThere The commenter is an accepted participant of the event.
+	WasThere *bool `json:"was_there,omitempty"`
+}
+
+// CommentInput defines model for CommentInput.
+type CommentInput struct {
+	Message string `json:"message"`
 }
 
 // Cookbook defines model for Cookbook.
@@ -106,6 +158,54 @@ type CookbookEntry struct {
 	Relationship *Likes `json:"relationship"`
 }
 
+// EventLocation defines model for EventLocation.
+type EventLocation struct {
+	Description *string `json:"description,omitempty"`
+	Lat         float64 `json:"lat"`
+	Lng         float64 `json:"lng"`
+}
+
+// EventParticipant defines model for EventParticipant.
+type EventParticipant struct {
+	// CanRemove The viewer may withdraw this invite, or make this person leave.
+	CanRemove bool `json:"can_remove"`
+
+	// CanRespond The viewer may accept or decline for this person.
+	CanRespond bool `json:"can_respond"`
+	IsMe       bool `json:"is_me"`
+
+	// Key Opaque key, unique within the event.
+	Key    string            `json:"key"`
+	Person EventPerson       `json:"person"`
+	Status ParticipantStatus `json:"status"`
+}
+
+// EventPerson defines model for EventPerson.
+type EventPerson struct {
+	FirstName *string `json:"first_name,omitempty"`
+
+	// Hidden The viewer may not see this person, so every other field is left out.
+	Hidden         bool    `json:"hidden"`
+	Id             *int    `json:"id,omitempty"`
+	LastName       *string `json:"last_name,omitempty"`
+	ProfilePicture *string `json:"profile_picture,omitempty"`
+}
+
+// EventStop An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop.
+type EventStop struct {
+	Description *string `json:"description,omitempty"`
+
+	// From YYYY, YYYY-MM or YYYY-MM-DD
+	From       *string              `json:"from"`
+	Importance *LifeEventImportance `json:"importance,omitempty"`
+	Location   *EventLocation       `json:"location,omitempty"`
+
+	// To YYYY, YYYY-MM or YYYY-MM-DD
+	To        *string        `json:"to"`
+	Transport *TransportMode `json:"transport,omitempty"`
+	Type      *LifeEventType `json:"type,omitempty"`
+}
+
 // FamilyRelationship defines model for FamilyRelationship.
 type FamilyRelationship struct {
 	From     *openapi_types.Date `json:"from"`
@@ -118,6 +218,100 @@ type FamilyRelationship struct {
 type FamilyTree struct {
 	People        *[]OptimizedPersonNode `json:"people,omitempty"`
 	Relationships *[]DbtypeRelationship  `json:"relationships,omitempty"`
+}
+
+// LifeEvent defines model for LifeEvent.
+type LifeEvent struct {
+	Audios       *[]Media `json:"audios,omitempty"`
+	CanDelete    bool     `json:"can_delete"`
+	CanEdit      bool     `json:"can_edit"`
+	CommentCount int      `json:"comment_count"`
+	Description  *string  `json:"description,omitempty"`
+
+	// From YYYY, YYYY-MM or YYYY-MM-DD
+	From         *string             `json:"from"`
+	Id           string              `json:"id"`
+	Importance   LifeEventImportance `json:"importance"`
+	Location     *EventLocation      `json:"location,omitempty"`
+	Participants []EventParticipant  `json:"participants"`
+	Photos       *[]Media            `json:"photos,omitempty"`
+	Stops        *[]EventStop        `json:"stops,omitempty"`
+
+	// To YYYY, YYYY-MM or YYYY-MM-DD
+	To   *string       `json:"to"`
+	Type LifeEventType `json:"type"`
+
+	// UpdatedAt Unix timestamp in seconds
+	UpdatedAt *int         `json:"updated_at,omitempty"`
+	UpdatedBy *EventPerson `json:"updated_by,omitempty"`
+	Version   int          `json:"version"`
+	Videos    *[]Media     `json:"videos,omitempty"`
+}
+
+// LifeEventChanges Only the fields to change. Null clears a field, a field that is left out stays as it is. location, stops, photos, videos and audios are replaced as a whole.
+type LifeEventChanges struct {
+	Audios      *[]Media `json:"audios"`
+	Description *string  `json:"description"`
+
+	// From YYYY, YYYY-MM or YYYY-MM-DD
+	From       *string              `json:"from"`
+	Importance *LifeEventImportance `json:"importance,omitempty"`
+	Location   *EventLocation       `json:"location"`
+	Photos     *[]Media             `json:"photos"`
+	Stops      *[]EventStop         `json:"stops"`
+
+	// To YYYY, YYYY-MM or YYYY-MM-DD
+	To     *string        `json:"to"`
+	Type   *LifeEventType `json:"type,omitempty"`
+	Videos *[]Media       `json:"videos"`
+}
+
+// LifeEventConflict defines model for LifeEventConflict.
+type LifeEventConflict struct {
+	Current *LifeEvent `json:"current,omitempty"`
+	Msg     string     `json:"msg"`
+}
+
+// LifeEventImportance defines model for LifeEventImportance.
+type LifeEventImportance string
+
+// LifeEventInput Stops are only allowed on travel events and are kept in the given order. Files are uploaded for an existing event, so photos, videos and audios can only be added by changing it.
+type LifeEventInput struct {
+	Audios      *[]Media `json:"audios,omitempty"`
+	Description *string  `json:"description,omitempty"`
+
+	// From YYYY, YYYY-MM or YYYY-MM-DD
+	From       *string              `json:"from"`
+	Importance *LifeEventImportance `json:"importance,omitempty"`
+	Location   *EventLocation       `json:"location,omitempty"`
+	Photos     *[]Media             `json:"photos,omitempty"`
+	Stops      *[]EventStop         `json:"stops,omitempty"`
+
+	// To YYYY, YYYY-MM or YYYY-MM-DD
+	To     *string        `json:"to"`
+	Type   *LifeEventType `json:"type,omitempty"`
+	Videos *[]Media       `json:"videos,omitempty"`
+}
+
+// LifeEventInvite defines model for LifeEventInvite.
+type LifeEventInvite struct {
+	Event     LifeEvent   `json:"event"`
+	InvitedBy EventPerson `json:"invited_by"`
+	IsMe      bool        `json:"is_me"`
+	Person    EventPerson `json:"person"`
+}
+
+// LifeEventInvites defines model for LifeEventInvites.
+type LifeEventInvites struct {
+	Invites []LifeEventInvite `json:"invites"`
+}
+
+// LifeEventType defines model for LifeEventType.
+type LifeEventType string
+
+// LifeEvents defines model for LifeEvents.
+type LifeEvents struct {
+	Events []LifeEvent `json:"events"`
 }
 
 // Likes defines model for Likes.
@@ -147,19 +341,6 @@ type Media struct {
 	Url         *string             `json:"url,omitempty"`
 }
 
-// Message defines model for Message.
-type Message struct {
-	Edited  *time.Time `json:"edited"`
-	Message *string    `json:"message,omitempty"`
-	SentAt  *time.Time `json:"sent_at,omitempty"`
-}
-
-// Messages defines model for Messages.
-type Messages struct {
-	Comments *[]Comment             `json:"comments,omitempty"`
-	People   *[]OptimizedPersonNode `json:"people,omitempty"`
-}
-
 // OptimizedPersonNode defines model for OptimizedPersonNode.
 type OptimizedPersonNode struct {
 	BiologicalSex  *OptimizedPersonNodeBiologicalSex `json:"biological_sex"`
@@ -176,6 +357,9 @@ type OptimizedPersonNode struct {
 
 // OptimizedPersonNodeBiologicalSex defines model for OptimizedPersonNode.BiologicalSex.
 type OptimizedPersonNodeBiologicalSex string
+
+// ParticipantStatus defines model for ParticipantStatus.
+type ParticipantStatus string
 
 // Person defines model for Person.
 type Person struct {
@@ -210,12 +394,7 @@ type PersonProperties struct {
 		Language *string `json:"language,omitempty"`
 		Level    *string `json:"level"`
 	} `json:"languages"`
-	LastName   *string `json:"last_name"`
-	LifeEvents *[]struct {
-		Description *string             `json:"description,omitempty"`
-		From        *openapi_types.Date `json:"from,omitempty"`
-		To          *openapi_types.Date `json:"to,omitempty"`
-	} `json:"life_events"`
+	LastName          *string                   `json:"last_name"`
 	Limit             *int                      `json:"limit"`
 	MedicalConditions *[]map[string]interface{} `json:"medical_conditions"`
 	Medications       *[]struct {
@@ -389,6 +568,32 @@ type Relationship struct {
 	Type       *string             `json:"type"`
 }
 
+// RelationshipRequest A relationship that starts to exist when the people it is about agree. person2 is the type of person1.
+type RelationshipRequest struct {
+	CanAnswer    bool                `json:"can_answer"`
+	CanWithdraw  bool                `json:"can_withdraw"`
+	Id           string              `json:"id"`
+	Person1      EventPerson         `json:"person1"`
+	Person2      EventPerson         `json:"person2"`
+	Relationship *FamilyRelationship `json:"relationship,omitempty"`
+
+	// RequestedAt Unix timestamp in seconds
+	RequestedAt *int             `json:"requested_at,omitempty"`
+	RequestedBy EventPerson      `json:"requested_by"`
+	Type        RelationshipType `json:"type"`
+}
+
+// RelationshipRequests defines model for RelationshipRequests.
+type RelationshipRequests struct {
+	Requests []RelationshipRequest `json:"requests"`
+}
+
+// RelationshipType defines model for RelationshipType.
+type RelationshipType string
+
+// TransportMode defines model for TransportMode.
+type TransportMode string
+
 // VariationRelationship defines model for VariationRelationship.
 type VariationRelationship struct {
 	// CreatedAt Unix timestamp in seconds
@@ -438,8 +643,8 @@ type GetCommentsOnPersonParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
-// EditCommentParams defines parameters for EditComment.
-type EditCommentParams struct {
+// EditCommentOnPersonParams defines parameters for EditCommentOnPerson.
+type EditCommentOnPersonParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
@@ -461,6 +666,89 @@ type GetFamilyTreeByIdParams struct {
 
 // GetFamilyTreeWithSpousesByIdParams defines parameters for GetFamilyTreeWithSpousesById.
 type GetFamilyTreeWithSpousesByIdParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// DeleteLifeEventParams defines parameters for DeleteLifeEvent.
+type DeleteLifeEventParams struct {
+	Version int `form:"version" json:"version"`
+	XUserID int `json:"X-User-ID"`
+}
+
+// GetLifeEventParams defines parameters for GetLifeEvent.
+type GetLifeEventParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// UpdateLifeEventJSONBody defines parameters for UpdateLifeEvent.
+type UpdateLifeEventJSONBody struct {
+	// Changes Only the fields to change. Null clears a field, a field that is left out stays as it is. location, stops, photos, videos and audios are replaced as a whole.
+	Changes LifeEventChanges `json:"changes"`
+	Version int              `json:"version"`
+}
+
+// UpdateLifeEventParams defines parameters for UpdateLifeEvent.
+type UpdateLifeEventParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// DeleteCommentOnLifeEventParams defines parameters for DeleteCommentOnLifeEvent.
+type DeleteCommentOnLifeEventParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// GetCommentsOnLifeEventParams defines parameters for GetCommentsOnLifeEvent.
+type GetCommentsOnLifeEventParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// EditCommentOnLifeEventParams defines parameters for EditCommentOnLifeEvent.
+type EditCommentOnLifeEventParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// CommentOnLifeEventParams defines parameters for CommentOnLifeEvent.
+type CommentOnLifeEventParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// InviteToLifeEventJSONBody defines parameters for InviteToLifeEvent.
+type InviteToLifeEventJSONBody struct {
+	PersonIds []int `json:"person_ids"`
+}
+
+// InviteToLifeEventParams defines parameters for InviteToLifeEvent.
+type InviteToLifeEventParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// RemoveLifeEventParticipantParams defines parameters for RemoveLifeEventParticipant.
+type RemoveLifeEventParticipantParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// AnswerLifeEventInviteJSONBody defines parameters for AnswerLifeEventInvite.
+type AnswerLifeEventInviteJSONBody struct {
+	Accept bool `json:"accept"`
+}
+
+// AnswerLifeEventInviteParams defines parameters for AnswerLifeEventInvite.
+type AnswerLifeEventInviteParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// GetLifeEventInvitesParams defines parameters for GetLifeEventInvites.
+type GetLifeEventInvitesParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// SearchLifeEventsJSONBody defines parameters for SearchLifeEvents.
+type SearchLifeEventsJSONBody struct {
+	PersonIds []int `json:"person_ids"`
+}
+
+// SearchLifeEventsParams defines parameters for SearchLifeEvents.
+type SearchLifeEventsParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
@@ -497,6 +785,18 @@ type UpdatePersonParams struct {
 
 // HardDeletePersonParams defines parameters for HardDeletePerson.
 type HardDeletePersonParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// CreateLifeEventJSONBody defines parameters for CreateLifeEvent.
+type CreateLifeEventJSONBody struct {
+	// Event Stops are only allowed on travel events and are kept in the given order. Files are uploaded for an existing event, so photos, videos and audios can only be added by changing it.
+	Event          LifeEventInput `json:"event"`
+	ParticipantIds *[]int         `json:"participant_ids,omitempty"`
+}
+
+// CreateLifeEventParams defines parameters for CreateLifeEvent.
+type CreateLifeEventParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
@@ -601,10 +901,10 @@ type GetRecipeVariationsParams struct {
 
 // CreateRelationshipJSONBody defines parameters for CreateRelationship.
 type CreateRelationshipJSONBody struct {
-	Id1          *int                            `json:"id1,omitempty"`
-	Id2          *int                            `json:"id2,omitempty"`
-	Relationship *FamilyRelationship             `json:"relationship,omitempty"`
-	Type         *CreateRelationshipJSONBodyType `json:"type,omitempty"`
+	Id1          *int                `json:"id1,omitempty"`
+	Id2          *int                `json:"id2,omitempty"`
+	Relationship *FamilyRelationship `json:"relationship,omitempty"`
+	Type         *RelationshipType   `json:"type,omitempty"`
 }
 
 // CreateRelationshipParams defines parameters for CreateRelationship.
@@ -612,8 +912,20 @@ type CreateRelationshipParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
-// CreateRelationshipJSONBodyType defines parameters for CreateRelationship.
-type CreateRelationshipJSONBodyType string
+// DeleteRelationshipRequestParams defines parameters for DeleteRelationshipRequest.
+type DeleteRelationshipRequestParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// AcceptRelationshipRequestParams defines parameters for AcceptRelationshipRequest.
+type AcceptRelationshipRequestParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// GetRelationshipRequestsParams defines parameters for GetRelationshipRequests.
+type GetRelationshipRequestsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
 
 // DeleteRelationshipParams defines parameters for DeleteRelationship.
 type DeleteRelationshipParams struct {
@@ -635,11 +947,29 @@ type UpdateRelationshipParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
-// EditCommentJSONRequestBody defines body for EditComment for application/json ContentType.
-type EditCommentJSONRequestBody = Message
+// EditCommentOnPersonJSONRequestBody defines body for EditCommentOnPerson for application/json ContentType.
+type EditCommentOnPersonJSONRequestBody = CommentInput
 
 // CommentOnPersonJSONRequestBody defines body for CommentOnPerson for application/json ContentType.
-type CommentOnPersonJSONRequestBody = Message
+type CommentOnPersonJSONRequestBody = CommentInput
+
+// UpdateLifeEventJSONRequestBody defines body for UpdateLifeEvent for application/json ContentType.
+type UpdateLifeEventJSONRequestBody UpdateLifeEventJSONBody
+
+// EditCommentOnLifeEventJSONRequestBody defines body for EditCommentOnLifeEvent for application/json ContentType.
+type EditCommentOnLifeEventJSONRequestBody = CommentInput
+
+// CommentOnLifeEventJSONRequestBody defines body for CommentOnLifeEvent for application/json ContentType.
+type CommentOnLifeEventJSONRequestBody = CommentInput
+
+// InviteToLifeEventJSONRequestBody defines body for InviteToLifeEvent for application/json ContentType.
+type InviteToLifeEventJSONRequestBody InviteToLifeEventJSONBody
+
+// AnswerLifeEventInviteJSONRequestBody defines body for AnswerLifeEventInvite for application/json ContentType.
+type AnswerLifeEventInviteJSONRequestBody AnswerLifeEventInviteJSONBody
+
+// SearchLifeEventsJSONRequestBody defines body for SearchLifeEvents for application/json ContentType.
+type SearchLifeEventsJSONRequestBody SearchLifeEventsJSONBody
 
 // CreatePersonJSONRequestBody defines body for CreatePerson for application/json ContentType.
 type CreatePersonJSONRequestBody = PersonRegistration
@@ -652,6 +982,9 @@ type CreatePersonByGoogleIdJSONRequestBody = PersonRegistration
 
 // UpdatePersonJSONRequestBody defines body for UpdatePerson for application/json ContentType.
 type UpdatePersonJSONRequestBody = PersonProperties
+
+// CreateLifeEventJSONRequestBody defines body for CreateLifeEvent for application/json ContentType.
+type CreateLifeEventJSONRequestBody CreateLifeEventJSONBody
 
 // CreateRecipeForPersonJSONRequestBody defines body for CreateRecipeForPerson for application/json ContentType.
 type CreateRecipeForPersonJSONRequestBody CreateRecipeForPersonJSONBody
@@ -694,16 +1027,16 @@ type ServerInterface interface {
 	// Create admin relationship between two persons
 	// (POST /admin/{id1}/{id2})
 	CreateAdminRelationship(c *gin.Context, id1 int, id2 int, params CreateAdminRelationshipParams)
-	// Comment on person's profile by ID
+	// Delete the user's comment on a person's profile
 	// (DELETE /comment/{id})
 	DeleteCommentOnPerson(c *gin.Context, id int, params DeleteCommentOnPersonParams)
-	// Get comments on person's profile by ID
+	// Get comments on a person's profile
 	// (GET /comment/{id})
 	GetCommentsOnPerson(c *gin.Context, id int, params GetCommentsOnPersonParams)
-	// Edit comment on person's profile by ID
+	// Edit the user's comment on a person's profile
 	// (PATCH /comment/{id})
-	EditComment(c *gin.Context, id int, params EditCommentParams)
-	// Comment on person's profile by ID
+	EditCommentOnPerson(c *gin.Context, id int, params EditCommentOnPersonParams)
+	// Comment on a person's profile, replacing an earlier comment by the user
 	// (POST /comment/{id})
 	CommentOnPerson(c *gin.Context, id int, params CommentOnPersonParams)
 	// Get family cookbook by family distance
@@ -718,6 +1051,42 @@ type ServerInterface interface {
 	// Check the health of the server
 	// (GET /health)
 	HealthCheck(c *gin.Context)
+	// Delete a life event; only its last participant can
+	// (DELETE /life-event/{id})
+	DeleteLifeEvent(c *gin.Context, id string, params DeleteLifeEventParams)
+	// Get a life event
+	// (GET /life-event/{id})
+	GetLifeEvent(c *gin.Context, id string, params GetLifeEventParams)
+	// Change some fields of a life event
+	// (PATCH /life-event/{id})
+	UpdateLifeEvent(c *gin.Context, id string, params UpdateLifeEventParams)
+	// Delete the user's comment on a life event
+	// (DELETE /life-event/{id}/comment)
+	DeleteCommentOnLifeEvent(c *gin.Context, id string, params DeleteCommentOnLifeEventParams)
+	// Get comments on a life event
+	// (GET /life-event/{id}/comment)
+	GetCommentsOnLifeEvent(c *gin.Context, id string, params GetCommentsOnLifeEventParams)
+	// Edit the user's comment on a life event
+	// (PATCH /life-event/{id}/comment)
+	EditCommentOnLifeEvent(c *gin.Context, id string, params EditCommentOnLifeEventParams)
+	// Comment on a life event, replacing an earlier comment by the user
+	// (POST /life-event/{id}/comment)
+	CommentOnLifeEvent(c *gin.Context, id string, params CommentOnLifeEventParams)
+	// Tag people on a life event
+	// (POST /life-event/{id}/participants)
+	InviteToLifeEvent(c *gin.Context, id string, params InviteToLifeEventParams)
+	// Withdraw an invite or leave a life event
+	// (DELETE /life-event/{id}/participants/{person_id})
+	RemoveLifeEventParticipant(c *gin.Context, id string, personId int, params RemoveLifeEventParticipantParams)
+	// Accept or decline an invite
+	// (PATCH /life-event/{id}/participants/{person_id})
+	AnswerLifeEventInvite(c *gin.Context, id string, personId int, params AnswerLifeEventInviteParams)
+	// Get the pending invites the user may answer
+	// (GET /life-events/invites)
+	GetLifeEventInvites(c *gin.Context, params GetLifeEventInvitesParams)
+	// Get the life events of several people; each event is returned once, people that cannot be seen are skipped
+	// (POST /life-events/search)
+	SearchLifeEvents(c *gin.Context, params SearchLifeEventsParams)
 	// Get managed profiles
 	// (GET /managed_profiles)
 	GetManagedProfiles(c *gin.Context, params GetManagedProfilesParams)
@@ -745,6 +1114,9 @@ type ServerInterface interface {
 	// Hard delete a person by ID
 	// (DELETE /person/{id}/hard-delete)
 	HardDeletePerson(c *gin.Context, id int, params HardDeletePersonParams)
+	// Create a life event on a profile and invite others
+	// (POST /person/{id}/life-events)
+	CreateLifeEvent(c *gin.Context, id int, params CreateLifeEventParams)
 	// Get the recipes a person likes or created by person ID
 	// (GET /person/{id}/recipes)
 	GetRecipesByPersonId(c *gin.Context, id int, params GetRecipesByPersonIdParams)
@@ -793,6 +1165,15 @@ type ServerInterface interface {
 	// Create a relationship between two persons
 	// (POST /relationship)
 	CreateRelationship(c *gin.Context, params CreateRelationshipParams)
+	// Decline or withdraw a relationship request
+	// (DELETE /relationship-request/{id})
+	DeleteRelationshipRequest(c *gin.Context, id string, params DeleteRelationshipRequestParams)
+	// Agree to a relationship
+	// (POST /relationship-request/{id})
+	AcceptRelationshipRequest(c *gin.Context, id string, params AcceptRelationshipRequestParams)
+	// Get the relationship requests the user may answer or withdraw
+	// (GET /relationship-requests)
+	GetRelationshipRequests(c *gin.Context, params GetRelationshipRequestsParams)
 	// Delete relationship between two persons
 	// (DELETE /relationship/{id1}/{id2})
 	DeleteRelationship(c *gin.Context, id1 int, id2 int, params DeleteRelationshipParams)
@@ -1146,8 +1527,8 @@ func (siw *ServerInterfaceWrapper) GetCommentsOnPerson(c *gin.Context) {
 	siw.Handler.GetCommentsOnPerson(c, id, params)
 }
 
-// EditComment operation middleware
-func (siw *ServerInterfaceWrapper) EditComment(c *gin.Context) {
+// EditCommentOnPerson operation middleware
+func (siw *ServerInterfaceWrapper) EditCommentOnPerson(c *gin.Context) {
 
 	var err error
 
@@ -1161,7 +1542,7 @@ func (siw *ServerInterfaceWrapper) EditComment(c *gin.Context) {
 	}
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params EditCommentParams
+	var params EditCommentOnPersonParams
 
 	headers := c.Request.Header
 
@@ -1194,7 +1575,7 @@ func (siw *ServerInterfaceWrapper) EditComment(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.EditComment(c, id, params)
+	siw.Handler.EditCommentOnPerson(c, id, params)
 }
 
 // CommentOnPerson operation middleware
@@ -1400,6 +1781,633 @@ func (siw *ServerInterfaceWrapper) HealthCheck(c *gin.Context) {
 	}
 
 	siw.Handler.HealthCheck(c)
+}
+
+// DeleteLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) DeleteLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteLifeEventParams
+
+	// ------------- Required query parameter "version" -------------
+
+	if paramValue := c.Query("version"); paramValue != "" {
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Query argument version is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	err = runtime.BindQueryParameter("form", true, true, "version", c.Request.URL.Query(), &params.Version)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter version: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteLifeEvent(c, id, params)
+}
+
+// GetLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) GetLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetLifeEvent(c, id, params)
+}
+
+// UpdateLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateLifeEvent(c, id, params)
+}
+
+// DeleteCommentOnLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCommentOnLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteCommentOnLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteCommentOnLifeEvent(c, id, params)
+}
+
+// GetCommentsOnLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) GetCommentsOnLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCommentsOnLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetCommentsOnLifeEvent(c, id, params)
+}
+
+// EditCommentOnLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) EditCommentOnLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params EditCommentOnLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.EditCommentOnLifeEvent(c, id, params)
+}
+
+// CommentOnLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) CommentOnLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CommentOnLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CommentOnLifeEvent(c, id, params)
+}
+
+// InviteToLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) InviteToLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params InviteToLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.InviteToLifeEvent(c, id, params)
+}
+
+// RemoveLifeEventParticipant operation middleware
+func (siw *ServerInterfaceWrapper) RemoveLifeEventParticipant(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", c.Param("person_id"), &personId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter person_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveLifeEventParticipantParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RemoveLifeEventParticipant(c, id, personId, params)
+}
+
+// AnswerLifeEventInvite operation middleware
+func (siw *ServerInterfaceWrapper) AnswerLifeEventInvite(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "person_id" -------------
+	var personId int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "person_id", c.Param("person_id"), &personId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter person_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AnswerLifeEventInviteParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AnswerLifeEventInvite(c, id, personId, params)
+}
+
+// GetLifeEventInvites operation middleware
+func (siw *ServerInterfaceWrapper) GetLifeEventInvites(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLifeEventInvitesParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetLifeEventInvites(c, params)
+}
+
+// SearchLifeEvents operation middleware
+func (siw *ServerInterfaceWrapper) SearchLifeEvents(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchLifeEventsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SearchLifeEvents(c, params)
 }
 
 // GetManagedProfiles operation middleware
@@ -1760,6 +2768,57 @@ func (siw *ServerInterfaceWrapper) HardDeletePerson(c *gin.Context) {
 	}
 
 	siw.Handler.HardDeletePerson(c, id, params)
+}
+
+// CreateLifeEvent operation middleware
+func (siw *ServerInterfaceWrapper) CreateLifeEvent(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateLifeEventParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateLifeEvent(c, id, params)
 }
 
 // GetRecipesByPersonId operation middleware
@@ -2584,6 +3643,150 @@ func (siw *ServerInterfaceWrapper) CreateRelationship(c *gin.Context) {
 	siw.Handler.CreateRelationship(c, params)
 }
 
+// DeleteRelationshipRequest operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRelationshipRequest(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteRelationshipRequestParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteRelationshipRequest(c, id, params)
+}
+
+// AcceptRelationshipRequest operation middleware
+func (siw *ServerInterfaceWrapper) AcceptRelationshipRequest(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AcceptRelationshipRequestParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptRelationshipRequest(c, id, params)
+}
+
+// GetRelationshipRequests operation middleware
+func (siw *ServerInterfaceWrapper) GetRelationshipRequests(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRelationshipRequestsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetRelationshipRequests(c, params)
+}
+
 // DeleteRelationship operation middleware
 func (siw *ServerInterfaceWrapper) DeleteRelationship(c *gin.Context) {
 
@@ -2797,12 +4000,24 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/admin/:id1/:id2", wrapper.CreateAdminRelationship)
 	router.DELETE(options.BaseURL+"/comment/:id", wrapper.DeleteCommentOnPerson)
 	router.GET(options.BaseURL+"/comment/:id", wrapper.GetCommentsOnPerson)
-	router.PATCH(options.BaseURL+"/comment/:id", wrapper.EditComment)
+	router.PATCH(options.BaseURL+"/comment/:id", wrapper.EditCommentOnPerson)
 	router.POST(options.BaseURL+"/comment/:id", wrapper.CommentOnPerson)
 	router.GET(options.BaseURL+"/cookbook", wrapper.GetFamilyCookbook)
 	router.GET(options.BaseURL+"/family-tree", wrapper.GetFamilyTreeById)
 	router.GET(options.BaseURL+"/family-tree-with-spouses", wrapper.GetFamilyTreeWithSpousesById)
 	router.GET(options.BaseURL+"/health", wrapper.HealthCheck)
+	router.DELETE(options.BaseURL+"/life-event/:id", wrapper.DeleteLifeEvent)
+	router.GET(options.BaseURL+"/life-event/:id", wrapper.GetLifeEvent)
+	router.PATCH(options.BaseURL+"/life-event/:id", wrapper.UpdateLifeEvent)
+	router.DELETE(options.BaseURL+"/life-event/:id/comment", wrapper.DeleteCommentOnLifeEvent)
+	router.GET(options.BaseURL+"/life-event/:id/comment", wrapper.GetCommentsOnLifeEvent)
+	router.PATCH(options.BaseURL+"/life-event/:id/comment", wrapper.EditCommentOnLifeEvent)
+	router.POST(options.BaseURL+"/life-event/:id/comment", wrapper.CommentOnLifeEvent)
+	router.POST(options.BaseURL+"/life-event/:id/participants", wrapper.InviteToLifeEvent)
+	router.DELETE(options.BaseURL+"/life-event/:id/participants/:person_id", wrapper.RemoveLifeEventParticipant)
+	router.PATCH(options.BaseURL+"/life-event/:id/participants/:person_id", wrapper.AnswerLifeEventInvite)
+	router.GET(options.BaseURL+"/life-events/invites", wrapper.GetLifeEventInvites)
+	router.POST(options.BaseURL+"/life-events/search", wrapper.SearchLifeEvents)
 	router.GET(options.BaseURL+"/managed_profiles", wrapper.GetManagedProfiles)
 	router.POST(options.BaseURL+"/person", wrapper.CreatePerson)
 	router.GET(options.BaseURL+"/person/google/:google_id", wrapper.GetPersonByGoogleId)
@@ -2812,6 +4027,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/person/:id", wrapper.GetPersonById)
 	router.PATCH(options.BaseURL+"/person/:id", wrapper.UpdatePerson)
 	router.DELETE(options.BaseURL+"/person/:id/hard-delete", wrapper.HardDeletePerson)
+	router.POST(options.BaseURL+"/person/:id/life-events", wrapper.CreateLifeEvent)
 	router.GET(options.BaseURL+"/person/:id/recipes", wrapper.GetRecipesByPersonId)
 	router.POST(options.BaseURL+"/person/:id/recipes", wrapper.CreateRecipeForPerson)
 	router.POST(options.BaseURL+"/person_and_relationship/:id", wrapper.CreatePersonAndRelationship)
@@ -2828,6 +4044,9 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/recipe/:id/variation", wrapper.CreateRecipeVariation)
 	router.GET(options.BaseURL+"/recipe/:id/variations", wrapper.GetRecipeVariations)
 	router.POST(options.BaseURL+"/relationship", wrapper.CreateRelationship)
+	router.DELETE(options.BaseURL+"/relationship-request/:id", wrapper.DeleteRelationshipRequest)
+	router.POST(options.BaseURL+"/relationship-request/:id", wrapper.AcceptRelationshipRequest)
+	router.GET(options.BaseURL+"/relationship-requests", wrapper.GetRelationshipRequests)
 	router.DELETE(options.BaseURL+"/relationship/:id1/:id2", wrapper.DeleteRelationship)
 	router.GET(options.BaseURL+"/relationship/:id1/:id2", wrapper.GetRelationship)
 	router.PATCH(options.BaseURL+"/relationship/:id1/:id2", wrapper.UpdateRelationship)

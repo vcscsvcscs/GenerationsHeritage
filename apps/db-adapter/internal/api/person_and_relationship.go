@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -22,6 +23,14 @@ func (srv *server) CreatePersonAndRelationship( //nolint:gocyclo,funlen // this 
 
 		return
 	}
+
+	if requestBody.Type == nil {
+		badRequest(c, errors.New("type is required"))
+
+		return
+	}
+	// The user manages both: one of them was checked, the other is created here.
+	requestBody.Relationship.Verified = api.BoolPtr(true)
 
 	session := srv.db.NewSession(c.Request.Context(), neo4j.SessionConfig{})
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
@@ -135,6 +144,8 @@ func (srv *server) CreatePersonAndRelationship( //nolint:gocyclo,funlen // this 
 		})
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"msg": "invalid relationship type"})
+
+		return
 	}
 	if relationshipError != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": relationshipError.Error()})

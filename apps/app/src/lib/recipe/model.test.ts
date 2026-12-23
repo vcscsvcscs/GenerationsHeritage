@@ -5,8 +5,6 @@ import {
 	formatUnixSeconds,
 	isLiked,
 	likedRecipeIds,
-	mergeComment,
-	ownComment,
 	personName,
 	photoUrls,
 	samePhotos,
@@ -15,7 +13,7 @@ import {
 	thumbnailUrl,
 	toDraft
 } from './model';
-import type { RecipeComment, RecipeEntry } from './model';
+import type { RecipeEntry } from './model';
 
 describe('personName', () => {
 	it('joins first and last name', () => {
@@ -95,23 +93,6 @@ describe('formatUnixSeconds', () => {
 	});
 	it.each([null, undefined, NaN])('returns null for %s', (v) => {
 		expect(formatUnixSeconds(v)).toBeNull();
-	});
-});
-
-describe('comments', () => {
-	const mine: RecipeComment = { comment: { message: 'a' }, commenter: { id: 1 } };
-	const other: RecipeComment = { comment: { message: 'b' }, commenter: { id: 2 } };
-
-	it('finds the comment of the current user', () => {
-		expect(ownComment([other, mine], 1)).toBe(mine);
-		expect(ownComment([other], 1)).toBeUndefined();
-		expect(ownComment([mine], null)).toBeUndefined();
-	});
-
-	it('replaces an existing comment by commenter or appends a new one', () => {
-		const edited = { comment: { message: 'a2', edited: 5 }, commenter: { id: 1 } };
-		expect(mergeComment([mine, other], edited)).toEqual([edited, other]);
-		expect(mergeComment([other], mine)).toEqual([other, mine]);
 	});
 });
 

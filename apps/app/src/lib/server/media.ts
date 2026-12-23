@@ -1,20 +1,28 @@
 import { client } from '$lib/api/client';
 
-export type MediaScope = 'people' | 'recipes';
+export type MediaScope = 'people' | 'recipes' | 'events';
+/** People and recipes have numbers, life events have uuids. */
+export type MediaId = number | string;
 
-export const MEDIA_KEY_PATTERN =
-	/^(people|recipes)\/(0|[1-9]\d{0,15})\/[0-9a-f-]{36}\.[a-z0-9]{1,8}$/;
+const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+export const MEDIA_KEY_PATTERN = new RegExp(
+	`^(?:(people|recipes)/(0|[1-9]\\d{0,15})|(events)/(${UUID}))/[0-9a-f-]{36}\\.[a-z0-9]{1,8}$`
+);
+const EVENT_ID = new RegExp(`^${UUID}$`);
+
+export const isEventId = (id: unknown): id is string => typeof id === 'string' && EVENT_ID.test(id);
 
 /** Parses a stored media key into its owning scope and entity id, or null when malformed. */
-export function parseMediaKey(key: string): { scope: MediaScope; id: number } | null {
+export function parseMediaKey(key: string): { scope: MediaScope; id: MediaId } | null {
 	const match = MEDIA_KEY_PATTERN.exec(key);
 	if (!match) return null;
+	if (match[3]) return { scope: 'events', id: match[4] };
 	const id = Number(match[2]);
 	return Number.isSafeInteger(id) ? { scope: match[1] as MediaScope, id } : null;
 }
 
 /** Builds the `{scope}/{id}/` key prefix used for all media owned by one entity. */
-export function mediaPrefix(scope: MediaScope, id: number): string {
+export function mediaPrefix(scope: MediaScope, id: MediaId): string {
 	return `${scope}/${id}`;
 }
 
@@ -27,9 +35,9 @@ const DELETE_BATCH_SIZE = 1000;
 export async function deleteMediaPrefix(
 	bucket: R2Bucket,
 	scope: MediaScope,
-	id: number
+	id: MediaId
 ): Promise<{ deleted: number }> {
-	if (!Number.isSafeInteger(id) || id < 0) {
+	if (scope === 'events' ? !isEventId(id) : !Number.isSafeInteger(id) || Number(id) < 0) {
 		throw new Error(`invalid media id: ${id}`);
 	}
 	const prefix = `${mediaPrefix(scope, id)}/`;
@@ -66,7 +74,7 @@ export async function deleteMediaKey(bucket: R2Bucket, key: string): Promise<Res
 export async function cleanupMediaAfterHardDelete(
 	platform: App.Platform | undefined,
 	scope: MediaScope,
-	id: number
+	id: MediaId
 ): Promise<void> {
 	const bucket = platform?.env?.GH_MEDIA;
 	if (!bucket) {

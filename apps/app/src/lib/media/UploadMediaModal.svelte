@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import Dialog from '$lib/Dialog.svelte';
 	import {
 		audio,
 		cancel,
@@ -101,73 +102,70 @@
 	}
 </script>
 
-<div class="modal modal-open z-8">
-	<div class="modal-box w-full max-w-xl">
-		<h3 class="text-lg font-bold">{uploadLabel()} {mediaLabel}</h3>
-
-		<div class="form-control mt-4">
-			<label for="mfile" class="label">{file()}</label>
-			<input
-				id="mfile"
-				type="file"
-				accept={acceptTypes}
-				class="file-input file-input-bordered w-full"
-				disabled={uploading}
-				on:change={handleFileChange}
-			/>
-			<span class="label text-xs">{max_file_size({ size: maxSizeLabel })}</span>
-		</div>
-
-		<div class="form-control mt-4">
-			<label for="mtitle" class="label">{media_title()}</label>
-			<input
-				id="mtitle"
-				bind:value={newMedia.name}
-				class="input input-bordered w-full"
-				disabled={uploading}
-			/>
-		</div>
-
-		<div class="form-control mt-4">
-			<label for="mdesc" class="label">{description()}</label>
-			<textarea
-				id="mdesc"
-				bind:value={newMedia.description}
-				class="textarea textarea-bordered w-full"
-				disabled={uploading}
-			>
-			</textarea>
-		</div>
-
-		<div class="form-control mt-4">
-			<label for="mdate" class="label">{date()}</label>
-			<input
-				id="mdate"
-				type="date"
-				bind:value={newMedia.date}
-				class="input input-bordered w-full"
-				disabled={uploading}
-			/>
-		</div>
-
-		{#if uploading}
-			<progress class="progress progress-primary mt-4 w-full" value={progress} max="1"></progress>
-		{/if}
-
-		{#if error}
-			<div role="alert" class="alert alert-error mt-4">{error}</div>
-		{/if}
-
-		<div class="modal-action">
-			<button class="btn btn-outline" on:click={cancelUpload}>{cancel()}</button>
-			<button class="btn btn-primary" disabled={uploading} on:click={submit}>
-				{#if uploading}
-					<span class="loading loading-spinner loading-xs"></span>
-					{loading()}
-				{:else}
-					{uploadLabel()}
-				{/if}
-			</button>
-		</div>
+<!-- A dialog of its own, because it also opens on top of other dialogs. -->
+<Dialog title="{uploadLabel()} {mediaLabel}" onClose={cancelUpload}>
+	<div class="form-control">
+		<label for="mfile" class="label">{file()}</label>
+		<input
+			id="mfile"
+			type="file"
+			accept={acceptTypes}
+			class="file-input file-input-bordered w-full"
+			disabled={uploading}
+			on:change={handleFileChange}
+		/>
+		<span class="label text-xs">{max_file_size({ size: maxSizeLabel })}</span>
 	</div>
-</div>
+
+	<div class="form-control">
+		<label for="mtitle" class="label">{media_title()}</label>
+		<input
+			id="mtitle"
+			bind:value={newMedia.name}
+			class="input input-bordered w-full"
+			disabled={uploading}
+		/>
+	</div>
+
+	<div class="form-control">
+		<label for="mdesc" class="label">{description()}</label>
+		<textarea
+			id="mdesc"
+			bind:value={newMedia.description}
+			class="textarea textarea-bordered w-full"
+			disabled={uploading}
+		>
+		</textarea>
+	</div>
+
+	<div class="form-control">
+		<label for="mdate" class="label">{date()}</label>
+		<input
+			id="mdate"
+			type="date"
+			bind:value={newMedia.date}
+			class="input input-bordered w-full"
+			disabled={uploading}
+		/>
+	</div>
+
+	{#if uploading}
+		<progress class="progress progress-primary mt-4 w-full" value={progress} max="1"></progress>
+	{/if}
+
+	{#if error}
+		<div role="alert" class="alert alert-error mt-4">{error}</div>
+	{/if}
+
+	{#snippet actions()}
+		<button class="btn btn-outline" on:click={cancelUpload}>{cancel()}</button>
+		<button class="btn btn-primary" disabled={uploading} on:click={submit}>
+			{#if uploading}
+				<span class="loading loading-spinner loading-xs"></span>
+				{loading()}
+			{:else}
+				{uploadLabel()}
+			{/if}
+		</button>
+	{/snippet}
+</Dialog>

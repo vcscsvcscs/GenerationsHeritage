@@ -28,6 +28,7 @@
 		from_time
 	} from '$lib/paraglide/messages';
 	import { onMount } from 'svelte';
+	import { toIsoDate } from '$lib/date';
 	import type { components } from '$lib/api/api.gen.js';
 	import { validatePersonRegistration, validateFamilyRelationship } from './validate_fields';
 	import type { Node, Edge } from '@xyflow/svelte';
@@ -157,8 +158,8 @@
 						birth_date.placeholder = '';
 					},
 					onSelect: function (date) {
-						birth_date.value = date.toISOString().split('T')[0];
-						draftPerson.born = date.toISOString().split('T')[0];
+						birth_date.value = toIsoDate(date);
+						draftPerson.born = toIsoDate(date);
 					}
 				});
 				// Clean up when component unmounts
@@ -175,8 +176,8 @@
 						relationship_from_time.placeholder = '';
 					},
 					onSelect: function (date) {
-						relationship_from_time.value = date.toISOString().split('T')[0];
-						draftRelationship.from = date.toISOString().split('T')[0];
+						relationship_from_time.value = toIsoDate(date);
+						draftRelationship.from = toIsoDate(date);
 					}
 				});
 				// Clean up when component unmounts
@@ -193,8 +194,8 @@
 						relationship_until.placeholder = '';
 					},
 					onSelect: function (date) {
-						relationship_until.value = date.toISOString().split('T')[0];
-						draftRelationship.to = date.toISOString().split('T')[0];
+						relationship_until.value = toIsoDate(date);
+						draftRelationship.to = toIsoDate(date);
 					}
 				});
 				// Clean up when component unmounts
@@ -205,7 +206,7 @@
 </script>
 
 <div class="modal modal-open max-h-screen" transition:fade>
-	<div class="modal-box flex w-full max-w-5xl flex-col items-center justify-center overflow-y-auto">
+	<div class="modal-box flex w-full max-w-5xl flex-col items-center overflow-y-auto">
 		<div class="flex w-full max-w-5xl items-center justify-between p-2">
 			<h3 class="text-left text-lg font-bold">
 				{relationshipStartID !== null ? create_relationship_and_person() : create_person()}

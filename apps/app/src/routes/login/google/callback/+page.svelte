@@ -21,6 +21,7 @@
 		have_invite_code
 	} from '$lib/paraglide/messages';
 	import { onMount } from 'svelte';
+	import { toIsoDate } from '$lib/date';
 	import { enhance } from '$app/forms';
 	import FamilyTree from '../../highresolution_icon_no_background_croped.png';
 	let {
@@ -46,7 +47,7 @@
 						birth_date_value.placeholder = '';
 					},
 					onSelect: function (date) {
-						birth_date_value.value = date.toISOString().split('T')[0];
+						birth_date_value.value = toIsoDate(date);
 					}
 				});
 				// Clean up when component unmounts

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -13,67 +14,50 @@ import (
 )
 
 func (srv *server) CreateRelationship(c *gin.Context, params api.CreateRelationshipParams) {
-	var relationship *api.CreateRelationshipJSONRequestBody
-	if err := c.ShouldBindJSON(&relationship); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
+	var body api.CreateRelationshipJSONRequestBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		badRequest(c, err)
 
 		return
 	}
 
-	session := srv.db.NewSession(c.Request.Context(), neo4j.SessionConfig{})
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
+	if body.Id1 == nil || body.Id2 == nil || body.Type == nil || body.Relationship == nil || *body.Id1 == *body.Id2 {
+		badRequest(c, errors.New("two different people, a type and a relationship are required"))
 
-	actx, aCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer aCancel()
-
-	if err := auth.CouldManagePersonUnknownAdmin(actx, session, *relationship.Id1, params.XUserID); err != nil {
-		if err := auth.CouldManagePersonUnknownAdmin(actx, session, *relationship.Id2, params.XUserID); err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this person", err.Error())})
-
-			return
-		}
+		return
 	}
 
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-
-	var relationShipResultRaw any
-	var relationshipError error
-	switch *relationship.Type {
-	case api.CreateRelationshipJSONBodyTypeChild:
-		relationShipResultRaw, relationshipError = session.ExecuteWrite(
-			qctx, memgraph.CreateChildParentRelationship(
-				qctx, *relationship.Id2, *relationship.Id1, *relationship.Relationship,
-			),
-		)
-	case api.CreateRelationshipJSONBodyTypeParent:
-		relationShipResultRaw, relationshipError = session.ExecuteWrite(
-			qctx, memgraph.CreateChildParentRelationship(
-				qctx, *relationship.Id1, *relationship.Id2, *relationship.Relationship,
-			),
-		)
-	case api.CreateRelationshipJSONBodyTypeSibling:
-		relationShipResultRaw, relationshipError = session.ExecuteWrite(
-			qctx, memgraph.CreateSiblingRelationship(
-				qctx, *relationship.Id1, *relationship.Id2, *relationship.Relationship,
-			),
-		)
-	case api.CreateRelationshipJSONBodyTypeSpouse:
-		relationShipResultRaw, relationshipError = session.ExecuteWrite(
-			qctx, memgraph.CreateSpouseRelationship(
-				qctx, *relationship.Id1, *relationship.Id2, *relationship.Relationship,
-			),
-		)
+	switch *body.Type {
+	case api.RelationshipTypeChild, api.RelationshipTypeParent, api.RelationshipTypeSibling, api.RelationshipTypeSpouse:
 	default:
-		c.JSON(http.StatusBadRequest, gin.H{"msg": "invalid relationship type"})
-	}
-	if relationshipError != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": relationshipError.Error()})
+		badRequest(c, errors.New("invalid relationship type"))
 
 		return
 	}
 
-	c.JSON(http.StatusOK, relationShipResultRaw)
+	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.AddRelationship(ctx, params.XUserID, &memgraph.NewRelationship{
+			Id1: *body.Id1, Id2: *body.Id2, Type: *body.Type, Props: *body.Relationship,
+		})
+	})
+}
+
+func (srv *server) GetRelationshipRequests(c *gin.Context, params api.GetRelationshipRequestsParams) {
+	srv.read(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.GetRelationshipRequests(ctx, params.XUserID)
+	})
+}
+
+func (srv *server) AcceptRelationshipRequest(c *gin.Context, id string, params api.AcceptRelationshipRequestParams) {
+	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.AcceptRelationshipRequest(ctx, id, params.XUserID)
+	})
+}
+
+func (srv *server) DeleteRelationshipRequest(c *gin.Context, id string, params api.DeleteRelationshipRequestParams) {
+	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.DeleteRelationshipRequest(ctx, id, params.XUserID)
+	})
 }
 
 func (srv *server) UpdateRelationship(c *gin.Context, id1, id2 int, params api.UpdateRelationshipParams) {
@@ -83,6 +67,13 @@ func (srv *server) UpdateRelationship(c *gin.Context, id1, id2 int, params api.U
 
 		return
 	}
+
+	if relationship == nil || relationship.Relationship == nil {
+		badRequest(c, errors.New("relationship is required"))
+
+		return
+	}
+	relationship.Relationship.Verified = nil // it means that both sides agreed, which nobody can decide alone
 
 	session := srv.db.NewSession(c.Request.Context(), neo4j.SessionConfig{})
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)

@@ -62,17 +62,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get comments on person's profile by ID */
-        get: operations["GetCommentsOnPerson"];
+        /** Get comments on a person's profile */
+        get: operations["getCommentsOnPerson"];
         put?: never;
-        /** Comment on person's profile by ID */
+        /** Comment on a person's profile, replacing an earlier comment by the user */
         post: operations["commentOnPerson"];
-        /** Comment on person's profile by ID */
+        /** Delete the user's comment on a person's profile */
         delete: operations["deleteCommentOnPerson"];
         options?: never;
         head?: never;
-        /** Edit comment on person's profile by ID */
-        patch: operations["editComment"];
+        /** Edit the user's comment on a person's profile */
+        patch: operations["editCommentOnPerson"];
         trace?: never;
     };
     "/person/{id}": {
@@ -208,7 +208,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a relationship between two persons */
+        /**
+         * Create a relationship between two persons
+         * @description People with their own login, and profiles somebody else manages, have to agree first. Until then only a request is stored.
+         */
         post: operations["createRelationship"];
         delete?: never;
         options?: never;
@@ -233,6 +236,41 @@ export interface paths {
         head?: never;
         /** Update a relationship between two persons */
         patch: operations["updateRelationship"];
+        trace?: never;
+    };
+    "/relationship-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the relationship requests the user may answer or withdraw */
+        get: operations["getRelationshipRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relationship-request/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree to a relationship */
+        post: operations["acceptRelationshipRequest"];
+        /** Decline or withdraw a relationship request */
+        delete: operations["deleteRelationshipRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/{id1}": {
@@ -396,6 +434,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/person/{id}/life-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a life event on a profile and invite others */
+        post: operations["createLifeEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/life-events/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get the life events of several people; each event is returned once, people that cannot be seen are skipped */
+        post: operations["searchLifeEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/life-events/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the pending invites the user may answer */
+        get: operations["getLifeEventInvites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/life-event/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a life event */
+        get: operations["getLifeEvent"];
+        put?: never;
+        post?: never;
+        /** Delete a life event; only its last participant can */
+        delete: operations["deleteLifeEvent"];
+        options?: never;
+        head?: never;
+        /** Change some fields of a life event */
+        patch: operations["updateLifeEvent"];
+        trace?: never;
+    };
+    "/life-event/{id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tag people on a life event */
+        post: operations["inviteToLifeEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/life-event/{id}/participants/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw an invite or leave a life event */
+        delete: operations["removeLifeEventParticipant"];
+        options?: never;
+        head?: never;
+        /** Accept or decline an invite */
+        patch: operations["answerLifeEventInvite"];
+        trace?: never;
+    };
+    "/life-event/{id}/comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get comments on a life event */
+        get: operations["getCommentsOnLifeEvent"];
+        put?: never;
+        /** Comment on a life event, replacing an earlier comment by the user */
+        post: operations["commentOnLifeEvent"];
+        /** Delete the user's comment on a life event */
+        delete: operations["deleteCommentOnLifeEvent"];
+        options?: never;
+        head?: never;
+        /** Edit the user's comment on a life event */
+        patch: operations["editCommentOnLifeEvent"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -420,13 +583,6 @@ export interface components {
             /** Format: date */
             died?: string | null;
             place_of_death?: string | null;
-            life_events?: {
-                /** Format: date */
-                from?: string;
-                /** Format: date */
-                to?: string;
-                description?: string;
-            }[] | null;
             occupations?: string[] | null;
             occupation_to_display?: string | null;
             limit?: number | null;
@@ -636,25 +792,6 @@ export interface components {
                 added?: number;
             };
         };
-        Comment: {
-            id?: number | null;
-            start?: number | null;
-            end?: number | null;
-            type?: string | null;
-            label?: string | null;
-            props?: components["schemas"]["Message"];
-        };
-        Message: {
-            message?: string;
-            /** Format: date-time */
-            edited?: string | null;
-            /** Format: date-time */
-            sent_at?: string;
-        };
-        Messages: {
-            people?: components["schemas"]["OptimizedPersonNode"][];
-            comments?: components["schemas"]["Comment"][];
-        };
         RecipeEntry: {
             recipe?: components["schemas"]["Recipe"];
             /** @description Likes relationship of the person, null if the person only created the recipe */
@@ -694,6 +831,158 @@ export interface components {
             id?: number;
             first_name?: string | null;
             last_name?: string | null;
+        };
+        /** @enum {string} */
+        LifeEventType: "work_study" | "holiday" | "personal" | "travel";
+        /** @enum {string} */
+        LifeEventImportance: "very_important" | "important" | "medium" | "small";
+        /** @enum {string} */
+        TransportMode: "car" | "plane" | "submarine" | "ship" | "motorbike" | "bus" | "rv";
+        /** @enum {string} */
+        ParticipantStatus: "pending" | "accepted" | "declined";
+        EventLocation: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            description?: string;
+        };
+        /** @description An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop. */
+        EventStop: {
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            from?: string | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            to?: string | null;
+            description?: string;
+            type?: components["schemas"]["LifeEventType"];
+            importance?: components["schemas"]["LifeEventImportance"];
+            location?: components["schemas"]["EventLocation"];
+            transport?: components["schemas"]["TransportMode"];
+        };
+        /** @description Stops are only allowed on travel events and are kept in the given order. Files are uploaded for an existing event, so photos, videos and audios can only be added by changing it. */
+        LifeEventInput: {
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            from?: string | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            to?: string | null;
+            description?: string;
+            type?: components["schemas"]["LifeEventType"];
+            importance?: components["schemas"]["LifeEventImportance"];
+            location?: components["schemas"]["EventLocation"];
+            stops?: components["schemas"]["EventStop"][];
+            photos?: components["schemas"]["Media"][];
+            videos?: components["schemas"]["Media"][];
+            audios?: components["schemas"]["Media"][];
+        };
+        /** @description Only the fields to change. Null clears a field, a field that is left out stays as it is. location, stops, photos, videos and audios are replaced as a whole. */
+        LifeEventChanges: {
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            from?: string | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            to?: string | null;
+            description?: string | null;
+            type?: components["schemas"]["LifeEventType"];
+            importance?: components["schemas"]["LifeEventImportance"];
+            location?: components["schemas"]["EventLocation"] | null;
+            stops?: components["schemas"]["EventStop"][] | null;
+            photos?: components["schemas"]["Media"][] | null;
+            videos?: components["schemas"]["Media"][] | null;
+            audios?: components["schemas"]["Media"][] | null;
+        };
+        EventPerson: {
+            id?: number;
+            first_name?: string;
+            last_name?: string;
+            profile_picture?: string;
+            /** @description The viewer may not see this person, so every other field is left out. */
+            hidden: boolean;
+        };
+        EventParticipant: {
+            /** @description Opaque key, unique within the event. */
+            key: string;
+            person: components["schemas"]["EventPerson"];
+            status: components["schemas"]["ParticipantStatus"];
+            is_me: boolean;
+            /** @description The viewer may accept or decline for this person. */
+            can_respond: boolean;
+            /** @description The viewer may withdraw this invite, or make this person leave. */
+            can_remove: boolean;
+        };
+        LifeEvent: {
+            id: string;
+            version: number;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            from?: string | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            to?: string | null;
+            description?: string;
+            type: components["schemas"]["LifeEventType"];
+            importance: components["schemas"]["LifeEventImportance"];
+            location?: components["schemas"]["EventLocation"];
+            stops?: components["schemas"]["EventStop"][];
+            photos?: components["schemas"]["Media"][];
+            videos?: components["schemas"]["Media"][];
+            audios?: components["schemas"]["Media"][];
+            participants: components["schemas"]["EventParticipant"][];
+            comment_count: number;
+            /** @description Unix timestamp in seconds */
+            updated_at?: number;
+            updated_by?: components["schemas"]["EventPerson"];
+            can_edit: boolean;
+            can_delete: boolean;
+        };
+        LifeEvents: {
+            events: components["schemas"]["LifeEvent"][];
+        };
+        LifeEventInvite: {
+            event: components["schemas"]["LifeEvent"];
+            person: components["schemas"]["EventPerson"];
+            is_me: boolean;
+            invited_by: components["schemas"]["EventPerson"];
+        };
+        LifeEventInvites: {
+            invites: components["schemas"]["LifeEventInvite"][];
+        };
+        CommentEntry: {
+            /** @description Opaque key */
+            id: string;
+            is_mine: boolean;
+            message: string;
+            /** @description Unix timestamp in seconds */
+            sent_at: number;
+            /** @description Unix timestamp in seconds */
+            edited?: number;
+            commenter: components["schemas"]["EventPerson"];
+            /** @description The commenter is an accepted participant of the event. */
+            was_there?: boolean;
+        };
+        CommentEntries: {
+            comments: components["schemas"]["CommentEntry"][];
+        };
+        CommentInput: {
+            message: string;
+        };
+        LifeEventConflict: {
+            msg: string;
+            current?: components["schemas"]["LifeEvent"];
+        };
+        /** @enum {string} */
+        RelationshipType: "child" | "parent" | "spouse" | "sibling";
+        /** @description A relationship that starts to exist when the people it is about agree. person2 is the type of person1. */
+        RelationshipRequest: {
+            id: string;
+            type: components["schemas"]["RelationshipType"];
+            person1: components["schemas"]["EventPerson"];
+            person2: components["schemas"]["EventPerson"];
+            requested_by: components["schemas"]["EventPerson"];
+            relationship?: components["schemas"]["FamilyRelationship"];
+            /** @description Unix timestamp in seconds */
+            requested_at?: number;
+            can_answer: boolean;
+            can_withdraw: boolean;
+        };
+        RelationshipRequests: {
+            requests: components["schemas"]["RelationshipRequest"][];
         };
     };
     responses: never;
@@ -832,7 +1121,7 @@ export interface operations {
             };
         };
     };
-    GetCommentsOnPerson: {
+    getCommentsOnPerson: {
         parameters: {
             query?: never;
             header: {
@@ -845,17 +1134,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Comments */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Messages"];
+                    "application/json": components["schemas"]["CommentEntries"];
                 };
             };
-            /** @description Bad request */
-            400: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -865,8 +1154,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Unauthorized */
-            401: {
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -902,17 +1191,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Message"];
+                "application/json": components["schemas"]["CommentInput"];
             };
         };
         responses: {
-            /** @description Message updated */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Messages"];
+                    "application/json": components["schemas"]["CommentEntry"];
                 };
             };
             /** @description Bad request */
@@ -928,6 +1217,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -963,19 +1263,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted comment */
+            /** @description OK */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        msg?: string;
-                    };
-                };
-            };
-            /** @description Bad request */
-            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -987,6 +1276,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1009,7 +1309,7 @@ export interface operations {
             };
         };
     };
-    editComment: {
+    editCommentOnPerson: {
         parameters: {
             query?: never;
             header: {
@@ -1022,17 +1322,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Message"];
+                "application/json": components["schemas"]["CommentInput"];
             };
         };
         responses: {
-            /** @description Comment updated */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Messages"];
+                    "application/json": components["schemas"]["CommentEntry"];
                 };
             };
             /** @description Bad request */
@@ -1048,6 +1348,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1261,7 +1572,13 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        description?: string;
+                        /** @description Ids of the life events nobody else took part in */
+                        deleted_life_events?: string[];
+                    };
+                };
             };
             /** @description Bad request */
             400: {
@@ -1702,8 +2019,7 @@ export interface operations {
                 "application/json": {
                     id1?: number;
                     id2?: number;
-                    /** @enum {string} */
-                    type?: "child" | "parent" | "spouse" | "sibling";
+                    type?: components["schemas"]["RelationshipType"];
                     relationship?: components["schemas"]["FamilyRelationship"];
                 };
             };
@@ -1718,8 +2034,52 @@ export interface operations {
                     "application/json": components["schemas"]["dbtypeRelationship"][];
                 };
             };
+            /** @description The other person was asked to agree */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Person not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description They declined before, or are related already */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1891,6 +2251,135 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    getRelationshipRequests: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipRequests"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    acceptRelationshipRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteRelationshipRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Request not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2994,6 +3483,844 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    createLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    event: components["schemas"]["LifeEventInput"];
+                    participant_ids?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEvent"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    searchLifeEvents: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    person_ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEvents"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    getLifeEventInvites: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEventInvites"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    getLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEvent"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteLifeEvent: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEventConflict"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    updateLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    changes: components["schemas"]["LifeEventChanges"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEvent"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEventConflict"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    inviteToLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    person_ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEvent"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    removeLifeEventParticipant: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    answerLifeEventInvite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accept: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeEvent"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    getCommentsOnLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentEntries"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    commentOnLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentEntry"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteCommentOnLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    editCommentOnLifeEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentEntry"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

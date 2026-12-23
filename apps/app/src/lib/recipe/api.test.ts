@@ -32,7 +32,11 @@ describe('result handling', () => {
 
 	it('returns the status on http failure', async () => {
 		reply({ msg: 'x' }, 401);
-		expect(await api.getRecipe(1)).toEqual({ ok: false, status: 401 });
+		expect(await api.getRecipe(1)).toEqual({
+			ok: false,
+			status: 401,
+			body: { msg: 'x' }
+		});
 	});
 
 	it('maps network errors to status 0', async () => {

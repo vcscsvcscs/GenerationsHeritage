@@ -1,7 +1,7 @@
 ---
 services:
   memgraph:
-    image: "memgraph/memgraph-mage:latest"
+    image: "memgraph/memgraph-mage:3.12.0"
     container_name: memgraph
     volumes:
       - mg_lib:/var/lib
@@ -12,7 +12,13 @@ services:
       - "7444:7444"
     command: 
       - "--log-level=TRACE"
-      - "--storage-mode=ON_DISK_TRANSACTIONAL"
+      # On-disk mode reuses ids after a restart, so new people replace existing ones (Memgraph 3.12).
+      # The folder is separate because Memgraph keeps using the on-disk mode in a folder that has such data.
+      - "--storage-mode=IN_MEMORY_TRANSACTIONAL"
+      - "--data-directory=/var/lib/memgraph/in-memory"
+      - "--data-recovery-on-startup=true"
+      - "--storage-wal-enabled=true"
+      - "--storage-properties-on-edges=true"
       - "--storage-snapshot-interval-sec=86400"
       - "--storage-snapshot-retention-count=60"
       - "--storage-property-store-compression-enabled=true"

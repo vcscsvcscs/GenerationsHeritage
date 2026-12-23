@@ -1,11 +1,11 @@
-import { redirect } from '@sveltejs/kit';
+import { jsonResponse } from '$lib/server/proxy';
 import { client } from '$lib/api/client';
 import type { RequestEvent } from './$types';
 import type { components } from '$lib/api/api.gen';
 
 export async function POST(event: RequestEvent): Promise<Response> {
 	if (event.locals.session === null) {
-		return redirect(302, '/login');
+		return jsonResponse({ msg: 'Unauthorized' }, 401);
 	}
 
 	const response = await client.POST('/relationship', {
