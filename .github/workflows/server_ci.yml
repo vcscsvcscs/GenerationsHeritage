@@ -8,6 +8,12 @@ on:
       - "deploy/**"
       - "apps/db-adapter/dockerfile"
       - ".github/workflows/server_ci.yml"
+  # Publishes the latest image, a pull request only publishes pr<number>.
+  push:
+    branches: [main]
+    paths:
+      - "deploy/memgraph-backup/**"
+      - ".github/workflows/server_ci.yml"
 
 jobs:
   backup-and-restore:
@@ -23,3 +29,11 @@ jobs:
           sudo chown -R 1000:1000 /data/memgraph
       - name: Back up and restore a real database
         run: bash deploy/memgraph-backup/test.sh
+
+  build:
+    needs: backup-and-restore
+    uses: ./.github/workflows/docker_build.yml
+    secrets: inherit
+    with:
+      working-directory: 'deploy/memgraph-backup'
+      service-name: 'gheritage-memgraph-backup'

@@ -1,6 +1,7 @@
 ---
 # The server: database, backend and weekly backup. The Cloudflare tunnel runs separately.
-# Copy .env.example to .env first, see deploy/README.md.
+# It needs no other files, so it can be pasted into the OMV Compose plugin. The settings go into the
+# environment file (.env.example shows them), see deploy/README.md.
 services:
   memgraph:
     image: "memgraph/memgraph-mage:3.12.0"
@@ -59,7 +60,7 @@ services:
           cpus: '1'
           memory: 1G
   db-adapter:
-    image: vcscsvcscs/gheritage-db-adapter:${DB_ADAPTER_TAG:-latest}
+    image: vcscsvcscs/gheritage-db-adapter:${IMAGE_TAG:-latest}
     restart: always
     container_name: db-adapter
     # It trusts whoever calls it, so it is only reachable from this machine and through the tunnel.
@@ -81,16 +82,14 @@ services:
       retries: 3
       start_period: 30s
   memgraph-backup: &backup
-    image: rclone/rclone:1.76.1
+    image: vcscsvcscs/gheritage-memgraph-backup:${IMAGE_TAG:-latest}
     restart: always
     user: "1000:1000"
     container_name: memgraph-backup
-    entrypoint: ["sh", "/backup.sh"]
     command: ["run"]
     depends_on:
       - memgraph
     volumes:
-      - ./deploy/memgraph-backup/backup.sh:/backup.sh:ro
       - mg_lib:/memgraph:ro
     environment:
       BACKUP_BUCKET: ${BACKUP_BUCKET:-generations-heritage-backups}
@@ -121,7 +120,6 @@ services:
     healthcheck:
       disable: true
     volumes:
-      - ./deploy/memgraph-backup/backup.sh:/backup.sh:ro
       - mg_lib:/memgraph
 volumes:
   mg_lib:

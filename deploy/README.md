@@ -32,11 +32,10 @@ which is not part of this stack.
 
 4. **Start.**
 
-   ```bash
-   cp .env.example .env   # fill it in
-   docker compose up -d
-   docker compose ps
-   ```
+   In OMV: Services > Compose > Files > Add. Paste `compose.yaml` into File and the filled in `.env.example` into
+   Environment, save, then press Up. The repository is not needed on the server.
+
+   Without OMV: put both next to each other as `compose.yaml` and `.env`, then run `docker compose up -d`.
 
 ### Coming from on-disk mode
 
@@ -56,11 +55,14 @@ the backup of the current week cannot be confirmed.
 Photos and videos are not included, they are already in R2.
 
 ```bash
-docker compose logs memgraph-backup
-docker compose exec memgraph-backup sh /backup.sh list
+docker logs memgraph-backup
+docker exec memgraph-backup sh /backup.sh list
 ```
 
 ## Restore
+
+This needs a terminal, in the folder where the compose file is. With the OMV plugin that is a folder named after
+the stack, and the files are called after it too, so add `-f <name>.yml --env-file <name>.env` after `docker compose`.
 
 This replaces the whole database. The replaced data is kept in a `in-memory.before-restore-…` folder.
 

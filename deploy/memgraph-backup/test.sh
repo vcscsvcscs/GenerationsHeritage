@@ -19,7 +19,8 @@ trap show_logs EXIT
 
 [ -z "$(ls -A /data/memgraph/lib/memgraph)" ] || fail "/data/memgraph is in use"
 
-dc up -d --build --wait memgraph db-adapter s3
+dc build db-adapter memgraph-backup
+dc up -d --wait memgraph db-adapter s3
 
 echo "--- no snapshot yet: the backup must fail"
 if backup once; then fail "a backup without a snapshot succeeded"; fi
