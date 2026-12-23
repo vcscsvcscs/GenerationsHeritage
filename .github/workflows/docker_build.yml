@@ -19,7 +19,7 @@ jobs:
           id: create_image_tag
           with:
             script: |
-              if(github.ref == 'refs/heads/main') {
+              if(context.ref == 'refs/heads/main') {
                 return 'latest';
               } else if(context.issue.number) {
                 return "pr" + context.issue.number;
