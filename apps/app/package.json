@@ -16,8 +16,7 @@
 		"test": "npm run test:unit -- --run",
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build",
-		"deploy-stage": "npm run build && wrangler pages deploy --env staging",
-		"deploy-prod": "npm run build && wrangler pages deploy --env production",
+		"deploy-prod": "npm run build && wrangler pages deploy --branch main",
 		"cf-typegen": "wrangler types && mv worker-configuration.d.ts src/"
 	},
 	"devDependencies": {
