@@ -10,6 +10,15 @@ on:
       - ".github/workflows/db_adapter_ci.yml"
       - ".github/workflows/go_test.yml"
       - ".github/workflows/docker_build.yml"
+  # Publishes the latest image, a pull request only publishes pr<number>.
+  push:
+    branches: [main]
+    paths:
+      - "apps/db-adapter**"
+      - "api/**"
+      - ".github/workflows/db_adapter_ci.yml"
+      - ".github/workflows/go_test.yml"
+      - ".github/workflows/docker_build.yml"
 
 jobs:
     golangci:

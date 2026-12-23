@@ -6,6 +6,8 @@ COPY . .
 
 RUN go get ./...
 
+ARG TARGETOS TARGETARCH
+
 RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o db-adapter
 
 RUN apk update && apk add ca-certificates && update-ca-certificates
