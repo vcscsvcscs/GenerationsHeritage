@@ -1,0 +1,21 @@
+---
+# Used by test.sh: a local S3 server instead of R2, and the images built from this checkout.
+services:
+  s3:
+    image: rclone/rclone:1.76.1
+    command: serve s3 --addr :9000 --auth-key ci-key,ci-secret /buckets
+    tmpfs: /buckets/backups
+  db-adapter:
+    image: db-adapter:ci
+    build:
+      context: ./apps/db-adapter
+      dockerfile: dockerfile
+  memgraph-backup:
+    image: memgraph-backup:ci
+    build:
+      context: ./deploy/memgraph-backup
+    environment: &s3
+      RCLONE_CONFIG_R2_ENDPOINT: http://s3:9000
+  memgraph-restore:
+    image: memgraph-backup:ci
+    environment: *s3

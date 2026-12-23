@@ -25,8 +25,4 @@ Users could register and the system would provide the ability to edit their own 
 The task is highly complex, as it involves not only designing the user interface and the family tree structure but also properly implementing security layers. The development of the database system, the cloud-based server, and the CI/CD system present further challenges. The application must ensure optimal display on various devices and screen sizes, which requires additional development and design skills. The thesis details the extent to which specific challenges and solutions related to the project contribute to the success and functionality of the software.
 
 ## Deployment
-To deploy all micro services use:
-
-```bash:
-kubectl apply --server-side -k .
-```
+The database, the backend and the weekly backup run with Docker Compose, see [deploy/README.md](deploy/README.md).

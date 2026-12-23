@@ -1,15 +1,20 @@
 ---
+# The server: database, backend and weekly backup. The Cloudflare tunnel runs separately.
+# It needs no other files, so it can be pasted into the OMV Compose plugin. The settings go into the
+# environment file (.env.example shows them), see deploy/README.md.
 services:
   memgraph:
     image: "memgraph/memgraph-mage:3.12.0"
+    restart: always
+    user: "1000:1000"
     container_name: memgraph
     volumes:
       - mg_lib:/var/lib
       - mg_log:/var/log
       - mg_etc:/etc/memgraph
     ports:
-      - "7687:7687"
-      - "7444:7444"
+      - "${BIND_ADDRESS:-127.0.0.1}:7687:7687"
+      - "${BIND_ADDRESS:-127.0.0.1}:7444:7444"
     command: 
       - "--log-level=TRACE"
       # On-disk mode reuses ids after a restart, so new people replace existing ones (Memgraph 3.12).
@@ -25,42 +30,97 @@ services:
       - "--storage-property-store-compression-level=mid"
       - "--storage-snapshot-on-exit=true"
     environment:
-      - MEMGRAPH_USER=<USERNAME>
-      - MEMGRAPH_PASSWORD=<PASSWORD>
+      - MEMGRAPH_USER=${MEMGRAPH_USER:?set it in .env}
+      - MEMGRAPH_PASSWORD=${MEMGRAPH_PASSWORD:?set it in .env}
     healthcheck:
-      test: ["CMD-SHELL", "echo 'RETURN 0;' | mgconsole || exit 1"]
+      test: ["CMD-SHELL", "echo 'RETURN 0;' | mgconsole --username \"$$MEMGRAPH_USER\" --password \"$$MEMGRAPH_PASSWORD\" || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 0s
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
   lab:
     image: memgraph/lab:latest
+    restart: always
     container_name: memgraph-lab
     ports:
-      - "3036:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:3036:3000"
     depends_on:
       - memgraph
     environment:
       - QUICK_CONNECT_MG_HOST=memgraph
       - QUICK_CONNECT_MG_PORT=7687
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
   db-adapter:
-    image: vcscsvcscs/gheritage-db-adapter:latest
+    image: vcscsvcscs/gheritage-db-adapter:${IMAGE_TAG:-latest}
+    restart: always
     container_name: db-adapter
+    # It trusts whoever calls it, so it is only reachable from this machine and through the tunnel.
     ports:
-      - "5237:5237"
+      - "127.0.0.1:5237:5237"
     depends_on:
-      - memgraph
+      memgraph:
+        condition: service_healthy
     environment:
+      - PRODUCTION=true
       - HTTP_PORT=:5237
       - MEMGRAPH_URI=bolt://memgraph:7687
-      - MEMGRAPH_USER=<USERNAME>
-      - MEMGRAPH_PASSWORD=<PASSWORD>
+      - MEMGRAPH_USER=${MEMGRAPH_USER:?set it in .env}
+      - MEMGRAPH_PASS=${MEMGRAPH_PASSWORD:?set it in .env}
     healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://localhost:5237/health || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5237/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 0s
+      start_period: 30s
+  memgraph-backup: &backup
+    image: vcscsvcscs/gheritage-memgraph-backup:${IMAGE_TAG:-latest}
+    restart: always
+    user: "1000:1000"
+    container_name: memgraph-backup
+    command: ["run"]
+    depends_on:
+      - memgraph
+    volumes:
+      - mg_lib:/memgraph:ro
+    environment:
+      BACKUP_BUCKET: ${BACKUP_BUCKET:-generations-heritage-backups}
+      KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-26}
+      RCLONE_CONFIG: /dev/null
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ENDPOINT: https://${CLOUDFLARE_ACCOUNT_ID:?set it in .env}.r2.cloudflarestorage.com
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY_ID:?set it in .env}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${BACKUP_SECRET_ACCESS_KEY:?set it in .env}
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+    # Unhealthy when this week's backup could not be confirmed for three hours.
+    healthcheck:
+      test: ["CMD-SHELL", "[ -n \"$$(find /tmp/last-success -mmin -180 2>/dev/null)\" ]"]
+      interval: 5m
+      timeout: 5s
+      retries: 1
+      start_period: 25h
+  # Only for: docker compose run --rm memgraph-restore <week>
+  memgraph-restore:
+    <<: *backup
+    profiles: ["restore"]
+    restart: "no"
+    container_name: memgraph-restore
+    entrypoint: ["sh", "/backup.sh", "restore"]
+    command: []
+    depends_on: []
+    healthcheck:
+      disable: true
+    volumes:
+      - mg_lib:/memgraph
 volumes:
   mg_lib:
     driver: local

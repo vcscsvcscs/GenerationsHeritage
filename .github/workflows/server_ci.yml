@@ -1,0 +1,39 @@
+name: Server Deployment Continuous Integration
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "compose.yaml"
+      - "deploy/**"
+      - "apps/db-adapter/dockerfile"
+      - ".github/workflows/server_ci.yml"
+  # Publishes the latest image, a pull request only publishes pr<number>.
+  push:
+    branches: [main]
+    paths:
+      - "deploy/memgraph-backup/**"
+      - ".github/workflows/server_ci.yml"
+
+jobs:
+  backup-and-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint the scripts
+        run: shellcheck deploy/memgraph-backup/*.sh
+      - name: Prepare the folders
+        run: |
+          sudo mkdir -p /data/memgraph/lib/memgraph /data/memgraph/log/memgraph /data/memgraph/etc
+          sudo chown -R 1000:1000 /data/memgraph
+      - name: Back up and restore a real database
+        run: bash deploy/memgraph-backup/test.sh
+
+  build:
+    needs: backup-and-restore
+    uses: ./.github/workflows/docker_build.yml
+    secrets: inherit
+    with:
+      working-directory: 'deploy/memgraph-backup'
+      service-name: 'gheritage-memgraph-backup'
