@@ -129,6 +129,8 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"account deletion":      testAccountDeletion,
 			"admin removal":         testAdminRemoval,
 			"export":                testExport,
+			"lineage":               testLineage,
+			"private details":       testRelationshipDetails,
 		} {
 			t.Run(name, func(t *testing.T) {
 				test(t, newFamily(t, uri, client))

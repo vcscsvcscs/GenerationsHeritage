@@ -1872,6 +1872,21 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "Notes and lineage can only be changed by those who may see the profile of both people",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "500": {
                         "description": "Internal server error",
                         "content": {
@@ -5738,6 +5753,22 @@
             "FamilyRelationship": {
                 "type": "object",
                 "properties": {
+                    "lineage": {
+                        "type": "string",
+                        "enum": [
+                            "biological",
+                            "adoptive",
+                            "step",
+                            "unknown"
+                        ],
+                        "nullable": true,
+                        "description": "Only on parent and child links, unset means biological. Only sent with the notes."
+                    },
+                    "restricted": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "Set when notes and lineage are left out, as the viewer may not see the profile of both people."
+                    },
                     "verified": {
                         "type": "boolean",
                         "nullable": true

@@ -82,7 +82,15 @@ func AddRelationship(ctx context.Context, userId int, added *NewRelationship) ne
 		}
 
 		if len(awaiting) == 0 {
-			return added.create(ctx, tx)
+			created, createErr := added.create(ctx, tx)
+			if createErr != nil {
+				return nil, createErr
+			}
+
+			// Relationships that existed already are returned as they are stored.
+			relationships, _ := created.([]any)
+
+			return created, viewer.hideDetails(ctx, tx, relationships)
 		}
 
 		if related {

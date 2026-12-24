@@ -29,6 +29,14 @@ func (srv *server) CreatePersonAndRelationship( //nolint:gocyclo,funlen // this 
 
 		return
 	}
+	parentChild := *requestBody.Type == api.CreatePersonAndRelationshipJSONBodyTypeChild ||
+		*requestBody.Type == api.CreatePersonAndRelationshipJSONBodyTypeParent
+	if err := validateLineage(requestBody.Relationship.Lineage, parentChild); err != nil {
+		badRequest(c, err)
+
+		return
+	}
+	requestBody.Relationship.Restricted = nil
 	// The user manages both: one of them was checked, the other is created here.
 	requestBody.Relationship.Verified = api.BoolPtr(true)
 

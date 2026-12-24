@@ -2,9 +2,11 @@ package memgraph
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/neo4j/neo4j-go-driver/v5/neo4j/dbtype"
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
@@ -50,7 +52,14 @@ func UpdateRelationship(
 	ctx context.Context, id1, id2 int, relationship api.FamilyRelationship,
 ) neo4j.ManagedTransactionWork {
 	convertedRelationship := StructToMap(relationship)
+	delete(convertedRelationship, propLineage)
 	return func(tx neo4j.ManagedTransaction) (any, error) {
+		if relationship.Lineage != nil {
+			if err := setLineage(ctx, tx, id1, id2, string(*relationship.Lineage)); err != nil {
+				return nil, err
+			}
+		}
+
 		result, err := tx.Run(ctx, UpdateRelationshipCypherQuery, map[string]any{
 			"id1":          id1,
 			"id2":          id2,
@@ -72,6 +81,64 @@ func UpdateRelationship(
 
 		return relationshipRaw, nil
 	}
+}
+
+// UpdateRelationshipAs is UpdateRelationship for a user. Notes and lineage can only be changed by those who may read
+// them, otherwise ErrForbidden is returned. The answer shows as much as the user may read.
+func UpdateRelationshipAs(
+	ctx context.Context, userId, id1, id2 int, relationship api.FamilyRelationship,
+) neo4j.ManagedTransactionWork {
+	update := UpdateRelationship(ctx, id1, id2, relationship)
+	return func(tx neo4j.ManagedTransaction) (any, error) {
+		viewer, err := managingViewer(ctx, tx, userId)
+		if err != nil {
+			return nil, err
+		}
+
+		seesBoth := true
+		for _, id := range []int{id1, id2} {
+			seen, seeErr := viewer.seesDetails(ctx, tx, int64(id))
+			if seeErr != nil {
+				return nil, seeErr
+			}
+			seesBoth = seesBoth && seen
+		}
+
+		if !seesBoth && (relationship.Notes != nil || relationship.Lineage != nil) {
+			return nil, ErrForbidden
+		}
+
+		result, err := update(tx)
+		if err != nil || seesBoth {
+			return result, err
+		}
+
+		// Every relationship changed is between these two.
+		relationships, _ := result.([]any)
+		for i := range relationships {
+			if r, ok := relationships[i].(dbtype.Relationship); ok {
+				relationships[i] = withoutDetails(r)
+			}
+		}
+
+		return relationships, nil
+	}
+}
+
+// setLineage writes the lineage to both directions of a link, which always have to agree.
+func setLineage(ctx context.Context, tx neo4j.ManagedTransaction, id1, id2 int, lineage string) error {
+	record, err := runSingle(ctx, tx, SetRelationshipLineageCypherQuery, map[string]any{
+		"id1": id1, "id2": id2, "lineage": lineage,
+	})
+	if err != nil {
+		return err
+	}
+
+	if links, _ := record.Get("links"); links == int64(0) {
+		return &InvalidError{Err: errors.New("only parent and child links have a lineage")}
+	}
+
+	return nil
 }
 
 func CreateChildParentRelationship(

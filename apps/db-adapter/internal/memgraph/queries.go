@@ -153,6 +153,13 @@ var CreateSpouseRelationshipCypherQuery string
 //go:embed queries/delete_relationship.cypher
 var DeleteRelationshipCypherQuery string
 
+// Requires id1, id2, lineage parameters.
+//
+// returns links (how many parent and child relationships were changed)
+//
+//go:embed queries/set_relationship_lineage.cypher
+var SetRelationshipLineageCypherQuery string
+
 // Requires id1, id2, relationship parameter.
 //
 // return relationship

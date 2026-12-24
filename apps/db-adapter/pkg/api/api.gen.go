@@ -13,6 +13,14 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for FamilyRelationshipLineage.
+const (
+	FamilyRelationshipLineageAdoptive   FamilyRelationshipLineage = "adoptive"
+	FamilyRelationshipLineageBiological FamilyRelationshipLineage = "biological"
+	FamilyRelationshipLineageStep       FamilyRelationshipLineage = "step"
+	FamilyRelationshipLineageUnknown    FamilyRelationshipLineage = "unknown"
+)
+
 // Defines values for LifeEventImportance.
 const (
 	Important     LifeEventImportance = "important"
@@ -56,11 +64,11 @@ const (
 
 // Defines values for PersonRegistrationBiologicalSex.
 const (
-	Female   PersonRegistrationBiologicalSex = "female"
-	Intersex PersonRegistrationBiologicalSex = "intersex"
-	Male     PersonRegistrationBiologicalSex = "male"
-	Other    PersonRegistrationBiologicalSex = "other"
-	Unknown  PersonRegistrationBiologicalSex = "unknown"
+	PersonRegistrationBiologicalSexFemale   PersonRegistrationBiologicalSex = "female"
+	PersonRegistrationBiologicalSexIntersex PersonRegistrationBiologicalSex = "intersex"
+	PersonRegistrationBiologicalSexMale     PersonRegistrationBiologicalSex = "male"
+	PersonRegistrationBiologicalSexOther    PersonRegistrationBiologicalSex = "other"
+	PersonRegistrationBiologicalSexUnknown  PersonRegistrationBiologicalSex = "unknown"
 )
 
 // Defines values for RelationshipType.
@@ -253,11 +261,20 @@ type EventStop struct {
 
 // FamilyRelationship defines model for FamilyRelationship.
 type FamilyRelationship struct {
-	From     *openapi_types.Date `json:"from"`
-	Notes    *string             `json:"notes"`
-	To       *openapi_types.Date `json:"to"`
-	Verified *bool               `json:"verified"`
+	From *openapi_types.Date `json:"from"`
+
+	// Lineage Only on parent and child links, unset means biological. Only sent with the notes.
+	Lineage *FamilyRelationshipLineage `json:"lineage"`
+	Notes   *string                    `json:"notes"`
+
+	// Restricted Set when notes and lineage are left out, as the viewer may not see the profile of both people.
+	Restricted *bool               `json:"restricted,omitempty"`
+	To         *openapi_types.Date `json:"to"`
+	Verified   *bool               `json:"verified"`
 }
+
+// FamilyRelationshipLineage Only on parent and child links, unset means biological. Only sent with the notes.
+type FamilyRelationshipLineage string
 
 // FamilyTree defines model for FamilyTree.
 type FamilyTree struct {
