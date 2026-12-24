@@ -42,6 +42,7 @@
 		if (!confirm(health_withdraw_confirm())) return;
 		busy = true;
 		failed = !(await app.health.consent(false));
+		if (!failed) app.highlight.clear();
 		busy = false;
 	}
 </script>

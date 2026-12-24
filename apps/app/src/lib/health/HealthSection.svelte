@@ -51,8 +51,10 @@
 		const result = remove
 			? await deleteRecord(record.id, record.version)
 			: await updateRecord(record.id, record.version, { visibility: 'private' });
-		if (result.ok && remove) list.removed(record.id);
-		else if (result.ok) list.saved(result.data as HealthRecord);
+		if (result.ok && remove) {
+			list.removed(record.id);
+			app.highlight.clear();
+		} else if (result.ok) list.saved(result.data as HealthRecord);
 		else {
 			// Someone changed it: show what is there now before trying again.
 			if ([403, 404, 409].includes(result.status)) await list.load();

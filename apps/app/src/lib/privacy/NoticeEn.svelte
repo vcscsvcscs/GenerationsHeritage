@@ -69,8 +69,11 @@
 	<li>
 		<strong>Who sees a record</strong> is chosen for each one. <em>Private</em>, the default: only
 		the person, or those who manage the profile if the person has no account. <em>Close family</em>:
-		also their parents, children, siblings and spouse. <em>All blood relatives</em>: also every
-		other blood relative. Those who join later or become related can then see it too.
+		also their parents, children, siblings and spouse. <em>All relatives</em>: also every other
+		relative, including relatives through adoption or a step-parent, but no other in-laws. Those who
+		join later or become related can then see it too. A record you share also appears in the Family
+		health view of the relatives who may read it. That view leaves out infections, medications and
+		relatives who are not biological.
 	</li>
 	<li>
 		<strong>Once a person has an account,</strong> only they can add, change or delete their records.
@@ -106,7 +109,7 @@
 <ul>
 	<li>
 		<strong>Detailed profile and its photos, videos and audio:</strong> the person, those who manage
-		the profile, blood relatives and the spouse.
+		the profile, relatives (including relatives through adoption or a step-parent) and the spouse.
 	</li>
 	<li>
 		<strong>Other people who have you in their family tree</strong> see your name, date of birth and

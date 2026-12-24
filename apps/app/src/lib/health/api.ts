@@ -29,6 +29,8 @@ export const deleteRecord = (id: string, version: number) =>
 export const getAudience = (personId: number) =>
 	call<Audience>(`/api/person/${personId}/health-audience`);
 
+export const getFamilyHealth = () => call<Schemas['FamilyHealth']>('/api/family-health');
+
 export const searchTerms = (q: string, category?: ConditionCategory) =>
 	call<Schemas['ConditionTerms']>('/api/condition-terms/search', json('POST', { q, category }));
 

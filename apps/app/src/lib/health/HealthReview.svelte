@@ -62,7 +62,10 @@
 	function deleteAll() {
 		if (!confirm(health_review_delete_confirm())) return;
 		void run(async () => {
-			if (await deleteAllRecords(app.userId)) return finish();
+			const deleted = await deleteAllRecords(app.userId);
+			// Some may be gone even if not all are.
+			app.highlight.clear();
+			if (deleted) return finish();
 			attempt += 1;
 			return false;
 		});

@@ -74,8 +74,11 @@
 		<strong>Hogy ki látja,</strong> bejegyzésenként választható. <em>Privát</em>, ez az
 		alapértelmezés: csak maga a személy, vagy ha nincs fiókja, a profil kezelői.
 		<em>Közeli család</em>: a szülei, gyermekei, testvérei és házastársa is.
-		<em>Minden vér szerinti rokon</em>: a többi vér szerinti rokon is. Ekkor azok is láthatják, akik
-		később csatlakoznak vagy válnak rokonná.
+		<em>Minden rokon</em>: a többi rokon is, az örökbefogadás vagy mostohaszülő révén rokonokat is
+		beleértve, a többi házassági rokon viszont nem. Ekkor azok is láthatják, akik később
+		csatlakoznak vagy válnak rokonná. A Családi egészség nézetben a megosztott bejegyzés azoknál a
+		rokonoknál is megjelenik, akik elolvashatják. A nézetből kimaradnak a fertőzések, a gyógyszerek
+		és a nem vér szerinti rokonok.
 	</li>
 	<li>
 		<strong>Ha valakinek már van fiókja,</strong> a bejegyzéseit csak ő veheti fel, módosíthatja és törölheti.
@@ -113,7 +116,8 @@
 <ul>
 	<li>
 		<strong>A részletes profil és a hozzá tartozó fényképek, videók, hangfelvételek:</strong> maga a
-		személy, a profil kezelői, a vér szerinti rokonok és a házastárs.
+		személy, a profil kezelői, a rokonok (az örökbefogadás vagy mostohaszülő révén rokonokat is beleértve)
+		és a házastárs.
 	</li>
 	<li>
 		<strong>Akiknek a családfájában egyébként szerepelsz,</strong> a nevedet, születésed és halálod dátumát,

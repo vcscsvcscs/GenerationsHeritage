@@ -12,6 +12,7 @@ import * as audience from '../person/[ID]/health-audience/+server';
 import * as create from '../condition-terms/+server';
 import * as search from '../condition-terms/search/+server';
 import * as names from '../condition-terms/[ID]/names/+server';
+import * as family from '../family-health/+server';
 
 type Handler = (event: never) => Promise<Response>;
 const call = (handler: unknown, opts?: Parameters<typeof makeEvent>[0]) =>
@@ -30,7 +31,8 @@ const handlers = {
 	'audience GET': audience.GET,
 	'term POST': create.POST,
 	'search POST': search.POST,
-	'name POST': names.POST
+	'name POST': names.POST,
+	'family GET': family.GET
 };
 
 describe('health routes', () => {
@@ -97,5 +99,16 @@ describe('health routes', () => {
 			const res = await call(handler, { params: { ID: handler === records.POST ? '3' : ID } });
 			expect(res.status).toBe(400);
 		}
+	});
+
+	it('reads the family patterns of the user without letting them be cached', async () => {
+		client.GET.mockResolvedValue(upstreamOk({ groups: [] }));
+		const res = await call(family.GET);
+		expect(res.headers.get('Cache-Control')).toBe('no-store');
+		expect(await res.json()).toEqual({ groups: [] });
+		expect(client.GET).toHaveBeenCalledWith('/family-health', { params: { header } });
+
+		client.GET.mockResolvedValue(upstreamFail({ msg: 'boom' }, 500));
+		expect((await call(family.GET)).status).toBe(500);
 	});
 });
