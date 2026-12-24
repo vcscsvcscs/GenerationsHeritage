@@ -22,6 +22,7 @@ const (
 	keyLocation     = "location"
 	keyParticipants = "participant_ids"
 	keyRelationship = "relationship"
+	keyVerified     = "verified"
 	keyType         = "type"
 	keyFrom         = "from"
 	keyTo           = "to"
@@ -87,7 +88,7 @@ func (f *family) relative(t *testing.T, userId int, name, relation string) int {
 	t.Helper()
 
 	body := f.post(t, f.url("/person_and_relationship/%d", userId), userId, map[string]any{
-		"person": personPayload(name), keyType: relation, keyRelationship: map[string]any{"verified": true},
+		"person": personPayload(name), keyType: relation, keyRelationship: map[string]any{keyVerified: true},
 	})
 
 	return int(body["person"].(map[string]any)["Id"].(float64))
@@ -108,7 +109,7 @@ func (f *family) connect(t *testing.T, userId, id1, id2, wantStatus int, relatio
 	t.Helper()
 
 	status := f.send(t, http.MethodPost, f.url("/relationship"), userId, map[string]any{
-		"id1": id1, "id2": id2, keyType: relation, keyRelationship: map[string]any{"verified": true},
+		"id1": id1, "id2": id2, keyType: relation, keyRelationship: map[string]any{keyVerified: true},
 	})
 	require.Equal(t, wantStatus, status)
 }

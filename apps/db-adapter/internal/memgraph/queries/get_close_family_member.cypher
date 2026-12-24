@@ -1,16 +1,13 @@
 MATCH (n:Person), (t:Person)
 WHERE id(n) = $userId AND id(t) = $targetId
 OPTIONAL MATCH (n)-[:Parent *BFS]->(x:Person)
-WITH n, t, collect(DISTINCT x) AS ancestors
-OPTIONAL MATCH (a:Person)-[:Sibling]->(x:Person)
-WHERE a = n OR a IN ancestors
-WITH n, t, ancestors, collect(DISTINCT x) AS siblings
-WITH n, t, [n] + ancestors + siblings AS roots
-OPTIONAL MATCH (r:Person)-[:Child *BFS]->(x:Person)
-WHERE r IN roots
-WITH n, t, roots, collect(DISTINCT x) AS descendants
-OPTIONAL MATCH (n)-[:Spouse]->(x:Person)
-WITH t, roots + descendants AS blood, collect(x) AS spouses
-WITH t, blood + spouses AS family
-WHERE t IN family
+WITH n, t, [n] + collect(DISTINCT x) AS own
+OPTIONAL MATCH (t)-[:Parent *BFS]->(x:Person)
+WITH n, t, own, [t] + collect(DISTINCT x) AS theirs
+OPTIONAL MATCH (a:Person)-[:Sibling]->(b:Person)
+WHERE a IN own AND b IN theirs
+WITH n, t, own, theirs, count(b) AS siblings
+OPTIONAL MATCH (n)-[s:Spouse]->(t)
+WITH t, own, theirs, siblings, count(s) AS spouses
+WHERE siblings > 0 OR spouses > 0 OR any(x IN theirs WHERE x IN own)
 RETURN id(t) AS id;

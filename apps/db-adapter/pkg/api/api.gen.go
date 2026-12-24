@@ -81,6 +81,18 @@ const (
 	Submarine TransportMode = "submarine"
 )
 
+// Defines values for UserSettingsLanguage.
+const (
+	UserSettingsLanguageEn UserSettingsLanguage = "en"
+	UserSettingsLanguageHu UserSettingsLanguage = "hu"
+)
+
+// Defines values for UserSettingsChangesLanguage.
+const (
+	UserSettingsChangesLanguageEn UserSettingsChangesLanguage = "en"
+	UserSettingsChangesLanguageHu UserSettingsChangesLanguage = "hu"
+)
+
 // Defines values for CreatePersonAndRelationshipJSONBodyType.
 const (
 	CreatePersonAndRelationshipJSONBodyTypeChild   CreatePersonAndRelationshipJSONBodyType = "child"
@@ -597,6 +609,31 @@ type RelationshipType string
 // TransportMode defines model for TransportMode.
 type TransportMode string
 
+// UserSettings defines model for UserSettings.
+type UserSettings struct {
+	// HealthConsentAt Unix timestamp in seconds
+	HealthConsentAt *int                  `json:"health_consent_at,omitempty"`
+	Language        *UserSettingsLanguage `json:"language,omitempty"`
+
+	// NoticeAcceptedAt Unix timestamp in seconds
+	NoticeAcceptedAt *int    `json:"notice_accepted_at,omitempty"`
+	NoticeVersion    *string `json:"notice_version,omitempty"`
+	Theme            *string `json:"theme,omitempty"`
+}
+
+// UserSettingsLanguage defines model for UserSettings.Language.
+type UserSettingsLanguage string
+
+// UserSettingsChanges defines model for UserSettingsChanges.
+type UserSettingsChanges struct {
+	Language      *UserSettingsChangesLanguage `json:"language,omitempty"`
+	NoticeVersion *string                      `json:"notice_version,omitempty"`
+	Theme         *string                      `json:"theme,omitempty"`
+}
+
+// UserSettingsChangesLanguage defines model for UserSettingsChanges.Language.
+type UserSettingsChangesLanguage string
+
 // VariationRelationship defines model for VariationRelationship.
 type VariationRelationship struct {
 	// CreatedAt Unix timestamp in seconds
@@ -950,6 +987,16 @@ type UpdateRelationshipParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
+// GetSettingsParams defines parameters for GetSettings.
+type GetSettingsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// UpdateSettingsParams defines parameters for UpdateSettings.
+type UpdateSettingsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
 // EditCommentOnPersonJSONRequestBody defines body for EditCommentOnPerson for application/json ContentType.
 type EditCommentOnPersonJSONRequestBody = CommentInput
 
@@ -1015,6 +1062,9 @@ type CreateRelationshipJSONRequestBody CreateRelationshipJSONBody
 
 // UpdateRelationshipJSONRequestBody defines body for UpdateRelationship for application/json ContentType.
 type UpdateRelationshipJSONRequestBody UpdateRelationshipJSONBody
+
+// UpdateSettingsJSONRequestBody defines body for UpdateSettings for application/json ContentType.
+type UpdateSettingsJSONRequestBody = UserSettingsChanges
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -1186,6 +1236,12 @@ type ServerInterface interface {
 	// Update a relationship between two persons
 	// (PATCH /relationship/{id1}/{id2})
 	UpdateRelationship(c *gin.Context, id1 int, id2 int, params UpdateRelationshipParams)
+	// Get the settings of the user
+	// (GET /settings)
+	GetSettings(c *gin.Context, params GetSettingsParams)
+	// Change some settings of the user
+	// (PATCH /settings)
+	UpdateSettings(c *gin.Context, params UpdateSettingsParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -3970,6 +4026,90 @@ func (siw *ServerInterfaceWrapper) UpdateRelationship(c *gin.Context) {
 	siw.Handler.UpdateRelationship(c, id1, id2, params)
 }
 
+// GetSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetSettings(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSettingsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetSettings(c, params)
+}
+
+// UpdateSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSettings(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateSettingsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateSettings(c, params)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -4053,4 +4193,6 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.DELETE(options.BaseURL+"/relationship/:id1/:id2", wrapper.DeleteRelationship)
 	router.GET(options.BaseURL+"/relationship/:id1/:id2", wrapper.GetRelationship)
 	router.PATCH(options.BaseURL+"/relationship/:id1/:id2", wrapper.UpdateRelationship)
+	router.GET(options.BaseURL+"/settings", wrapper.GetSettings)
+	router.PATCH(options.BaseURL+"/settings", wrapper.UpdateSettings)
 }

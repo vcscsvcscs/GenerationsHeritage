@@ -119,8 +119,11 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"managed relatives":     testManagedRelationship,
 			"logins":                testLogins,
 			"profile access":        testProfileAccess,
+			"distant profiles":      testDistantProfileAccess,
 			"deleted people":        testDeletedPeople,
 			"relationships in tree": testTreeRelationships,
+			"settings":              testSettings,
+			"deleted settings":      testDeletedSettings,
 		} {
 			t.Run(name, func(t *testing.T) {
 				test(t, newFamily(t, uri, client))
@@ -132,6 +135,7 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"concurrent tagging": testConcurrentTagging,
 			"concurrent editing": testConcurrentEditing,
 			"double click":       testConcurrentComments,
+			"first settings":     testConcurrentSettings,
 		} {
 			for round := range concurrentRounds {
 				t.Run(fmt.Sprint(name, " ", round), func(t *testing.T) {

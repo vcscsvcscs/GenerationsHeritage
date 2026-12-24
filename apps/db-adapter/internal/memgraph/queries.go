@@ -57,6 +57,21 @@ var SoftDeletePersonCypherQuery string
 //go:embed queries/hard_delete_person_by_id.cypher
 var HardDeletePersonCypherQuery string
 
+// Requires userId parameter.
+//
+// returns settings (null before anything was saved)
+//
+//go:embed queries/get_settings.cypher
+var GetSettingsCypherQuery string
+
+// Requires userId, props parameters. Writing to the person first makes concurrent saves conflict and retry,
+// so there is only ever one settings node.
+//
+// returns settings
+//
+//go:embed queries/update_settings.cypher
+var UpdateSettingsCypherQuery string
+
 // Requires id1, id2 parameters.
 //
 // returns relationship
