@@ -347,7 +347,8 @@ func AcceptRelationshipRequest(ctx context.Context, id string, userId int) neo4j
 			return nil, deleteErr
 		}
 
-		request.agreed = []int{userId, int(request.requestedBy)}
+		// Nobody is left to ask, so both ends of the link agreed, also those who did so earlier.
+		request.agreed = []int{userId, int(request.requestedBy), request.Id1, request.Id2}
 		_, err = request.create(ctx, tx)
 
 		return nil, err

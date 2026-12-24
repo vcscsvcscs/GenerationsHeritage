@@ -124,6 +124,7 @@ func testHealthAudience(t *testing.T, f *family) {
 	require.False(t, in(audience.Close, r.cousin))
 	require.False(t, in(audience.Family, hidden))
 	require.False(t, in(audience.Family, r.owner))
+	testAdminInAudience(t, f, termId, in)
 
 	f.call(t, http.MethodGet, audiencePath(r.owner), r.sibling, http.StatusForbidden, nil, nil)
 	f.call(t, http.MethodGet, audiencePath(r.owner), r.admin, http.StatusForbidden, nil, nil)
@@ -137,6 +138,20 @@ func testHealthAudience(t *testing.T, f *family) {
 		return target.manager == r.grandmother
 	})
 	check()
+}
+
+// testAdminInAudience covers an aunt who is not in the tree of someone with a login, but sees them as their admin.
+func testAdminInAudience(t *testing.T, f *family, termId string, in func([]api.EventPerson, int) bool) {
+	niece := f.relative(t, f.me, "niece", asChild)
+	f.admin(t, http.MethodPost, f.me, niece, f.sibling, http.StatusOK)
+	f.claim(t, f.me, niece)
+	f.consent(t, niece)
+	for _, visibility := range everything {
+		f.addRecord(t, niece, niece, recordFields(termId, visibility))
+	}
+
+	audience := f.checkAudience(t, niece, niece, []int{f.me, f.sibling, f.outsider})
+	require.True(t, in(audience.Family, f.sibling))
 }
 
 // testRelativesOfOwner checks that nobody adds relatives to someone with a login for them.
@@ -190,6 +205,17 @@ func (f *family) seenLevels(t *testing.T, userId, personId int) []api.HealthVisi
 	return levels
 }
 
+// addChild is relative for an admin adding a child to someone else.
+func (f *family) addChild(t *testing.T, adminId, personId int, name string) int {
+	t.Helper()
+
+	body := f.post(t, f.url("/person_and_relationship/%d", personId), adminId, map[string]any{
+		keyPerson: personPayload(name), keyType: asChild, keyRelationship: map[string]any{},
+	})
+
+	return int(body["person"].(map[string]any)["Id"].(float64))
+}
+
 // testAutomaticSiblings checks that two people with a login only become siblings if both agree.
 func testAutomaticSiblings(t *testing.T, f *family) {
 	owner := f.login(t, "owner")
@@ -200,8 +226,8 @@ func testAutomaticSiblings(t *testing.T, f *family) {
 	}
 	mother := f.relative(t, owner, "mother", asParent)
 
-	newborn := f.relative(t, mother, "newborn", asChild)
-	require.Equal(t, "Sibling", f.link(t, owner, owner, newborn).Type, "without a login they are linked at once")
+	newborn := f.addChild(t, owner, mother, "newborn")
+	require.Equal(t, "Sibling", f.link(t, owner, owner, newborn).Type, "who adds them agrees")
 
 	// Saying "I am a child of your parent" makes them family, not siblings.
 	claims := f.unrelatedAdmin(t, owner, mother, "claims-to-be-a-child")
@@ -237,6 +263,40 @@ func testAutomaticSiblings(t *testing.T, f *family) {
 	require.ElementsMatch(t, familyLevels, f.seenLevels(t, declined, owner))
 
 	testSiblingsThroughRequest(t, f, termId)
+	testSiblingAttacks(t, f, termId)
+}
+
+// testSiblingAttacks covers an admin of someone's parent making a profile their sibling and then claiming it.
+func testSiblingAttacks(t *testing.T, f *family, termId string) {
+	owner := f.login(t, "attacked")
+	f.consent(t, owner)
+	for _, visibility := range everything {
+		f.addRecord(t, owner, owner, recordFields(termId, visibility))
+	}
+	mother := f.relative(t, owner, "attacked-mother", asParent)
+	newborn := f.addChild(t, owner, mother, "attacked-newborn")
+	admin := f.unrelatedAdmin(t, owner, mother, "attacker")
+
+	// A new child is a sibling of those without a login at once, but the one with a login is asked.
+	added := f.addChild(t, admin, mother, "added-child")
+	require.Equal(t, "Sibling", f.link(t, admin, added, newborn).Type)
+	open := f.requests(t, owner)
+	require.Len(t, open, 1)
+	require.True(t, open[0].CanAnswer)
+	require.True(t, f.requests(t, admin)[0].CanWithdraw)
+	f.call(t, http.MethodDelete, "/relationship-request/"+open[0].Id, admin, http.StatusOK, nil, nil)
+	require.Empty(t, f.requests(t, owner))
+
+	fake := f.addChild(t, admin, mother, "fake-child")
+	f.claim(t, admin, fake)
+	require.ElementsMatch(t, familyLevels, f.seenLevels(t, fake, owner))
+
+	// The same with a profile that was managed already.
+	managed := f.relative(t, admin, "managed-dummy", "spouse")
+	f.connect(t, admin, mother, managed, http.StatusOK, asChild)
+	f.claim(t, admin, managed)
+	require.ElementsMatch(t, familyLevels, f.seenLevels(t, managed, owner))
+	require.Empty(t, f.requests(t, owner), "claiming drops what did not wait for the claimed person")
 }
 
 // testSiblingsThroughRequest covers the sibling links that follow when a parent link is accepted.

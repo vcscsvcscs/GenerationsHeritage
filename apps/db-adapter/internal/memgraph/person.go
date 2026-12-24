@@ -66,7 +66,7 @@ func CreatePersonAndRelationship(
 			return nil, err
 		}
 
-		relationships, err := relate(ctx, id, newId, *added.Type, added.Relationship)(tx)
+		relationships, err := relate(ctx, userId, id, newId, *added.Type, added.Relationship)(tx)
 		if err != nil {
 			return nil, err
 		}
@@ -77,14 +77,14 @@ func CreatePersonAndRelationship(
 
 // relate links newId to id as the given kind of relative.
 func relate(
-	ctx context.Context, id, newId int, kind api.CreatePersonAndRelationshipJSONBodyType,
+	ctx context.Context, userId, id, newId int, kind api.CreatePersonAndRelationshipJSONBodyType,
 	relationship api.FamilyRelationship,
 ) neo4j.ManagedTransactionWork {
 	switch kind {
 	case api.CreatePersonAndRelationshipJSONBodyTypeChild:
-		return CreateChildParentRelationship(ctx, newId, id, relationship)
+		return CreateChildParentRelationship(ctx, newId, id, relationship, userId)
 	case api.CreatePersonAndRelationshipJSONBodyTypeParent:
-		return CreateChildParentRelationship(ctx, id, newId, relationship)
+		return CreateChildParentRelationship(ctx, id, newId, relationship, userId)
 	case api.CreatePersonAndRelationshipJSONBodyTypeSibling:
 		return CreateSiblingRelationship(ctx, id, newId, relationship)
 	default:

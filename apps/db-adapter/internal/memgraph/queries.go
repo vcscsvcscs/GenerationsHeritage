@@ -134,9 +134,9 @@ var CreateChildParentRelationshipCypherQuery string
 //go:embed queries/create_sibling_relationships_based_on_parent.cypher
 var CreateSiblingRelationshipsBasedOnParentCypherQuery string
 
-// Requires childId, parentId parameters. These are not linked without asking.
+// Requires childId, parentId, agreed (ids) parameters. These are the siblings not linked without asking.
 //
-// returns siblings (ids of those with a login, if the child has one too)
+// returns siblings (id, awaiting: who of the two has a login and did not agree), child_has_login (same for each)
 //
 //go:embed queries/get_siblings_with_login_by_parent.cypher
 var GetSiblingsWithLoginByParentCypherQuery string

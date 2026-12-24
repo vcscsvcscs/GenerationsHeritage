@@ -142,8 +142,9 @@ func setLineage(ctx context.Context, tx neo4j.ManagedTransaction, id1, id2 int, 
 	return nil
 }
 
-// CreateChildParentRelationship links the child to the parent and to the other children of the parent. Siblings who
-// both have a login are only linked right away if the other one is among agreed, otherwise they are asked.
+// CreateChildParentRelationship links the child to the parent and to the other children of the parent. Siblings are
+// only linked right away if each of the two who has a login is among agreed, otherwise those are asked. agreed starts
+// with the acting user.
 func CreateChildParentRelationship(
 	ctx context.Context, childId, parentId int, relationship api.FamilyRelationship, agreed ...int,
 ) neo4j.ManagedTransactionWork {
@@ -162,6 +163,7 @@ func CreateChildParentRelationship(
 		siblingResult, err := tx.Run(ctx, CreateSiblingRelationshipsBasedOnParentCypherQuery, map[string]any{
 			"childId":  childId,
 			"parentId": parentId,
+			"agreed":   append([]int{}, agreed...),
 		})
 		if err != nil {
 			return nil, err
@@ -193,37 +195,44 @@ func CreateChildParentRelationship(
 			}
 		}
 
-		asked, err := linkSiblingsWithLogin(ctx, tx, childId, parentId, agreed)
-
-		return append(relationships, asked...), err
+		return relationships, askSiblings(ctx, tx, childId, parentId, agreed)
 	}
 }
 
-// linkSiblingsWithLogin returns the links it made. The child agreed to the parent already.
-func linkSiblingsWithLogin(
-	ctx context.Context, tx neo4j.ManagedTransaction, childId, parentId int, agreed []int,
-) ([]any, error) {
+// askSiblings stores a request for every sibling link that needs someone's agreement first.
+func askSiblings(ctx context.Context, tx neo4j.ManagedTransaction, childId, parentId int, agreed []int) error {
 	record, err := runSingle(ctx, tx, GetSiblingsWithLoginByParentCypherQuery, map[string]any{
-		"childId": childId, "parentId": parentId,
+		"childId": childId, "parentId": parentId, "agreed": append([]int{}, agreed...),
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	links := []any{}
-	for _, raw := range recordList(record, "siblings") {
-		id, _ := raw.(int64)
+	siblings := recordList(record, "siblings")
+	if len(siblings) == 0 {
+		return nil
+	}
+
+	requestedBy, err := siblingRequester(ctx, tx, childId, recordList(record, "child_has_login")[0] == true, agreed)
+	if err != nil {
+		return err
+	}
+
+	for _, raw := range siblings {
+		entry, _ := raw.(map[string]any)
+		id, _ := entry["id"].(int64)
+		awaiting, _ := entry["awaiting"].([]any)
 		sibling := int(id)
 
 		related, err := lockPeople(ctx, tx, childId, sibling)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
 		// An open or declined request stays as it is.
 		requests, err := requestsOf(ctx, tx, []any{int64(childId)})
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if related || slices.ContainsFunc(requests, func(r relationshipRequest) bool {
 			return r.Id1 == sibling || r.Id2 == sibling
@@ -232,23 +241,41 @@ func linkSiblingsWithLogin(
 		}
 
 		added := &NewRelationship{Id1: childId, Id2: sibling, Type: api.RelationshipTypeSibling}
-		if !slices.Contains(agreed, sibling) {
-			if failed := storeRequest(ctx, tx, added, []any{id}, int64(childId)); failed != nil {
-				return nil, failed
-			}
+		if err := storeRequest(ctx, tx, added, awaiting, requestedBy); err != nil {
+			return err
+		}
+	}
 
+	return nil
+}
+
+// siblingRequester is who can withdraw the request: the child, or without a login the one who acted for it,
+// preferring someone who manages the child since others do not get to see the request.
+func siblingRequester(
+	ctx context.Context, tx neo4j.ManagedTransaction, childId int, childHasLogin bool, agreed []int,
+) (int64, error) {
+	if childHasLogin || len(agreed) == 0 {
+		return int64(childId), nil
+	}
+
+	for _, id := range agreed {
+		if id == childId {
 			continue
 		}
 
-		created, err := CreateSiblingRelationship(ctx, childId, sibling, added.Props)(tx)
-		if err != nil {
-			return nil, err
+		viewer, err := getViewer(ctx, tx, id)
+		if errors.Is(err, ErrProfileNotVisible) {
+			continue
+		} else if err != nil {
+			return 0, err
 		}
-		relationships, _ := created.([]any)
-		links = append(links, relationships...)
+
+		if viewer.manages(int64(childId)) {
+			return int64(id), nil
+		}
 	}
 
-	return links, nil
+	return int64(agreed[0]), nil
 }
 
 func CreateSiblingRelationship( //nolint:dupl // this is not worth fixing

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"slices"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
@@ -34,21 +35,30 @@ func GetHealthAudience(ctx context.Context, personId, userId int) neo4j.ManagedT
 			return nil, err
 		}
 
+		record, err := runSingle(ctx, tx, GetAdminsWithLoginCypherQuery, params)
+		if err != nil {
+			return nil, err
+		}
+		admins := map[int64]person{}
+		for _, raw := range recordList(record, "people") {
+			props, _ := raw.(map[string]any)
+			admin := personFromMap(props)
+			admins[admin.id] = admin
+		}
+
+		relationships := []any{}
+		for _, links := range recordList(network, "relationships") {
+			list, _ := links.([]any)
+			relationships = append(relationships, list...)
+		}
+
 		closeOnes, family := map[int64]person{}, map[int64]person{}
-		audienceByKinship(int64(personId), recordList(network, "relationships"), recordList(network, "people"),
-			closeOnes, family)
+		audienceByKinship(int64(personId), relationships, recordList(network, "people"), admins, closeOnes, family)
 
 		// Someone else managing the records means that the person has no login, so their admins see everything.
 		if userId != personId {
-			record, err := runSingle(ctx, tx, GetAdminsWithLoginCypherQuery, params)
-			if err != nil {
-				return nil, err
-			}
-			for _, raw := range recordList(record, "people") {
-				props, _ := raw.(map[string]any)
-				admin := personFromMap(props)
-				closeOnes[admin.id], family[admin.id] = admin, admin
-			}
+			maps.Copy(closeOnes, admins)
+			maps.Copy(family, admins)
 		}
 
 		return &api.HealthAudience{Close: audienceList(closeOnes), Family: audienceList(family)}, nil
@@ -168,9 +178,13 @@ func (k *kinship) shownTo() func(viewer int64) bool {
 }
 
 // audienceByKinship adds those with a login who are let in because of how they are related. people are those of the
-// network who are not deleted.
-func audienceByKinship(personId int64, relationships, people []any, closeOnes, family map[int64]person) {
+// network who are not deleted. An admin of the person sees their profile without being in the same tree.
+func audienceByKinship(
+	personId int64, relationships, people []any, admins, closeOnes, family map[int64]person,
+) {
 	k := &kinship{links: linksOf(relationships), alive: map[int64]person{}, person: personId}
+	// Access reads these from the viewer's side.
+	k.links.siblings, k.links.spouses = bothWays(k.links.siblings), bothWays(k.links.spouses)
 	for _, raw := range people {
 		props, _ := raw.(map[string]any)
 		p := personFromMap(props)
@@ -183,8 +197,22 @@ func audienceByKinship(personId int64, relationships, people []any, closeOnes, f
 		case id == personId || !p.hasLogin:
 		case direct[id]:
 			closeOnes[id], family[id] = p, p
-		case related[id] && shown(id):
-			family[id] = p
+		case related[id]:
+			if _, isAdmin := admins[id]; isAdmin || shown(id) {
+				family[id] = p
+			}
 		}
 	}
+}
+
+func bothWays(links map[int64][]int64) map[int64][]int64 {
+	both := map[int64][]int64{}
+	for from, list := range links {
+		for _, to := range list {
+			both[from] = append(both[from], to)
+			both[to] = append(both[to], from)
+		}
+	}
+
+	return both
 }
