@@ -469,6 +469,7 @@ func TestDeleteRecipeRelationship(t *testing.T) {
 				mockTx := new(mock.Transaction)
 				mockResult := new(mock.Result)
 				mockResult.On("Peek", context.Background()).Return(false, nil)
+				mockResult.On("Err").Return(nil)
 				mockTx.On("Run", context.Background(), DeleteRecipeRelationshipCypherQuery, map[string]any{
 					"personId": 1,
 					"recipeId": 2,

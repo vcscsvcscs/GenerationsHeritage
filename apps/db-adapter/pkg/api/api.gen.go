@@ -6,6 +6,7 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/oapi-codegen/runtime"
@@ -101,13 +102,36 @@ const (
 	CreatePersonAndRelationshipJSONBodyTypeSpouse  CreatePersonAndRelationshipJSONBodyType = "spouse"
 )
 
+// AccountExport Everything about the user. Other people appear by name only.
+type AccountExport struct {
+	Comments             []map[string]interface{} `json:"comments"`
+	EventInvites         []map[string]interface{} `json:"event_invites"`
+	ExportedAt           time.Time                `json:"exported_at"`
+	FormatVersion        int                      `json:"format_version"`
+	LifeEvents           []map[string]interface{} `json:"life_events"`
+	Likes                []map[string]interface{} `json:"likes"`
+	ManagedProfiles      []string                 `json:"managed_profiles"`
+	Profile              map[string]interface{}   `json:"profile"`
+	ProfileAdmins        []string                 `json:"profile_admins"`
+	Recipes              []map[string]interface{} `json:"recipes"`
+	RelationshipRequests []map[string]interface{} `json:"relationship_requests"`
+	Relationships        []map[string]interface{} `json:"relationships"`
+	Settings             map[string]interface{}   `json:"settings"`
+}
+
 // Admin defines model for Admin.
 type Admin struct {
-	AdminSince *int      `json:"adminSince,omitempty"`
-	FirstName  *string   `json:"first_name,omitempty"`
-	Id         *int      `json:"id,omitempty"`
-	Label      *[]string `json:"label,omitempty"`
-	LastName   *string   `json:"last_name,omitempty"`
+	AdminSince *int    `json:"adminSince,omitempty"`
+	FirstName  *string `json:"first_name,omitempty"`
+
+	// HasLogin Only they can add admins or delete the profile. Only set in managed profiles.
+	HasLogin *bool `json:"has_login,omitempty"`
+
+	// HasOtherAdmin Someone else with a login manages the profile too. Only set in managed profiles.
+	HasOtherAdmin *bool     `json:"has_other_admin,omitempty"`
+	Id            *int      `json:"id,omitempty"`
+	Label         *[]string `json:"label,omitempty"`
+	LastName      *string   `json:"last_name,omitempty"`
 }
 
 // AdminRelationship defines model for AdminRelationship.
@@ -168,6 +192,15 @@ type CookbookEntry struct {
 
 	// Relationship Likes relationship of added_by, null if added_by only created the recipe
 	Relationship *Likes `json:"relationship"`
+}
+
+// DeletedContent What was deleted along with a person, so that its media can be deleted too.
+type DeletedContent struct {
+	// DeletedLifeEvents Ids of the life events nobody else took part in
+	DeletedLifeEvents []string `json:"deleted_life_events"`
+
+	// DeletedRecipes Ids of the recipes nobody else was connected to
+	DeletedRecipes []int `json:"deleted_recipes"`
 }
 
 // EventLocation defines model for EventLocation.
@@ -359,6 +392,7 @@ type OptimizedPersonNode struct {
 	Born           *openapi_types.Date               `json:"born,omitempty"`
 	Died           *openapi_types.Date               `json:"died"`
 	FirstName      *string                           `json:"first_name,omitempty"`
+	HasLogin       *bool                             `json:"has_login,omitempty"`
 	Id             *int                              `json:"id,omitempty"`
 	Labels         *[]string                         `json:"labels,omitempty"`
 	LastName       *string                           `json:"last_name,omitempty"`
@@ -651,6 +685,16 @@ type DbtypeRelationship struct {
 	StartElementId *string             `json:"StartElementId,omitempty"`
 	StartId        *int                `json:"StartId,omitempty"`
 	Type           *string             `json:"Type"`
+}
+
+// DeleteAccountParams defines parameters for DeleteAccount.
+type DeleteAccountParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// ExportAccountParams defines parameters for ExportAccount.
+type ExportAccountParams struct {
+	XUserID int `json:"X-User-ID"`
 }
 
 // GetProfileAdminsParams defines parameters for GetProfileAdmins.
@@ -1068,6 +1112,12 @@ type UpdateSettingsJSONRequestBody = UserSettingsChanges
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// Delete the account of the user
+	// (DELETE /account)
+	DeleteAccount(c *gin.Context, params DeleteAccountParams)
+	// Everything stored about the user
+	// (GET /account/export)
+	ExportAccount(c *gin.Context, params ExportAccountParams)
 	// Get profile Admins
 	// (GET /admin/{id1})
 	GetProfileAdmins(c *gin.Context, id1 int, params GetProfileAdminsParams)
@@ -1252,6 +1302,90 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(c *gin.Context)
+
+// DeleteAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAccount(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteAccount(c, params)
+}
+
+// ExportAccount operation middleware
+func (siw *ServerInterfaceWrapper) ExportAccount(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ExportAccount(c, params)
+}
 
 // GetProfileAdmins operation middleware
 func (siw *ServerInterfaceWrapper) GetProfileAdmins(c *gin.Context) {
@@ -4137,6 +4271,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 		ErrorHandler:       errorHandler,
 	}
 
+	router.DELETE(options.BaseURL+"/account", wrapper.DeleteAccount)
+	router.GET(options.BaseURL+"/account/export", wrapper.ExportAccount)
 	router.GET(options.BaseURL+"/admin/:id1", wrapper.GetProfileAdmins)
 	router.DELETE(options.BaseURL+"/admin/:id1/:id2", wrapper.DeleteAdminRelationship)
 	router.GET(options.BaseURL+"/admin/:id1/:id2", wrapper.GetAdminRelationship)

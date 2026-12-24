@@ -72,5 +72,8 @@ docker compose run --rm memgraph-restore 2026-W52
 docker compose up -d
 ```
 
+People registered after the backup was made lose their ids to whoever registers next, so clear the `GH_SESSIONS`
+KV namespace after a restore, or their sessions would open someone else's account.
+
 The ids of people stay the same, which matters because the photos are stored under them. That is also why the
 backup is a snapshot: importing a `DUMP DATABASE` export gives everyone a new id.

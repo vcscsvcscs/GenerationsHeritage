@@ -25,9 +25,9 @@ func TestAdminAndPersonLookupsReportNotFound(t *testing.T) {
 		require.Equal(t, map[string]any{"relationship": "rel"}, result)
 	})
 
-	t.Run("create admin relationship", func(t *testing.T) {
-		params := map[string]any{"id1": 2, "id2": 1}
-		_, err := CreateAdminRelationship(context.Background(), 1, 2)(txRunning(CreateAdminRelationshipCypherQuery, params, emptyResult()))
+	t.Run("create admin relationship as a missing user", func(t *testing.T) {
+		tx := txRunning(GetViewerCypherQuery, map[string]any{"id": 1}, emptyResult())
+		_, err := CreateAdminRelationship(context.Background(), 1, 2, 1)(tx)
 
 		require.ErrorIs(t, err, ErrNotFound)
 	})

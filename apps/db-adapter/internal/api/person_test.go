@@ -36,7 +36,7 @@ func TestCreatePerson(t *testing.T) {
 		mockDriver.On("NewSession", mock.Anything, mock.Anything).Return(mockSession)
 		mockSession.On("BeginTransaction", mock.Anything, mock.Anything).Return(mockTransaction, nil)
 		mockTransaction.On("Run", mock.Anything, memgraph.CreatePersonCypherQuery, mock.Anything).Return(mockResult, nil).Once()
-		mockTransaction.On("Run", mock.Anything, memgraph.CreateAdminRelationshipCypherQuery, mock.Anything).Return(nil, nil).Once()
+		mockTransaction.On("Run", mock.Anything, memgraph.CreateAdminRelationshipCypherQuery, mock.Anything).Return(mockResult, nil).Once()
 		mockTransaction.On("Commit", mock.Anything).Return(nil)
 		mockSession.On("Close", mock.Anything).Return(nil)
 		mockTransaction.On("Close", mock.Anything).Return(nil)

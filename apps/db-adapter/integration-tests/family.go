@@ -60,7 +60,7 @@ func (f *family) url(format string, args ...any) string {
 
 func personPayload(name string) map[string]any {
 	return map[string]any{
-		"first_name": name, "last_name": "Test", "born": "1990-06-01", "limit": 100,
+		keyFirstName: name, "last_name": "Test", "born": "1990-06-01", "limit": 100,
 		"mothers_first_name": "Mary", "mothers_last_name": "Smith", "email": name + "@example.com",
 	}
 }
@@ -88,7 +88,7 @@ func (f *family) relative(t *testing.T, userId int, name, relation string) int {
 	t.Helper()
 
 	body := f.post(t, f.url("/person_and_relationship/%d", userId), userId, map[string]any{
-		"person": personPayload(name), keyType: relation, keyRelationship: map[string]any{keyVerified: true},
+		keyPerson: personPayload(name), keyType: relation, keyRelationship: map[string]any{keyVerified: true},
 	})
 
 	return int(body["person"].(map[string]any)["Id"].(float64))

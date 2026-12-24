@@ -29,6 +29,7 @@ RETURN collect({
   born: ppl.born,
   biological_sex: ppl.biological_sex,
   died: ppl.died,
-  profile_picture: ppl.profile_picture
+  profile_picture: ppl.profile_picture,
+  has_login: coalesce(ppl.google_id, "") <> ""
 }) as people, 
 relationships;  

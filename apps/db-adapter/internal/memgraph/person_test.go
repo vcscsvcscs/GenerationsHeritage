@@ -92,22 +92,23 @@ func TestHardDeletePerson(t *testing.T) {
 		name           string
 	}{
 		{
-			name: "Successful case",
+			name: "Nothing was soft deleted",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
+				mockLogin(mockTx, false)
 				mockResult := new(mock.Result)
 				mockResult.On("Peek", context.Background()).Return(false, nil)
 				mockResult.On("Err").Return(nil)
 				mockTx.On("Run", context.Background(), HardDeletePersonCypherQuery, map[string]any{"id": 123}).Return(mockResult, nil)
 				return mockTx
 			},
-			expectedResult: []any{},
-			expectedError:  nil,
+			expectedError: ErrInvalidTransition,
 		},
 		{
 			name: "Error during Run",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
+				mockLogin(mockTx, false)
 				mockTx.On("Run", context.Background(), HardDeletePersonCypherQuery, map[string]any{"id": 123}).Return(nil, errors.New("run error"))
 				return mockTx
 			},
@@ -118,14 +119,15 @@ func TestHardDeletePerson(t *testing.T) {
 			name: "Deleted events",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
+				mockLogin(mockTx, false)
 				mockResult := new(mock.Result)
 				mockResult.On("Peek", context.Background()).Return(true, nil)
 				mockResult.On("Single", context.Background()).Return(
-					&neo4j.Record{Keys: []string{"deletedEvents"}, Values: []any{[]any{"event"}}}, nil)
+					&neo4j.Record{Keys: []string{"deletedEvents", "deletedRecipes"}, Values: []any{[]any{"event"}, []any{int64(7)}}}, nil)
 				mockTx.On("Run", context.Background(), HardDeletePersonCypherQuery, map[string]any{"id": 123}).Return(mockResult, nil)
 				return mockTx
 			},
-			expectedResult: []any{"event"},
+			expectedResult: &HardDeleted{Events: []any{"event"}, Recipes: []any{int64(7)}},
 		},
 	}
 
@@ -135,7 +137,7 @@ func TestHardDeletePerson(t *testing.T) {
 			id := 123
 
 			mockTx := tc.mockTxSetup()
-			work := HardDeletePerson(ctx, id)
+			work := HardDeletePerson(ctx, id, id)
 			result, err := work(mockTx)
 
 			if tc.expectedError != nil {
@@ -165,6 +167,7 @@ func TestUpdatePerson(t *testing.T) {
 					Values: []any{map[string]any{"updatedKey": "updatedValue"}},
 					Keys:   []string{"person"},
 				}
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(mockRecord, nil)
 				mockTx.On("Run", context.Background(), UpdatePersonCypherQuery, map[string]any{
 					"id":    123,
@@ -193,6 +196,7 @@ func TestUpdatePerson(t *testing.T) {
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
 				mockResult := new(mock.Result)
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(nil, errors.New("single error"))
 				mockTx.On("Run", context.Background(), UpdatePersonCypherQuery, map[string]any{
 					"id":    123,
@@ -237,11 +241,13 @@ func TestSoftDeletePerson(t *testing.T) {
 			name: "Successful case",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
+				mockLogin(mockTx, false)
 				mockResult := new(mock.Result)
 				mockRecord := &neo4j.Record{
 					Values: []any{"deletedValue"},
 					Keys:   []string{"deletedKey"},
 				}
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(mockRecord, nil)
 				mockTx.On("Run", context.Background(), SoftDeletePersonCypherQuery, map[string]any{
 					"id": 123,
@@ -255,6 +261,7 @@ func TestSoftDeletePerson(t *testing.T) {
 			name: "Error during Run",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
+				mockLogin(mockTx, false)
 				mockTx.On("Run", context.Background(), SoftDeletePersonCypherQuery, map[string]any{
 					"id": 123,
 				}).Return(nil, errors.New("run error"))
@@ -267,7 +274,9 @@ func TestSoftDeletePerson(t *testing.T) {
 			name: "Error during Single",
 			mockTxSetup: func() *mock.Transaction {
 				mockTx := new(mock.Transaction)
+				mockLogin(mockTx, false)
 				mockResult := new(mock.Result)
+				mockResult.On("Peek", context.Background()).Return(true)
 				mockResult.On("Single", context.Background()).Return(nil, errors.New("single error"))
 				mockTx.On("Run", context.Background(), SoftDeletePersonCypherQuery, map[string]any{
 					"id": 123,
@@ -285,7 +294,7 @@ func TestSoftDeletePerson(t *testing.T) {
 			id := 123
 
 			mockTx := tc.mockTxSetup()
-			work := SoftDeletePerson(ctx, id)
+			work := SoftDeletePerson(ctx, id, id)
 			result, err := work(mockTx)
 
 			if tc.expectedError != nil {
@@ -296,5 +305,29 @@ func TestSoftDeletePerson(t *testing.T) {
 				require.Equal(t, tc.expectedResult, result)
 			}
 		})
+	}
+}
+
+// mockLogin answers the login check that comes before a person is deleted.
+func mockLogin(mockTx *mock.Transaction, hasLogin bool) {
+	mockResult := new(mock.Result)
+	mockResult.On("Peek", context.Background()).Return(true)
+	mockResult.On("Single", context.Background()).Return(
+		&neo4j.Record{Keys: []string{"has_login"}, Values: []any{hasLogin}}, nil)
+	mockTx.On("Run", context.Background(), LockPersonLoginCypherQuery, map[string]any{"id": 123}).Return(mockResult, nil)
+}
+
+func TestOnlyTheOwnerDeletesAProfileWithLogin(t *testing.T) {
+	for _, work := range []neo4j.ManagedTransactionWork{
+		SoftDeletePerson(context.Background(), 123, 1),
+		HardDeletePerson(context.Background(), 123, 1),
+	} {
+		mockTx := new(mock.Transaction)
+		mockLogin(mockTx, true)
+
+		_, err := work(mockTx)
+
+		require.ErrorIs(t, err, ErrForbidden)
+		mockTx.AssertExpectations(t)
 	}
 }

@@ -750,6 +750,36 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "Only the person themselves may do this",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Person not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -872,6 +902,13 @@
                                                 "type": "string"
                                             },
                                             "description": "Ids of the life events nobody else took part in"
+                                        },
+                                        "deleted_recipes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            },
+                                            "description": "Ids of the recipes nobody else was connected to"
                                         }
                                     }
                                 }
@@ -895,6 +932,51 @@
                     },
                     "500": {
                         "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only the person themselves may do this",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Person not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The person was not soft deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2331,7 +2413,7 @@
                         }
                     },
                     "400": {
-                        "description": "Bad request",
+                        "description": "The new admin has no login",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2377,6 +2459,21 @@
                     },
                     "500": {
                         "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not allowed",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2469,6 +2566,36 @@
                     },
                     "500": {
                         "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only the person themselves may remove others once they have a login",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Person not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3078,7 +3205,23 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Relationship with recipe deleted"
+                        "description": "Relationship with recipe deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "description": {
+                                            "type": "string"
+                                        },
+                                        "deleted_recipe": {
+                                            "type": "integer",
+                                            "description": "Id of the recipe, deleted as nobody was connected to it anymore"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "description": "Bad request",
@@ -5089,6 +5232,122 @@
                     }
                 }
             }
+        },
+        "/account": {
+            "delete": {
+                "summary": "Delete the account of the user",
+                "operationId": "deleteAccount",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeletedContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/account/export": {
+            "get": {
+                "summary": "Everything stored about the user",
+                "operationId": "exportAccount",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountExport"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -5606,6 +5865,9 @@
                     "profile_picture": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "has_login": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -5894,6 +6156,14 @@
                     },
                     "last_name": {
                         "type": "string"
+                    },
+                    "has_login": {
+                        "type": "boolean",
+                        "description": "Only they can add admins or delete the profile. Only set in managed profiles."
+                    },
+                    "has_other_admin": {
+                        "type": "boolean",
+                        "description": "Someone else with a login manages the profile too. Only set in managed profiles."
                     }
                 }
             },
@@ -6648,6 +6918,127 @@
                     "health_consent_at": {
                         "type": "integer",
                         "description": "Unix timestamp in seconds"
+                    }
+                }
+            },
+            "DeletedContent": {
+                "type": "object",
+                "required": [
+                    "deleted_life_events",
+                    "deleted_recipes"
+                ],
+                "description": "What was deleted along with a person, so that its media can be deleted too.",
+                "properties": {
+                    "deleted_life_events": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Ids of the life events nobody else took part in"
+                    },
+                    "deleted_recipes": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "Ids of the recipes nobody else was connected to"
+                    }
+                }
+            },
+            "AccountExport": {
+                "type": "object",
+                "description": "Everything about the user. Other people appear by name only.",
+                "required": [
+                    "format_version",
+                    "exported_at",
+                    "profile",
+                    "settings",
+                    "relationships",
+                    "life_events",
+                    "comments",
+                    "recipes",
+                    "managed_profiles",
+                    "profile_admins",
+                    "relationship_requests",
+                    "likes",
+                    "event_invites"
+                ],
+                "properties": {
+                    "format_version": {
+                        "type": "integer"
+                    },
+                    "exported_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "profile": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "settings": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "relationships": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "life_events": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "comments": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "recipes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "managed_profiles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "profile_admins": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "relationship_requests": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "likes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "event_invites": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
                     }
                 }
             }

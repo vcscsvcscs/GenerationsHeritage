@@ -195,6 +195,7 @@ func CreateRecipeRelationship(
 	}
 }
 
+// DeleteRecipeRelationship returns the id (int64) of the recipe if it was deleted, as nobody was connected anymore.
 func DeleteRecipeRelationship(ctx context.Context, personId, recipeId int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, DeleteRecipeRelationshipCypherQuery, map[string]any{
@@ -205,11 +206,18 @@ func DeleteRecipeRelationship(ctx context.Context, personId, recipeId int) neo4j
 			return nil, err
 		}
 
-		if result.Peek(ctx) {
-			return nil, fmt.Errorf("record was returned when it wasn't supposed to happen")
+		if !result.Peek(ctx) {
+			return nil, result.Err()
 		}
 
-		return nil, nil
+		record, err := result.Single(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		deleted, _ := record.Get("deleted")
+
+		return deleted, nil
 	}
 }
 

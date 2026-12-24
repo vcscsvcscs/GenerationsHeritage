@@ -13,6 +13,9 @@ import (
 	"github.com/vcscsvcscs/GenerationsHeritage/apps/db-adapter/pkg/api"
 )
 
+// profileComment is the relationship type of a comment on a profile.
+const profileComment = "Comment"
+
 // CommentTarget is something people can leave one comment each on.
 type CommentTarget struct {
 	id any
@@ -23,7 +26,7 @@ type CommentTarget struct {
 // ProfileComments targets a person's profile.
 func ProfileComments(personId int) CommentTarget {
 	return CommentTarget{
-		id: int64(personId), pattern: "(target:Person)", condition: "id(target) = $targetId", relationship: "Comment",
+		id: int64(personId), pattern: "(target:Person)", condition: "id(target) = $targetId", relationship: profileComment,
 	}
 }
 

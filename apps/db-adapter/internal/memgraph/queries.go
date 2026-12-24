@@ -52,10 +52,51 @@ var SoftDeletePersonCypherQuery string
 
 // Requires id parameter.
 //
-// returns deletedEvents (ids of the life events nobody else took part in)
+// returns deletedEvents and deletedRecipes (ids of what nobody else is connected to)
 //
 //go:embed queries/hard_delete_person_by_id.cypher
 var HardDeletePersonCypherQuery string
+
+// Requires id parameter. Writing to the node makes concurrent claims of the profile conflict and retry.
+//
+// returns has_login
+//
+//go:embed queries/lock_person_login.cypher
+var LockPersonLoginCypherQuery string
+
+// Requires userId parameter.
+//
+//go:embed queries/delete_requests_by_requester.cypher
+var DeleteRequestsByRequesterCypherQuery string
+
+// Requires userId parameter.
+//
+// returns profile, settings (null before anything was saved)
+//
+//go:embed queries/get_export_profile.cypher
+var GetExportProfileCypherQuery string
+
+// The other export queries require a userId parameter and return entries.
+// They are separate, as collected lists with nulls in them do not group together.
+var (
+	//go:embed queries/get_export_relationships.cypher
+	GetExportRelationshipsCypherQuery string
+	//go:embed queries/get_export_comments.cypher
+	GetExportCommentsCypherQuery string
+	//go:embed queries/get_export_recipes.cypher
+	GetExportRecipesCypherQuery string
+	//go:embed queries/get_export_likes.cypher
+	GetExportLikesCypherQuery string
+	//go:embed queries/get_export_requests.cypher
+	GetExportRequestsCypherQuery string
+)
+
+// Requires userId, recipeIds parameters. The same rule as could_see_recipe.cypher, for many recipes at once.
+//
+// returns ids
+//
+//go:embed queries/get_visible_recipes.cypher
+var GetVisibleRecipesCypherQueryTemplate string
 
 // Requires userId parameter.
 //

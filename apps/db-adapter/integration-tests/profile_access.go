@@ -49,7 +49,7 @@ func (f *family) add(t *testing.T, userId, personId int, relation string) int {
 
 	name := "access-" + uuid.NewString()
 	body := f.post(t, f.url("/person_and_relationship/%d", personId), userId, map[string]any{
-		"person": personPayload(name), keyType: relation, keyRelationship: map[string]any{keyVerified: true},
+		keyPerson: personPayload(name), keyType: relation, keyRelationship: map[string]any{keyVerified: true},
 	})
 
 	return int(body["person"].(map[string]any)["Id"].(float64))
@@ -69,6 +69,7 @@ func testDistantProfileAccess(t *testing.T, f *family) {
 	halfSibling := f.add(t, root, parent, "child")
 
 	manager := f.login(t, "access-manager")
+	f.relate(t, root, manager, "spouse")
 	f.post(t, f.url("/admin/%d/%d", uncleWife, manager), root, nil)
 
 	for name, check := range map[string]struct {

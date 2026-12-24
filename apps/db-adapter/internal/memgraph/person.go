@@ -76,7 +76,7 @@ func UpdatePerson(ctx context.Context, id int, person *api.PersonProperties) neo
 			return nil, err
 		}
 
-		record, err := result.Single(ctx)
+		record, err := singleOrNotFound(ctx, result)
 		if err != nil {
 			return nil, err
 		}
@@ -90,16 +90,15 @@ func UpdatePerson(ctx context.Context, id int, person *api.PersonProperties) neo
 	}
 }
 
-func SoftDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork {
+func SoftDeletePerson(ctx context.Context, id, userId int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
-		result, err := tx.Run(ctx, SoftDeletePersonCypherQuery, map[string]any{
-			"id": id,
-		})
-		if err != nil {
+		if err := requireOwnLogin(ctx, tx, id, userId); err != nil {
 			return nil, err
 		}
 
-		record, err := result.Single(ctx)
+		record, err := runSingle(ctx, tx, SoftDeletePersonCypherQuery, map[string]any{
+			"id": id,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -108,27 +107,51 @@ func SoftDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork 
 	}
 }
 
-// HardDeletePerson returns the ids ([]any) of the life events that were deleted because nobody else took part.
-func HardDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork {
+// HardDeleted is what was removed along with a person, so that the media can be deleted too.
+type HardDeleted struct {
+	// Events are the ids of the life events nobody else took part in, Recipes those nobody else was connected to.
+	Events, Recipes []any
+}
+
+// HardDeletePerson removes a soft deleted person and returns *HardDeleted.
+func HardDeletePerson(ctx context.Context, id, userId int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
-		result, err := tx.Run(ctx, HardDeletePersonCypherQuery, map[string]any{
-			"id": id,
-		})
-		if err != nil {
+		if err := requireOwnLogin(ctx, tx, id, userId); err != nil {
 			return nil, err
 		}
 
-		if !result.Peek(ctx) {
-			return []any{}, result.Err()
-		}
-
-		record, err := result.Single(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		return recordList(record, "deletedEvents"), nil
+		return hardDelete(ctx, tx, id)
 	}
+}
+
+func hardDelete(ctx context.Context, tx neo4j.ManagedTransaction, id int) (*HardDeleted, error) {
+	result, err := tx.Run(ctx, HardDeletePersonCypherQuery, map[string]any{
+		"id": id,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Only soft deleted people match. Answering with success would get the media of a living profile wiped.
+	if !result.Peek(ctx) {
+		if failed := result.Err(); failed != nil {
+			return nil, failed
+		}
+
+		return nil, ErrInvalidTransition
+	}
+
+	deleted := &HardDeleted{Events: []any{}, Recipes: []any{}}
+
+	record, err := result.Single(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	deleted.Events = append(deleted.Events, recordList(record, "deletedEvents")...)
+	deleted.Recipes = append(deleted.Recipes, recordList(record, "deletedRecipes")...)
+
+	return deleted, nil
 }
 
 // GetCloseFamilyMember returns ErrNotFound unless targetId is a blood relative or the spouse of userId.
