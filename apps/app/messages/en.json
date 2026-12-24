@@ -354,5 +354,11 @@
 	"delete_confirm_word": "DELETE",
 	"type_to_confirm": "To confirm, type {thing}",
 	"account_deleted": "Your account was deleted.",
-	"delete_orphans_no_handover": "Nobody would manage these profiles anymore. To hand them over, accept the notice and use the settings, or continue anyway."
+	"delete_orphans_no_handover": "Nobody would manage these profiles anymore. To hand them over, accept the notice and use the settings, or continue anyway.",
+	"lineage": "Kind of link",
+	"lineage_biological": "By birth",
+	"lineage_adoptive": "Adoptive",
+	"lineage_step": "Step",
+	"lineage_unknown": "Unknown",
+	"relationship_details_hidden": "Notes, and whether a link is by birth or adoption, are only shown to those who may see the detailed profile of both people."
 }

@@ -710,6 +710,13 @@ export interface components {
             Restricted?: boolean;
         };
         FamilyRelationship: {
+            /**
+             * @description Only on parent and child links, unset means biological. Only sent with the notes.
+             * @enum {string|null}
+             */
+            lineage?: "biological" | "adoptive" | "step" | "unknown" | null;
+            /** @description Set when notes and lineage are left out, as the viewer may not see the profile of both people. */
+            readonly restricted?: boolean;
             verified?: boolean | null;
             notes?: string | null;
             /** Format: date */
@@ -2425,6 +2432,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Notes and lineage can only be changed by those who may see the profile of both people */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

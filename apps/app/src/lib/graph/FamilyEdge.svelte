@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { components } from '$lib/api/api.gen.ts';
 	import { getSmoothStepPath, BaseEdge, type EdgeProps, Position } from '@xyflow/svelte';
+	import { LINEAGES, markedLineage } from '$lib/relationship/lineage';
 
 	let {
 		sourceX,
@@ -47,12 +48,12 @@
 			}
 		}
 	} else if (edgeType === 'child') {
-		edgeColor = 'stroke: blue;';
+		edgeColor = 'stroke: var(--family-link);';
 		// Parent-child: from parent's bottom (child handle) to child's top (parent handle)
 		srcPos = Position.Bottom;
 		tgtPos = Position.Top;
 	} else if (edgeType === 'parent') {
-		edgeColor = 'stroke: blue;';
+		edgeColor = 'stroke: var(--family-link);';
 		// Parent relationship: from child (top) to parent (bottom)
 		srcPos = Position.Top;
 		tgtPos = Position.Bottom;
@@ -102,22 +103,31 @@
 		tgtPos = Position.Right;
 	}
 
-	let [path, labelX, labelY] = $derived(
+	// Set by the layout for the links between parents and a child.
+	const landing = $derived(Number(data?.landing ?? 0));
+	const labelSide = $derived((data?.labelSide === undefined ? 'middle' : data.labelSide) as string);
+
+	let [path] = $derived(
 		getSmoothStepPath({
 			sourceX,
 			sourceY,
 			sourcePosition: srcPos,
-			targetX,
+			targetX: targetX + landing,
 			targetY,
 			targetPosition: tgtPos,
+			centerY: data?.bend ? (sourceY + targetY) / 2 + Number(data.bend) : undefined,
 			borderRadius: 20, // Add some rounding to make paths smoother
 			offset: 20 // Add offset to avoid overlapping with nodes
 		})
 	);
 
-	// Fix the style string formatting
-	// svelte-ignore state_referenced_locally
-	const finalStyle = `${edgeColor} stroke-width: 3; stroke-opacity: 0.8; ${style ?? ''}`;
+	// Dashes and a label, so that it does not depend on telling colours apart.
+	const lineage = $derived(markedLineage(data));
+	const finalStyle = $derived(
+		`${edgeColor} stroke-width: 3; stroke-opacity: 0.8; ${lineage ? 'stroke-dasharray: 9 7;' : ''} ${style ?? ''}`
+	);
+
+	const LABEL_WIDTH = 320;
 
 	const onEdgeClick = () => {
 		window.dispatchEvent(
@@ -132,4 +142,27 @@
 	};
 </script>
 
-<BaseEdge {path} {labelX} {labelY} {markerEnd} style={finalStyle} onclick={onEdgeClick} />
+<BaseEdge {path} {markerEnd} style={finalStyle} onclick={onEdgeClick} />
+<!-- Part of the edge, unlike an edge label, so that a click on it opens the relationship too. -->
+{#if lineage && labelSide}
+	<foreignObject
+		x={targetX + (labelSide === 'middle' ? 0 : landing) - LABEL_WIDTH / 2}
+		y={targetY - 40}
+		width={LABEL_WIDTH}
+		height="30"
+		class="pointer-events-none overflow-visible"
+	>
+		<div class="flex justify-center">
+			<span
+				class="lineage-label bg-base-100 text-base-content border-base-content pointer-events-auto cursor-pointer rounded-full border px-2 text-[17px] leading-6 font-medium whitespace-nowrap"
+				style:transform={labelSide === 'left'
+					? 'translateX(calc(12px - 50%))'
+					: labelSide === 'right'
+						? 'translateX(calc(50% - 12px))'
+						: undefined}
+			>
+				{LINEAGES[lineage]()}
+			</span>
+		</div>
+	</foreignObject>
+{/if}

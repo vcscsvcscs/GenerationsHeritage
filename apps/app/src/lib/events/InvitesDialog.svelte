@@ -8,6 +8,7 @@
 		invited_by,
 		invited_by_for,
 		invites as invitesLabel,
+		lineage,
 		no_invites,
 		child,
 		parent,
@@ -20,6 +21,7 @@
 		withdraw_request
 	} from '$lib/paraglide/messages';
 	import { errorMessage } from '$lib/recipe/errors';
+	import { isParentChild, LINEAGES } from '$lib/relationship/lineage';
 	import { answerInvite } from './api';
 	import EventSummary from './EventSummary.svelte';
 	import { participantName, type Invite } from './model';
@@ -79,6 +81,12 @@
 				<p class="text-sm opacity-70">{relationship_request_warning()}</p>
 			{:else}
 				<p>{relationship_request_sent(names)}</p>
+			{/if}
+			{#if isParentChild(request.type)}
+				<p class="text-sm">
+					<strong>{lineage()}:</strong>
+					{LINEAGES[request.relationship?.lineage ?? 'biological']()}
+				</p>
 			{/if}
 			<div class="flex justify-end gap-2">
 				<button

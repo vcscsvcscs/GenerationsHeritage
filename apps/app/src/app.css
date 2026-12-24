@@ -36,3 +36,9 @@
 	color: var(--color-base-content);
 	border-color: var(--alert-color);
 }
+
+/* Pure blue is barely visible on the dark themes. */
+:root,
+[data-theme] {
+	--family-link: light-dark(blue, #8ab4ff);
+}

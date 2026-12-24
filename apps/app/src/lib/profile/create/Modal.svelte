@@ -25,8 +25,10 @@
 		notes,
 		until,
 		optional_field,
-		from_time
+		from_time,
+		lineage
 	} from '$lib/paraglide/messages';
+	import { isParentChild, LINEAGES, type Lineage } from '$lib/relationship/lineage';
 	import { onMount } from 'svelte';
 	import { toIsoDate } from '$lib/date';
 	import type { components } from '$lib/api/api.gen.js';
@@ -55,6 +57,7 @@
 		{} as components['schemas']['PersonRegistration']
 	);
 	let error: string | undefined | null = $state();
+	let draftLineage: Lineage = $state('biological');
 
 	function onClose() {
 		closeModal();
@@ -76,7 +79,9 @@
 			}
 
 			let requestBody = {
-				relationship: draftRelationship,
+				relationship: isParentChild(draftRelationship!.type)
+					? { ...draftRelationship, lineage: draftLineage }
+					: draftRelationship,
 				type: draftRelationship!.type,
 				person: draftPerson
 			} as {
@@ -257,6 +262,21 @@
 							<option value="spouse">{spouse()}</option>
 						</select>
 					</div>
+					{#if isParentChild(draftRelationship.type)}
+						<div class="flex flex-col">
+							<label class="label" for="relationship_lineage">{lineage()}</label>
+							<select
+								name="relationship_lineage"
+								class="select select-bordered"
+								id="relationship_lineage"
+								bind:value={draftLineage}
+							>
+								{#each Object.entries(LINEAGES) as [value, label] (value)}
+									<option {value}>{label()}</option>
+								{/each}
+							</select>
+						</div>
+					{/if}
 					<div class="flex flex-col">
 						<label class="label" for="relationship_notes"
 							>{relation() + ' ' + notes().toLowerCase()}:</label

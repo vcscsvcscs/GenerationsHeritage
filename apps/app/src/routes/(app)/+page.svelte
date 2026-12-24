@@ -63,6 +63,21 @@
 		});
 	});
 
+	// So may the lineage of a link.
+	$effect(() => {
+		const lineages = new Map(
+			family.relationships.map((r) => [`person${r.StartId} person${r.EndId}`, r.Props?.lineage])
+		);
+		untrack(() => {
+			edges = edges.map((edge) => {
+				const lineage = lineages.get(`${edge.source} ${edge.target}`);
+				return lineage && lineage !== edge.data?.lineage
+					? { ...edge, data: { ...edge.data, lineage } }
+					: edge;
+			});
+		});
+	});
+
 	let relationshipStart: number | null = $state(null);
 	let createPerson = $state(false);
 
@@ -255,6 +270,7 @@
 			{edgeTypes}
 			initialViewport={savedViewport}
 			fitView={savedViewport === undefined}
+			fitViewOptions={{ padding: 0.15 }}
 		>
 			<MiniMap class="!bg-base-300 max-md:hidden" />
 			<Controls class="!bg-base-300" />

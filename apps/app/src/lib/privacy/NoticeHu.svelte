@@ -71,7 +71,14 @@
 	<li>
 		<strong>Akiknek a családfájában egyébként szerepelsz,</strong> a nevedet, születésed és halálod dátumát,
 		a nemedet és a profilképedet látják, és azt is, hogy van-e fiókod. Megkapják a családi kapcsolataidat
-		is, azok kezdő és záró dátumával és a hozzájuk írt jegyzetekkel együtt.
+		is, azok kezdő és záró dátumával együtt.
+	</li>
+	<li>
+		<strong
+			>A kapcsolatokhoz írt jegyzeteket, valamint azt, hogy egy szülő és gyermek vér szerint,
+			örökbefogadás útján vagy mostohaként tartozik össze,</strong
+		> csak azok kapják meg, akik mindkét ember részletes profilját láthatják, valamint, amíg egy kérés
+		nyitva van, azok, akik küldték, vagy válaszolhatnak rá.
 	</li>
 	<li>
 		<strong>A profil kezelőinek listáját</strong> mindenki lekérheti, aki látja a profilt.

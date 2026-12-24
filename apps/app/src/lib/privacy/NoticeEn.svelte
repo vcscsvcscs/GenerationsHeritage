@@ -67,7 +67,14 @@
 	<li>
 		<strong>Other people who have you in their family tree</strong> see your name, date of birth and
 		death, sex and profile picture, and whether you have an account. They also receive your family relationships,
-		including their from and to dates and notes.
+		including their from and to dates.
+	</li>
+	<li>
+		<strong
+			>The notes of a relationship, and whether a parent and child are related by birth or through
+			adoption or a new partner,</strong
+		> reach only those who may see the detailed profile of both people and, while a request is open,
+		those who sent it or can answer it.
 	</li>
 	<li>
 		<strong>Who manages a profile</strong> can be listed by everyone who can see the profile.
