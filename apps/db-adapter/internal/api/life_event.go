@@ -52,7 +52,7 @@ func (srv *server) respond(
 	case errors.As(err, &termExists):
 		c.JSON(http.StatusConflict, api.ConditionTermConflict{Msg: err.Error(), Term: termExists.Term})
 	case err != nil:
-		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), errorBody(err))
 	case requestSent:
 		c.JSON(http.StatusAccepted, gin.H{"msg": "they have to agree first"})
 	case res == nil:
@@ -60,6 +60,16 @@ func (srv *server) respond(
 	default:
 		c.JSON(http.StatusOK, res)
 	}
+}
+
+// errorBody adds a code where the status alone does not tell the app what to do.
+func errorBody(err error) gin.H {
+	body := gin.H{"msg": err.Error()}
+	if errors.Is(err, memgraph.ErrConsentRequired) {
+		body["code"] = "consent_required"
+	}
+
+	return body
 }
 
 func badRequest(c *gin.Context, err error) {
