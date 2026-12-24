@@ -9,8 +9,8 @@ Branch: `feature/settings-and-health-records`, from `origin/main` (`d871a1c`).
 | 0. Profile access | Done | Integration suite passes on Memgraph 3.12, CI uses 3.15. The note on restricted profiles moved to phase 1 |
 | 1. Settings and privacy notice | Done | Reviewed. The storage limit is only shown, nothing enforces it yet. A saved language wins over the one in the address |
 | 2. Account data and profile admins | Done | Reviewed. Deleting leaves an empty `DeletedId` node, as Memgraph otherwise gives the id of the newest deleted person to the next one. Nobody can edit a recipe whose author left. Known gap, older than this branch: registration trusts the Google id sent by the form |
-| 3. Lineage on parent links | In progress | |
-| 4. Terms and health records backend | Not started | |
+| 3. Lineage on parent links | Done | Reviewed. Sibling links are created whatever the lineage, so phase 6 must not take them as biological |
+| 4. Terms and health records backend | In progress | |
 | 5. Health records in the app | Not started | |
 | 6. Family health patterns | Not started | |
 
@@ -40,8 +40,10 @@ predicts a person's risk may count as a medical device in the EU.
 | Life events and recipes | Keep their own visibility rules |
 | Visibility | `private` (default), `close` (parents, children, siblings, spouse), `family` (`close` and blood relatives) |
 | Summaries | Built only from records the viewer may open. No anonymous counts: in a small family they identify people |
-| Living people with a login | Only they can read private records, add, change or delete. Profile admins cannot |
-| People without a login, and the dead | Profile admins maintain the records |
+| People with a login | Only they can read private records, add, change or delete. Profile admins cannot |
+| People without a login | Profile admins maintain the records |
+| The dead | The same two rules. Admins can set the date of death, so it must not open private records |
+| Consent | Nobody can write a record before consenting. Withdrawing deletes the own records |
 | Claiming a profile | All its records become `private` until the new owner reviews them |
 | Old fields | `allergies`, `medications`, `medical_conditions` are removed from the person. No data to migrate |
 
@@ -55,9 +57,9 @@ predicts a person's risk may count as a medical device in the EU.
 ConditionTerm {
   id            UUID, unique
   category      condition | cancer | allergy | mental_health | infection | medication
-  names         list of {text, language}, at least one
-  search        the names in lower case without accents
 }
+(:ConditionName { key, text, language })-[:Names]->(:ConditionTerm)   at least one per term
+key is the category and the name in lower case without accents, unique
 
 HealthRecord {
   id            UUID, unique
@@ -167,7 +169,7 @@ Done when: a link can be marked adoptive and both directions agree after reload.
 
 ### Phase 4: terms and health records backend
 - Queries and constraints, and `health_record.go` in `internal/memgraph` and `internal/api`.
-- `GET /condition-terms?q=`, `POST /condition-terms`, `POST /condition-terms/{id}/names`, with a result limit.
+- `POST /condition-terms/search` (not a query string, those end up in logs), `POST /condition-terms`, `POST /condition-terms/{id}/names`, with a result limit.
 - `GET` and `POST /person/{id}/health-records`, `PATCH` and `DELETE /health-record/{id}`.
   Changes carry a version, as life events do.
 - One access function for all record endpoints, implementing section 4.
