@@ -6,6 +6,7 @@
 	import EventDetails from '$lib/events/EventDetails.svelte';
 	import EventEditor from '$lib/events/EventEditor.svelte';
 	import InvitesDialog from '$lib/events/InvitesDialog.svelte';
+	import HealthReview from '$lib/health/HealthReview.svelte';
 	import { i18n } from '$lib/i18n';
 	import Icon from '$lib/Icon.svelte';
 	import {
@@ -21,6 +22,9 @@
 	let { data, children } = $props();
 
 	const app = setApp(new AppState(data.tree, data.id));
+	app.health.load(data.settings);
+	/** Closed without finishing: asked again the next time the app is opened. */
+	let reviewPostponed = $state(false);
 	const path = $derived(i18n.route(page.url.pathname));
 	const waiting = $derived(
 		app.events.invites.length + app.family.requests.filter((r) => r.can_answer).length
@@ -33,7 +37,7 @@
 
 	onMount(() => {
 		// Later than the invalidation paraglide starts on mount, which would cancel a language switch.
-		setTimeout(() => applyStoredSettings(data.settings));
+		setTimeout(() => applyStoredSettings(data.settings ?? {}));
 		void app.family.loadManaged();
 		void app.events.loadInvites();
 		void app.family.loadRequests();
@@ -101,6 +105,9 @@
 			closeModal={() => (app.profile = undefined)}
 		/>
 	{/key}
+{/if}
+{#if app.health.review && !reviewPostponed}
+	<HealthReview onClose={() => (reviewPostponed = true)} />
 {/if}
 {#if app.showInvites}
 	<InvitesDialog onClose={() => (app.showInvites = false)} />

@@ -91,6 +91,8 @@ export class FamilyStore {
 		if (!result.ok) return result.status;
 		if (Array.isArray(result.data)) {
 			await this.reload();
+			// Siblings with a login may have been asked.
+			await this.loadRequests();
 			return 200;
 		}
 		await this.loadRequests();

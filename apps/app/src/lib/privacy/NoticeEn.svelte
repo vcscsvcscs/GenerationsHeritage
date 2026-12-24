@@ -24,8 +24,8 @@
 	<li>
 		Your profile: what you or the people who manage it enter, such as names, dates and places,
 		contact details, biography and notes. The profile also has fields for things like religion and
-		ideology. The app has no form for adding them. Please do not write such sensitive information,
-		or anything about health, about yourself or others into free text.
+		ideology. The app has no form for adding them. Please do not write such sensitive information
+		about yourself or others into free text, and write about health only in health records.
 	</li>
 	<li>
 		Your family tree: relationships between people, requests to add them, and who manages which
@@ -35,7 +35,13 @@
 		Life events with their places and participants, recipes, likes and comments, and the photos,
 		videos and audio you upload.
 	</li>
-	<li>Your settings: language, theme, and which version of this notice you accepted and when.</li>
+	<li>
+		Health records, if you choose to add them: see <strong>Health data</strong> below.
+	</li>
+	<li>
+		Your settings: language, theme, which version of this notice you accepted and when, and when you
+		consented to storing health data.
+	</li>
 </ul>
 
 <h2>Why we use it</h2>
@@ -45,6 +51,44 @@
 	do not use the app is kept because of the family's interest in recording its history (GDPR Article
 	6(1)(f)). We do not sell the data, show advertising or profile you.
 </p>
+
+<h2>Health data</h2>
+<p>
+	A health record says that a person has or had a condition, cancer, allergy, mental health
+	condition, infection or took a medication, and may hold the age it began, a date, whether it was
+	diagnosed or is what the family says, whether it was the cause of death, a note, a linked life
+	event and who may see it. It is used to keep a family health history, so that relatives can notice
+	what runs in the family. The app gives no medical advice and calculates no risks.
+</p>
+<ul>
+	<li>
+		<strong>Only with your explicit consent</strong> (GDPR Article 9(2)(a)). You are asked before you
+		save your first record, whether it is about you or about a relative whose profile you manage. Enter
+		data about a living relative only if they agree.
+	</li>
+	<li>
+		<strong>Who sees a record</strong> is chosen for each one. <em>Private</em>, the default: only
+		the person, or those who manage the profile if the person has no account. <em>Close family</em>:
+		also their parents, children, siblings and spouse. <em>All blood relatives</em>: also every
+		other blood relative. Those who join later or become related can then see it too.
+	</li>
+	<li>
+		<strong>Once a person has an account,</strong> only they can add, change or delete their records.
+		Those who managed the profile cannot see the private ones, and see the others only as far as they
+		are family. When someone takes over a profile, all its records become private until they decide.
+	</li>
+	<li>
+		<strong>Names of conditions are shared by everyone using the app.</strong> The list holds a name
+		and a category, never who added it or whom it is about. Do not describe a person in a name. Names
+		added to the shared list stay after you delete records, withdraw consent or delete your account.
+	</li>
+	<li>
+		<strong>Withdrawing consent:</strong> in the settings, at any time. This deletes the health records
+		on your own profile. Records on the other profiles you manage stay, and you can delete them one by
+		one. Deleting a record needs no consent. The download of your data includes your health records,
+		and deleted ones stay in the backups for up to about half a year, as described below.
+	</li>
+</ul>
 
 <h2>Relatives without an account</h2>
 <p>
@@ -95,9 +139,15 @@
 		those who manage your profile.
 	</li>
 	<li>
-		<strong>Those who manage your profile</strong> see and can change everything in it, including after
-		you have registered. You can remove them in the settings. Once you have registered, only you can
-		add or remove others, or delete your profile. They can always give up their own role.
+		<strong>Health records</strong> follow their own rules, described under Health data above.
+	</li>
+	<li>
+		<strong>Those who manage your profile</strong> see and can change what is in it, including after
+		you have registered. Health records are the exception: once you have registered, they cannot change
+		yours and do not see the private ones. You can remove them in the settings. Once you have registered,
+		only you can add or remove others, add relatives to you, or delete your profile. They can always
+		give up their own role. Linking two people who already have profiles needs the agreement of those
+		who have an account.
 	</li>
 	<li>
 		The person running the service can technically access all stored data, for maintenance and to
@@ -135,10 +185,10 @@
 	first. Tell us if you want it removed for good.
 </p>
 <p>
-	You can delete your account in the settings. This removes your profile, its relationships and
-	files, your settings, the comments and requests you wrote, the life events nobody else has
-	accepted and the recipes nobody else is connected to. Life events you share with others stay with
-	them, with what you added. Recipes others have saved stay without your name.
+	You can delete your account in the settings. This removes your profile, its health records,
+	relationships and files, your settings, the comments and requests you wrote, the life events
+	nobody else has accepted and the recipes nobody else is connected to. Life events you share with
+	others stay with them, with what you added. Recipes others have saved stay without your name.
 </p>
 <p>
 	Deleted data stays in the backups of the database until they rotate out: the server keeps the last

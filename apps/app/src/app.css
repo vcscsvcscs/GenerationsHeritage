@@ -37,6 +37,16 @@
 	border-color: var(--alert-color);
 }
 
+/* The error colour alone is too light or too dark for text on the page background. */
+.text-error:not(:disabled) {
+	color: color-mix(in oklab, var(--color-error) var(--error-text, 60%), var(--color-base-content));
+}
+
+/* Its text colour is light too, so it takes more of it. */
+[data-theme='retro'] {
+	--error-text: 25%;
+}
+
 /* Pure blue is barely visible on the dark themes. */
 :root,
 [data-theme] {

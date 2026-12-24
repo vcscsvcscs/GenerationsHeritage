@@ -7,6 +7,7 @@
 	import MediaGallery from '$lib/media/MediaGallery.svelte';
 	import LifeEventsTimeline from './LifeEventsTimeline.svelte';
 	import OtherDetails from './OtherDetails.svelte';
+	import HealthSection from '$lib/health/HealthSection.svelte';
 	import type { components } from '$lib/api/api.gen.js';
 	import { createMediaSession } from '$lib/media/mediaSession';
 	import { personMediaUrls, uploadMedia } from '$lib/media/uploadMedia';
@@ -185,6 +186,9 @@
 		/>
 		{#if person.id !== undefined}
 			<LifeEventsTimeline personId={Number(person.id)} />
+		{/if}
+		{#if person.id !== undefined && loaded === true && !restricted}
+			<HealthSection personId={Number(person.id)} died={Boolean(view.died)} />
 		{/if}
 		<OtherDetails person={view} {editorMode} onChange={handleDraftPersonChange} />
 		{#if person.id !== undefined}

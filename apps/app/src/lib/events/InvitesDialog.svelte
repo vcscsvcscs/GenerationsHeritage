@@ -14,6 +14,8 @@
 		parent,
 		relationship_conflict,
 		relationship_request,
+		relationship_request_asked_by,
+		relationship_request_siblings,
 		relationship_request_sent,
 		relationship_request_warning,
 		sibling,
@@ -68,6 +70,9 @@
 		<div class="alert alert-error alert-soft py-2 text-sm" role="alert">{error}</div>
 	{/if}
 	{#each app.family.requests as request (request.id)}
+		<!-- Siblings are also asked when a child is added, then the child counts as the one asking. -->
+		{@const asker = request.requested_by.id}
+		{@const byOther = asker !== request.person1.id && asker !== request.person2.id}
 		{@const names = {
 			name: participantName(request.person2),
 			relation: RELATIONS[request.type]().toLowerCase(),
@@ -76,7 +81,14 @@
 		<article class="bg-base-200 rounded-box flex flex-col gap-2 p-3">
 			{#if request.can_answer}
 				<p>
-					{relationship_request({ inviter: participantName(request.requested_by), ...names })}
+					{#if request.type === 'sibling'}
+						{relationship_request_siblings(names)}
+						{#if byOther}
+							{relationship_request_asked_by({ inviter: participantName(request.requested_by) })}
+						{/if}
+					{:else}
+						{relationship_request({ inviter: participantName(request.requested_by), ...names })}
+					{/if}
 				</p>
 				<p class="text-sm opacity-70">{relationship_request_warning()}</p>
 			{:else}

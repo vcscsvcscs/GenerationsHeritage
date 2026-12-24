@@ -22,7 +22,7 @@ export const load: LayoutServerLoad = async ({ locals, fetch }) => {
 	});
 
 	return {
-		settings: settings.data ?? {},
+		settings: settings.data,
 		id: Number(locals.session.userId),
 		tree: (await response.json()) as components['schemas']['FamilyTree']
 	};

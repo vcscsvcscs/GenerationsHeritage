@@ -4,6 +4,7 @@ import { call } from '$lib/api/call';
 import type { LifeEvent } from '$lib/events/model';
 import { EventStore } from '$lib/events/store.svelte';
 import { FamilyStore } from '$lib/family/store.svelte';
+import { HealthState } from '$lib/health/state.svelte';
 
 type PersonProperties = components['schemas']['PersonProperties'];
 
@@ -11,6 +12,7 @@ type PersonProperties = components['schemas']['PersonProperties'];
 export class AppState {
 	readonly family: FamilyStore;
 	readonly events = new EventStore();
+	readonly health = new HealthState();
 
 	profile: (PersonProperties & { id: string }) | undefined = $state();
 	/** Whether all of `profile` is there. Until then it must not be edited. */

@@ -26,7 +26,9 @@
 		until,
 		optional_field,
 		from_time,
-		lineage
+		lineage,
+		error_generic,
+		relative_needs_owner
 	} from '$lib/paraglide/messages';
 	import { isParentChild, LINEAGES, type Lineage } from '$lib/relationship/lineage';
 	import { onMount } from 'svelte';
@@ -98,7 +100,7 @@
 			});
 
 			if (!response.ok) {
-				error = 'Error creating person and relationship';
+				error = response.status === 403 ? relative_needs_owner() : error_generic();
 				return;
 			}
 			let data = (await response.json()) as {

@@ -10,6 +10,7 @@ export const edgeTypes: EdgeTypes = {
 export type NodeMenu = {
 	onClick: () => void;
 	deleteNode: () => void;
+	mayAddRelative: boolean;
 	createRelationshipAndNode: () => void;
 	addRelationship: () => void;
 	addRecipe: (() => void) | undefined;

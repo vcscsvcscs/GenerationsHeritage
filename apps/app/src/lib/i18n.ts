@@ -23,7 +23,10 @@ export function callMessageFunction(name: MessageKeys): string {
 				relation: '',
 				other: '',
 				used: '',
-				limit: ''
+				limit: '',
+				age: '',
+				date: '',
+				who: ''
 			});
 		} else {
 			throw new Error(`Function ${name} is not callable`);

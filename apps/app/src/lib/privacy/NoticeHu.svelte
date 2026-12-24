@@ -25,7 +25,8 @@
 		A profilodat: amit te vagy a profil kezelői beírtok, például neveket, dátumokat és helyeket,
 		elérhetőségeket, életrajzot és jegyzeteket. A profilban vannak mezők például a vallásnak és a
 		világnézetnek is. Ezek megadásához az alkalmazásban nincs űrlap. Kérjük, ne írj ilyen érzékeny
-		vagy egészségi állapotra vonatkozó adatot magadról vagy másról szabad szöveges mezőkbe.
+		adatot magadról vagy másról szabad szöveges mezőkbe, az egészségről pedig csak egészségügyi
+		bejegyzésbe írj.
 	</li>
 	<li>
 		A családfát: a személyek közötti kapcsolatokat, a kapcsolatfelvételi kéréseket, és hogy ki
@@ -36,7 +37,12 @@
 		hozzászólásokat, valamint a feltöltött fényképeket, videókat és hangfelvételeket.
 	</li>
 	<li>
-		A beállításaidat: a nyelvet, a témát, és hogy a tájékoztató melyik változatát mikor fogadtad el.
+		Egészségügyi bejegyzéseket, ha úgy döntesz, hogy felveszed őket: lásd lentebb az
+		<strong>Egészségügyi adatok</strong> részt.
+	</li>
+	<li>
+		A beállításaidat: a nyelvet, a témát, hogy a tájékoztató melyik változatát mikor fogadtad el, és
+		hogy mikor járultál hozzá az egészségügyi adatok tárolásához.
 	</li>
 </ul>
 
@@ -48,6 +54,48 @@
 	a története megörökítéséhez (GDPR 6. cikk (1) bekezdés f) pont). Az adatokat nem adjuk el, nem
 	jelenítünk meg hirdetést, és nem készítünk rólad profilozást.
 </p>
+
+<h2>Egészségügyi adatok</h2>
+<p>
+	Egy egészségügyi bejegyzés azt rögzíti, hogy valakinek van vagy volt egy betegsége, daganata,
+	allergiája, lelki egészségi problémája, fertőzése, vagy szedett egy gyógyszert. Tartalmazhatja,
+	hogy hány éves korban kezdődött, egy dátumot, hogy orvos állapította-e meg vagy a család így
+	tudja, hogy ez volt-e a halál oka, egy jegyzetet, egy kapcsolódó életeseményt és azt, hogy ki
+	láthatja. Arra szolgál, hogy megmaradjon a családi kórtörténet, és a rokonok észrevehessék, mi
+	fordul elő a családban. Az alkalmazás nem ad orvosi tanácsot, és nem számol kockázatot.
+</p>
+<ul>
+	<li>
+		<strong>Csak a kifejezett hozzájárulásoddal</strong> (GDPR 9. cikk (2) bekezdés a) pont). Az első
+		bejegyzés mentése előtt megkérdezünk, akár rólad szól, akár egy olyan rokonról, akinek a profilját
+		kezeled. Élő rokonról csak a beleegyezésével írj be adatot.
+	</li>
+	<li>
+		<strong>Hogy ki látja,</strong> bejegyzésenként választható. <em>Privát</em>, ez az
+		alapértelmezés: csak maga a személy, vagy ha nincs fiókja, a profil kezelői.
+		<em>Közeli család</em>: a szülei, gyermekei, testvérei és házastársa is.
+		<em>Minden vér szerinti rokon</em>: a többi vér szerinti rokon is. Ekkor azok is láthatják, akik
+		később csatlakoznak vagy válnak rokonná.
+	</li>
+	<li>
+		<strong>Ha valakinek már van fiókja,</strong> a bejegyzéseit csak ő veheti fel, módosíthatja és törölheti.
+		A profil korábbi kezelői a privátakat nem látják, a többit pedig csak annyiban, amennyiben a rokonai.
+		Amikor valaki átveszi a profilját, minden bejegyzése privát lesz, amíg nem dönt róluk.
+	</li>
+	<li>
+		<strong>A betegségek nevei az alkalmazás minden felhasználója számára közösek.</strong> A lista csak
+		nevet és kategóriát tartalmaz, azt soha, hogy ki vette fel vagy kiről szól. A névben ne utalj konkrét
+		személyre. A közös listához hozzáadott nevek a bejegyzések törlése, a hozzájárulás visszavonása és
+		a fiók törlése után is megmaradnak.
+	</li>
+	<li>
+		<strong>A hozzájárulás visszavonása:</strong> a beállításokban, bármikor. Ezzel törlődnek a saját
+		profilod egészségügyi bejegyzései. Az általad kezelt többi profil bejegyzései megmaradnak, azokat
+		egyenként törölheted. Törléshez nem kell hozzájárulás. A letölthető adataid tartalmazzák az egészségügyi
+		bejegyzéseidet, a töröltek pedig a biztonsági mentésekben még körülbelül fél évig megmaradhatnak,
+		ahogy lentebb leírjuk.
+	</li>
+</ul>
 
 <h2>Fiók nélküli rokonok</h2>
 <p>
@@ -99,9 +147,16 @@
 		kötődnek hozzád, és a profilod kezelőihez.
 	</li>
 	<li>
-		<strong>A profilod kezelői</strong> mindent látnak és módosíthatnak benne, a regisztrációd után is.
-		A beállításokban eltávolíthatod őket. Ha már regisztráltál, csak te vehetsz fel vagy távolíthatsz
-		el kezelőt, és csak te törölheted a profilodat. A saját szerepéről bármelyikük lemondhat.
+		<strong>Az egészségügyi bejegyzésekre</strong> külön szabályok vonatkoznak, lásd fent az Egészségügyi
+		adatok részt.
+	</li>
+	<li>
+		<strong>A profilod kezelői</strong> látják és módosíthatják, ami benne van, a regisztrációd után
+		is. Kivételt jelentenek az egészségügyi bejegyzések: ha már regisztráltál, a tieidet nem módosíthatják,
+		a privátakat pedig nem látják. A beállításokban eltávolíthatod őket. Ha már regisztráltál, csak te
+		vehetsz fel vagy távolíthatsz el kezelőt, csak te vehetsz fel magadhoz rokont, és csak te törölheted
+		a profilodat. A saját szerepéről bármelyikük lemondhat. Két, már profillal rendelkező személy összekapcsolásához
+		a fiókkal rendelkezők beleegyezése kell.
 	</li>
 	<li>
 		A szolgáltatás üzemeltetője műszakilag minden tárolt adathoz hozzáférhet, karbantartás és a
@@ -144,11 +199,11 @@
 	lehet, hogy csak elrejti azt. Szólj, ha véglegesen el akarod távolíttatni.
 </p>
 <p>
-	A fiókodat a beállításokban törölheted. Ezzel törlődik a profilod, annak kapcsolatai és fájljai, a
-	beállításaid, az általad írt hozzászólások és kérések, azok az életesemények, amelyeket más nem
-	fogadott el, és azok a receptek, amelyekhez más nem kapcsolódik. A másokkal közös életesemények
-	náluk megmaradnak, azzal együtt, amit hozzájuk adtál. A mások által elmentett receptek a neved
-	nélkül maradnak meg.
+	A fiókodat a beállításokban törölheted. Ezzel törlődik a profilod, annak egészségügyi bejegyzései,
+	kapcsolatai és fájljai, a beállításaid, az általad írt hozzászólások és kérések, azok az
+	életesemények, amelyeket más nem fogadott el, és azok a receptek, amelyekhez más nem kapcsolódik.
+	A másokkal közös életesemények náluk megmaradnak, azzal együtt, amit hozzájuk adtál. A mások által
+	elmentett receptek a neved nélkül maradnak meg.
 </p>
 <p>
 	A törölt adatok az adatbázis biztonsági mentéseiben megmaradnak, amíg azok le nem cserélődnek: a

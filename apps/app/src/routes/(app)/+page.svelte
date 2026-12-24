@@ -17,7 +17,7 @@
 	import type { NodeMenu } from '$lib/graph/model';
 	import RecipeListModal from '$lib/recipe/RecipeListModal.svelte';
 	import CookbookModal from '$lib/recipe/CookbookModal.svelte';
-	import { cookbook, liked_recipes } from '$lib/paraglide/messages.js';
+	import { cookbook, liked_recipes, relative_needs_owner } from '$lib/paraglide/messages.js';
 
 	import { errorMessage } from '$lib/recipe/errors';
 	import { handleNodeClick } from '$lib/graph/node_click';
@@ -139,6 +139,7 @@
 				delete_profile(node.data.id as number);
 				openPersonMenu = undefined;
 			},
+			mayAddRelative: mayAddRelative(Number(node.data.id)),
 			createRelationshipAndNode: () => {
 				relationshipStart = Number(node.data.id);
 				createPerson = true;
@@ -171,6 +172,9 @@
 			bottom: event.clientY >= clientHeight - 200 ? clientHeight - event.clientY : undefined
 		};
 	};
+
+	/** Once someone has a login, only they can add relatives to themselves. */
+	const mayAddRelative = (id: number) => id === app.userId || !family.person(id)?.has_login;
 
 	const personIdOf = (nodeId: string) => Number(nodeId.replace('person', ''));
 
@@ -239,7 +243,8 @@
 			return;
 		}
 
-		createPerson = true;
+		if (mayAddRelative(relationshipStart)) createPerson = true;
+		else alert(relative_needs_owner());
 	};
 </script>
 

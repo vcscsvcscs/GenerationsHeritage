@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AdminMenu from '$lib/admin/Modal.svelte';
 	import { getApp } from '$lib/app/state.svelte';
+	import HealthSettings from '$lib/health/HealthSettings.svelte';
 	import {
 		account,
 		danger_zone,
@@ -115,6 +116,8 @@
 				</button>
 			</div>
 		</section>
+
+		<HealthSettings />
 
 		<section class="card bg-base-100 shadow-sm">
 			<div class="card-body gap-2 p-4">

@@ -7,7 +7,16 @@
 	import ThemeButton from '$lib/ThemeSelect.svelte';
 
 	let { data, children } = $props();
+
+	/** The browser may bring back a page as it was, also after logging out. */
+	function restored(event: PageTransitionEvent) {
+		if (!event.persisted || !data.loggedIn) return;
+		document.documentElement.style.visibility = 'hidden';
+		location.reload();
+	}
 </script>
+
+<svelte:window onpageshow={restored} />
 
 <ParaglideJS {i18n}>
 	{@render children()}

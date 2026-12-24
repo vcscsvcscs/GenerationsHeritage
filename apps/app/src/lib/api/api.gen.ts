@@ -5264,6 +5264,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         msg?: string;
+                        /** @description consent_required if the user has not consented to health data being stored */
+                        code?: string;
                     };
                 };
             };
@@ -5420,6 +5422,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         msg?: string;
+                        /** @description consent_required if the user has not consented to health data being stored */
+                        code?: string;
                     };
                 };
             };
