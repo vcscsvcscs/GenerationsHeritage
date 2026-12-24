@@ -33,8 +33,6 @@
 		'photos',
 		'videos',
 		'residence',
-		'medications',
-		'medical_conditions',
 		'languages',
 		'notes',
 		'phone',

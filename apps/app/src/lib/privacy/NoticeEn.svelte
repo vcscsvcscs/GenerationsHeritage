@@ -23,9 +23,9 @@
 	</li>
 	<li>
 		Your profile: what you or the people who manage it enter, such as names, dates and places,
-		contact details, biography and notes. The profile also has fields for things like religion,
-		ideology, allergies, medications and medical conditions. The app has no form for adding them.
-		Please do not write such sensitive information about yourself or others into free text.
+		contact details, biography and notes. The profile also has fields for things like religion and
+		ideology. The app has no form for adding them. Please do not write such sensitive information,
+		or anything about health, about yourself or others into free text.
 	</li>
 	<li>
 		Your family tree: relationships between people, requests to add them, and who manages which

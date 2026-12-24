@@ -611,6 +611,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/condition-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a term with its first name */
+        post: operations["createConditionTerm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-terms/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search terms by any of their names */
+        post: operations["searchConditionTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-terms/{id}/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add another name to a term */
+        post: operations["addConditionName"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/person/{id}/health-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the health records of a person the user may see */
+        get: operations["getHealthRecords"];
+        put?: never;
+        /** Add a health record */
+        post: operations["createHealthRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health-record/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a health record */
+        delete: operations["deleteHealthRecord"];
+        options?: never;
+        head?: never;
+        /** Change some fields of a health record */
+        patch: operations["updateHealthRecord"];
+        trace?: never;
+    };
+    "/person/{id}/health-audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who can see the health records of a person, for those who manage them */
+        get: operations["getHealthAudience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -656,18 +760,6 @@ export interface components {
             baptized?: string | null;
             ideologies?: string[] | null;
             blood_type?: string | null;
-            allergies?: string[] | null;
-            medications?: {
-                name?: string;
-                description?: string | null;
-                components?: string | null;
-                dosage?: string | null;
-                /** Format: date */
-                from?: string | null;
-                /** Format: date */
-                to?: string | null;
-            }[] | null;
-            medical_conditions?: Record<string, never>[] | null;
             height?: number | null;
             weight?: number | null;
             hair_colour?: string | null;
@@ -1055,6 +1147,10 @@ export interface components {
             language?: "en" | "hu";
             theme?: string;
             notice_version?: string;
+            /** @description false also deletes the user's own health records */
+            health_consent?: boolean;
+            /** @description Only false, once the records were reviewed */
+            health_review?: boolean;
         };
         UserSettings: {
             /** @enum {string} */
@@ -1065,6 +1161,8 @@ export interface components {
             notice_accepted_at?: number;
             /** @description Unix timestamp in seconds */
             health_consent_at?: number;
+            /** @description Set when a claimed profile had health records */
+            health_review?: boolean;
         };
         /** @description What was deleted along with a person, so that its media can be deleted too. */
         DeletedContent: {
@@ -1107,6 +1205,94 @@ export interface components {
             event_invites: {
                 [key: string]: unknown;
             }[];
+            health_records: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** @enum {string} */
+        ConditionCategory: "condition" | "cancer" | "allergy" | "mental_health" | "infection" | "medication";
+        /** @enum {string} */
+        ConditionNameLanguage: "en" | "hu";
+        ConditionName: {
+            name: string;
+            language: components["schemas"]["ConditionNameLanguage"];
+        };
+        /** @description Shared by everyone. It never says who added or uses it. */
+        ConditionTerm: {
+            id: string;
+            category: components["schemas"]["ConditionCategory"];
+            names: components["schemas"]["ConditionName"][];
+        };
+        ConditionTerms: {
+            terms: components["schemas"]["ConditionTerm"][];
+        };
+        ConditionTermInput: {
+            category: components["schemas"]["ConditionCategory"];
+            name: string;
+            language: components["schemas"]["ConditionNameLanguage"];
+        };
+        ConditionTermConflict: {
+            msg: string;
+            term?: components["schemas"]["ConditionTerm"];
+        };
+        /** @enum {string} */
+        HealthCertainty: "diagnosed" | "family_says";
+        /** @enum {string} */
+        HealthVisibility: "private" | "close" | "family";
+        /** @description Visibility is private unless set. */
+        HealthRecordInput: {
+            term_id: string;
+            onset_age?: number | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            date?: string | null;
+            certainty: components["schemas"]["HealthCertainty"];
+            cause_of_death?: boolean;
+            visibility?: components["schemas"]["HealthVisibility"];
+            note?: string | null;
+            /** @description A life event the person takes part in */
+            event_id?: string | null;
+        };
+        /** @description Only what is sent changes. null removes an optional field. */
+        HealthRecordChanges: {
+            term_id?: string;
+            onset_age?: number | null;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            date?: string | null;
+            certainty?: components["schemas"]["HealthCertainty"];
+            cause_of_death?: boolean;
+            visibility?: components["schemas"]["HealthVisibility"];
+            note?: string | null;
+            event_id?: string | null;
+        };
+        HealthRecord: {
+            id: string;
+            term: components["schemas"]["ConditionTerm"];
+            onset_age?: number;
+            /** @description YYYY, YYYY-MM or YYYY-MM-DD */
+            date?: string;
+            certainty: components["schemas"]["HealthCertainty"];
+            cause_of_death: boolean;
+            visibility: components["schemas"]["HealthVisibility"];
+            note?: string;
+            /** @description Only for those who may see the event */
+            event_id?: string;
+            version: number;
+            /** @description Unix timestamp in seconds */
+            updated_at: number;
+        };
+        /** @description Only the records the user may see. Nothing tells whether there are others. */
+        HealthRecords: {
+            records: components["schemas"]["HealthRecord"][];
+            can_edit: boolean;
+        };
+        HealthRecordConflict: {
+            msg: string;
+            current?: components["schemas"]["HealthRecord"];
+        };
+        /** @description Those with a login who can open records of each visibility now. family includes close. The person themselves is left out. */
+        HealthAudience: {
+            close: components["schemas"]["EventPerson"][];
+            family: components["schemas"]["EventPerson"][];
         };
     };
     responses: never;
@@ -4739,6 +4925,568 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountExport"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    createConditionTerm: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionTermInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionTerm"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionTermConflict"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    searchConditionTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    q: string;
+                    category?: components["schemas"]["ConditionCategory"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionTerms"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    addConditionName: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionName"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionTerm"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionTermConflict"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    getHealthRecords: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthRecords"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    createHealthRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthRecordInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthRecord"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteHealthRecord: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthRecordConflict"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    updateHealthRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    changes: components["schemas"]["HealthRecordChanges"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthRecord"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthRecordConflict"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    getHealthAudience: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthAudience"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
                 };
             };
             /** @description Not found */

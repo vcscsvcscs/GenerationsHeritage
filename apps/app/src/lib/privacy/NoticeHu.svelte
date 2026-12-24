@@ -23,10 +23,9 @@
 	</li>
 	<li>
 		A profilodat: amit te vagy a profil kezelői beírtok, például neveket, dátumokat és helyeket,
-		elérhetőségeket, életrajzot és jegyzeteket. A profilban vannak mezők például a vallásnak, a
-		világnézetnek, az allergiáknak, a gyógyszereknek és a betegségeknek is. Ezek megadásához az
-		alkalmazásban nincs űrlap. Kérjük, ne írj ilyen érzékeny adatot magadról vagy másról szabad
-		szöveges mezőkbe.
+		elérhetőségeket, életrajzot és jegyzeteket. A profilban vannak mezők például a vallásnak és a
+		világnézetnek is. Ezek megadásához az alkalmazásban nincs űrlap. Kérjük, ne írj ilyen érzékeny
+		vagy egészségi állapotra vonatkozó adatot magadról vagy másról szabad szöveges mezőkbe.
 	</li>
 	<li>
 		A családfát: a személyek közötti kapcsolatokat, a kapcsolatfelvételi kéréseket, és hogy ki
