@@ -12,7 +12,7 @@ Branch: `feature/settings-and-health-records`, from `origin/main` (`d871a1c`).
 | 3. Lineage on parent links | Done | Reviewed. Sibling links are created whatever the lineage, so phase 6 must not take them as biological |
 | 4. Terms and health records backend | Done | Reviewed twice. A new child is only linked at once to siblings without a login, the others get a request |
 | 5. Health records in the app | Done | Reviewed. Not tried with a screen reader, a real phone or Safari |
-| 6. Family health patterns | In progress | Backend done and reviewed. A step sibling can count as biological after the shared step-parent was deleted for good |
+| 6. Family health patterns | Done | Reviewed, and the whole branch too. Not tried with a screen reader, a real phone or Safari. A step sibling can count as biological after the shared step-parent was deleted for good |
 
 Everything is built on one branch, one or more commits per phase. Each phase is reviewed before the next one starts.
 Where the text below disagrees with the notes in this table, the table is right.
