@@ -110,22 +110,13 @@ export class FamilyTree extends dagre.graphlib.Graph {
 			refY: number,
 			excludeId?: string
 		): { x: number; y: number } => {
-			const padding = 30;
-			const positions = [
-				{ x: refX + nodeWidth + padding, y: refY }, // right
-				{ x: refX - nodeWidth - padding, y: refY }, // left
-				{ x: refX + (nodeWidth + padding) * 2, y: refY }, // far right
-				{ x: refX - (nodeWidth + padding) * 2, y: refY } // far left
-			];
-
-			for (const pos of positions) {
-				if (!isPositionOccupied(pos.x, pos.y, excludeId)) {
-					return pos;
+			const step = nodeWidth + 30;
+			// Right, then left, further out each time. There are finitely many nodes, so this ends.
+			for (let distance = step; ; distance += step) {
+				for (const x of [refX + distance, refX - distance]) {
+					if (!isPositionOccupied(x, refY, excludeId)) return { x, y: refY };
 				}
 			}
-
-			// If all positions are taken, just go further right
-			return { x: refX + (nodeWidth + padding) * 3, y: refY };
 		};
 
 		// Position spouses next to each other
