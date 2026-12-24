@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j/dbtype"
@@ -141,8 +142,10 @@ func setLineage(ctx context.Context, tx neo4j.ManagedTransaction, id1, id2 int, 
 	return nil
 }
 
+// CreateChildParentRelationship links the child to the parent and to the other children of the parent. Siblings who
+// both have a login are only linked right away if the other one is among agreed, otherwise they are asked.
 func CreateChildParentRelationship(
-	ctx context.Context, childId, parentId int, relationship api.FamilyRelationship,
+	ctx context.Context, childId, parentId int, relationship api.FamilyRelationship, agreed ...int,
 ) neo4j.ManagedTransactionWork {
 	convertedRelationship := StructToMap(relationship)
 	return func(tx neo4j.ManagedTransaction) (any, error) {
@@ -190,8 +193,62 @@ func CreateChildParentRelationship(
 			}
 		}
 
-		return relationships, nil
+		asked, err := linkSiblingsWithLogin(ctx, tx, childId, parentId, agreed)
+
+		return append(relationships, asked...), err
 	}
+}
+
+// linkSiblingsWithLogin returns the links it made. The child agreed to the parent already.
+func linkSiblingsWithLogin(
+	ctx context.Context, tx neo4j.ManagedTransaction, childId, parentId int, agreed []int,
+) ([]any, error) {
+	record, err := runSingle(ctx, tx, GetSiblingsWithLoginByParentCypherQuery, map[string]any{
+		"childId": childId, "parentId": parentId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	links := []any{}
+	for _, raw := range recordList(record, "siblings") {
+		id, _ := raw.(int64)
+		sibling := int(id)
+
+		related, err := lockPeople(ctx, tx, childId, sibling)
+		if err != nil {
+			return nil, err
+		}
+
+		// An open or declined request stays as it is.
+		requests, err := requestsOf(ctx, tx, []any{int64(childId)})
+		if err != nil {
+			return nil, err
+		}
+		if related || slices.ContainsFunc(requests, func(r relationshipRequest) bool {
+			return r.Id1 == sibling || r.Id2 == sibling
+		}) {
+			continue
+		}
+
+		added := &NewRelationship{Id1: childId, Id2: sibling, Type: api.RelationshipTypeSibling}
+		if !slices.Contains(agreed, sibling) {
+			if failed := storeRequest(ctx, tx, added, []any{id}, int64(childId)); failed != nil {
+				return nil, failed
+			}
+
+			continue
+		}
+
+		created, err := CreateSiblingRelationship(ctx, childId, sibling, added.Props)(tx)
+		if err != nil {
+			return nil, err
+		}
+		relationships, _ := created.([]any)
+		links = append(links, relationships...)
+	}
+
+	return links, nil
 }
 
 func CreateSiblingRelationship( //nolint:dupl // this is not worth fixing

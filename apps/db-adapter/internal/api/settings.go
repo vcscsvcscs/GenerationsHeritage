@@ -24,6 +24,10 @@ func validateSettings(changes *api.UserSettingsChanges) error {
 		}
 	}
 
+	if changes.HealthReview != nil && *changes.HealthReview {
+		return errors.New("the health review can only be cleared")
+	}
+
 	for _, value := range []*string{changes.Theme, changes.NoticeVersion} {
 		if value != nil && (*value == "" || utf8.RuneCountInString(*value) > maxSettingLength) {
 			return errors.New("the theme and notice version must have 1 to 32 characters")

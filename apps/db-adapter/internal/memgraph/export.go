@@ -75,6 +75,8 @@ func ExportAccount(ctx context.Context, userId int) neo4j.ManagedTransactionWork
 			return nil, err
 		}
 
+		export.HealthRecords = exportHealthRecords(lists[GetExportHealthRecordsCypherQuery], events)
+
 		export.Comments, err = exportComments(ctx, tx, viewer, comments, visibleRecipes)
 
 		return export, err
@@ -90,6 +92,7 @@ func exportLists(ctx context.Context, tx neo4j.ManagedTransaction, userId int) (
 		GetExportRecipesCypherQuery:       exportEntries,
 		GetExportLikesCypherQuery:         exportEntries,
 		GetExportRequestsCypherQuery:      exportEntries,
+		GetExportHealthRecordsCypherQuery: exportEntries,
 		GetManagedProfilesCypherQuery:     "managed",
 		GetProfileAdminsCypherQuery:       "admins",
 	} {
@@ -253,7 +256,7 @@ func exportLifeEvents(viewer *Viewer, events []*lifeEvent) ([]map[string]any, er
 		}
 
 		data := maps.Clone(event.props)
-		for _, internal := range []string{"id", "version", "participants_rev", "created_by_id", "updated_by_id"} {
+		for _, internal := range []string{"id", propVersion, "participants_rev", "created_by_id", "updated_by_id"} {
 			delete(data, internal)
 		}
 		data["participants"] = others
@@ -261,6 +264,30 @@ func exportLifeEvents(viewer *Viewer, events []*lifeEvent) ([]map[string]any, er
 	}
 
 	return exported, nil
+}
+
+// exportHealthRecords describes the linked event, as its id means nothing outside of the app.
+func exportHealthRecords(stored []any, events []*lifeEvent) []map[string]any {
+	records := []map[string]any{}
+	for _, raw := range stored {
+		entry, _ := raw.(map[string]any)
+		props, _ := entry["properties"].(map[string]any)
+		record := map[string]any{propCategory: entry[propCategory], "names": entry["names"]}
+		maps.Copy(record, props)
+		for _, event := range events {
+			if event.id == record[propEventID] {
+				record["life_event"] = map[string]any{
+					"description": event.props["description"], "from": event.props["from"],
+				}
+			}
+		}
+		for _, internal := range []string{paramID, propVersion, "updated_by_id", propEventID} {
+			delete(record, internal)
+		}
+		records = append(records, record)
+	}
+
+	return records
 }
 
 // exportComments says what each comment is on, as far as the user may still see that.

@@ -28,6 +28,70 @@ func CreatePerson(ctx context.Context, person *api.PersonProperties) neo4j.Manag
 	}
 }
 
+// CreatePersonAndRelationship adds a relative without a login to a person the user manages, and returns the person
+// with the relationships. Once someone has a login only they can do that.
+func CreatePersonAndRelationship(
+	ctx context.Context, id, userId int, added *api.CreatePersonAndRelationshipJSONBody,
+) neo4j.ManagedTransactionWork {
+	person := StructToMap(added.Person)
+	return func(tx neo4j.ManagedTransaction) (any, error) {
+		viewer, err := managingViewer(ctx, tx, userId)
+		if err != nil {
+			return nil, err
+		}
+
+		if !viewer.manages(int64(id)) {
+			return nil, ErrProfileNotVisible
+		}
+
+		// Also makes this conflict with someone claiming the profile.
+		if denied := requireOwnLogin(ctx, tx, id, userId); denied != nil {
+			return nil, denied
+		}
+
+		record, err := runSingle(ctx, tx, CreatePersonCypherQuery, map[string]any{"Person": person})
+		if err != nil {
+			return nil, err
+		}
+		created, _ := record.Get("person")
+		node, ok := created.(dbtype.Node)
+		if !ok {
+			return nil, fmt.Errorf("person not found")
+		}
+		newId := int(node.Id) //nolint:staticcheck // this is a difference in neo4j and memgraph
+
+		if _, err = runSingle(ctx, tx, CreateAdminRelationshipCypherQuery, map[string]any{
+			"id1": userId, "id2": newId,
+		}); err != nil {
+			return nil, err
+		}
+
+		relationships, err := relate(ctx, id, newId, *added.Type, added.Relationship)(tx)
+		if err != nil {
+			return nil, err
+		}
+
+		return map[string]any{"person": created, "relationships": relationships}, nil
+	}
+}
+
+// relate links newId to id as the given kind of relative.
+func relate(
+	ctx context.Context, id, newId int, kind api.CreatePersonAndRelationshipJSONBodyType,
+	relationship api.FamilyRelationship,
+) neo4j.ManagedTransactionWork {
+	switch kind {
+	case api.CreatePersonAndRelationshipJSONBodyTypeChild:
+		return CreateChildParentRelationship(ctx, newId, id, relationship)
+	case api.CreatePersonAndRelationshipJSONBodyTypeParent:
+		return CreateChildParentRelationship(ctx, id, newId, relationship)
+	case api.CreatePersonAndRelationshipJSONBodyTypeSibling:
+		return CreateSiblingRelationship(ctx, id, newId, relationship)
+	default:
+		return CreateSpouseRelationship(ctx, newId, id, relationship)
+	}
+}
+
 func GetPersonById(ctx context.Context, id int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, GetPersonCypherQuery, map[string]any{
@@ -151,7 +215,11 @@ func hardDelete(ctx context.Context, tx neo4j.ManagedTransaction, id int) (*Hard
 	deleted.Events = append(deleted.Events, recordList(record, "deletedEvents")...)
 	deleted.Recipes = append(deleted.Recipes, recordList(record, "deletedRecipes")...)
 
-	return deleted, nil
+	if len(deleted.Events) == 0 {
+		return deleted, nil
+	}
+
+	return deleted, unlinkHealthRecords(ctx, tx, deleted.Events)
 }
 
 // GetCloseFamilyMember returns ErrNotFound unless targetId is a blood relative or the spouse of userId.

@@ -34,7 +34,7 @@ func testSettings(t *testing.T, f *family) {
 		return settings
 	}
 
-	saved := change(map[string]any{"language": "en", themeKey: darkTheme})
+	saved := change(map[string]any{"language": english, themeKey: darkTheme})
 	require.Equal(t, api.UserSettingsLanguageEn, *saved.Language)
 	require.Nil(t, saved.NoticeAcceptedAt)
 
@@ -42,7 +42,7 @@ func testSettings(t *testing.T, f *family) {
 	require.Equal(t, darkTheme, *saved.Theme, "what is not sent stays")
 	require.Equal(t, "2026-01-01", *saved.NoticeVersion)
 	require.Greater(t, *saved.NoticeAcceptedAt, 1, "the server sets the time")
-	require.Nil(t, saved.HealthConsentAt, "not writable yet")
+	require.Nil(t, saved.HealthConsentAt, "only consenting sets it")
 	require.Equal(t, saved, f.settings(t, f.me))
 
 	for _, payload := range []map[string]any{{"language": "de"}, {themeKey: ""}} {

@@ -80,26 +80,6 @@
         "Humanism"
     ],
     "blood_type": "O+",
-    "allergies": [
-        "Peanuts",
-        "Pollen"
-    ],
-    "medications": [
-        {
-            "name": "Ibuprofen",
-            "description": "Pain relief",
-            "components": "Ibuprofen 400mg",
-            "dosage": "Once a day",
-            "from": "2024-01-01",
-            "to": null
-        }
-    ],
-    "medical_conditions": [
-        {
-            "condition": "Hypertension",
-            "diagnosed_on": "2023-03-01"
-        }
-    ],
     "height": 180.5,
     "weight": 75.0,
     "hair_colour": "Brown",

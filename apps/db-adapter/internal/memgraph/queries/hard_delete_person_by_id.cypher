@@ -3,6 +3,9 @@ WHERE id(n) = $id
 OPTIONAL MATCH (n)-[:HasSettings]->(settings:UserSettings)
 DETACH DELETE settings
 WITH DISTINCT n
+OPTIONAL MATCH (n)-[:HasHealthRecord]->(record:HealthRecord)
+DETACH DELETE record
+WITH DISTINCT n
 OPTIONAL MATCH (n)-[:Experienced]->(event:LifeEvent)
 OPTIONAL MATCH (event)<-[other:Experienced {status: "accepted"}]-(person)
 WHERE id(person) <> $id

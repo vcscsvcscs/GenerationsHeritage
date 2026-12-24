@@ -17,13 +17,16 @@ const (
 	propRestricted = "restricted"
 )
 
-// CloseFamily returns whom the user gets the detailed profile of: themselves, blood relatives, their spouse and the
-// profiles they manage. It works from relationships that were read already, and has to agree with
-// get_close_family_member.cypher. A chain of links that leaves the people who were read is not found, which makes it
-// hide more, never less.
-func CloseFamily(userId int64, relationships []any, managed []int64) map[int64]bool {
-	parents, children := map[int64][]int64{}, map[int64][]int64{}
-	siblings, spouses := map[int64][]int64{}, map[int64][]int64{}
+// familyLinks maps people to those they have a relationship of a kind to.
+type familyLinks struct {
+	parents, children, siblings, spouses map[int64][]int64
+}
+
+func linksOf(relationships []any) familyLinks {
+	links := familyLinks{
+		parents: map[int64][]int64{}, children: map[int64][]int64{},
+		siblings: map[int64][]int64{}, spouses: map[int64][]int64{},
+	}
 
 	for _, raw := range relationships {
 		r, ok := raw.(dbtype.Relationship)
@@ -34,17 +37,28 @@ func CloseFamily(userId int64, relationships []any, managed []int64) map[int64]b
 		start, end := r.StartId, r.EndId //nolint:staticcheck // memgraph has no element ids
 		switch strings.ToLower(r.Type) {
 		case "parent":
-			parents[start] = append(parents[start], end)
-			children[end] = append(children[end], start)
+			links.parents[start] = append(links.parents[start], end)
+			links.children[end] = append(links.children[end], start)
 		case "child":
-			children[start] = append(children[start], end)
-			parents[end] = append(parents[end], start)
+			links.children[start] = append(links.children[start], end)
+			links.parents[end] = append(links.parents[end], start)
 		case "sibling":
-			siblings[start] = append(siblings[start], end)
+			links.siblings[start] = append(links.siblings[start], end)
 		case "spouse":
-			spouses[start] = append(spouses[start], end)
+			links.spouses[start] = append(links.spouses[start], end)
 		}
 	}
+
+	return links
+}
+
+// CloseFamily returns whom the user gets the detailed profile of: themselves, blood relatives, their spouse and the
+// profiles they manage. It works from relationships that were read already, and has to agree with
+// get_close_family_member.cypher. A chain of links that leaves the people who were read is not found, which makes it
+// hide more, never less.
+func CloseFamily(userId int64, relationships []any, managed []int64) map[int64]bool {
+	links := linksOf(relationships)
+	parents, children, siblings, spouses := links.parents, links.children, links.siblings, links.spouses
 
 	// Up to the ancestors, sideways to their siblings, then down to everyone who descends from any of those.
 	roots := reachable(parents, []int64{userId})
@@ -70,7 +84,8 @@ func CloseFamily(userId int64, relationships []any, managed []int64) map[int64]b
 // reachable returns the starting people and everyone the links lead to from them.
 func reachable(links map[int64][]int64, from []int64) map[int64]bool {
 	found := map[int64]bool{}
-	for queue := from; len(queue) > 0; {
+	// The queue is changed, and what was passed may be one of the lists of the links.
+	for queue := slices.Clone(from); len(queue) > 0; {
 		id := queue[len(queue)-1]
 		queue = queue[:len(queue)-1]
 		if !found[id] {

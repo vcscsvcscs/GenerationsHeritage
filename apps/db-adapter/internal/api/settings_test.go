@@ -28,6 +28,7 @@ func TestValidateSettings(t *testing.T) {
 		"long theme":           {Theme: ptr(strings.Repeat("a", maxSettingLength+1))},
 		"empty notice version": {NoticeVersion: ptr("")},
 		"long notice version":  {NoticeVersion: ptr(strings.Repeat("1", maxSettingLength+1))},
+		"asking for a review":  {HealthReview: ptr(true)},
 	}
 	for name, changes := range invalid {
 		t.Run(name, func(t *testing.T) {

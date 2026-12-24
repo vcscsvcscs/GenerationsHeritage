@@ -125,6 +125,8 @@ func TestHardDeletePerson(t *testing.T) {
 				mockResult.On("Single", context.Background()).Return(
 					&neo4j.Record{Keys: []string{"deletedEvents", "deletedRecipes"}, Values: []any{[]any{"event"}, []any{int64(7)}}}, nil)
 				mockTx.On("Run", context.Background(), HardDeletePersonCypherQuery, map[string]any{"id": 123}).Return(mockResult, nil)
+				mockTx.On("Run", context.Background(), UnlinkHealthRecordsCypherQuery,
+					map[string]any{"ids": []any{"event"}}).Return(new(mock.Result), nil)
 				return mockTx
 			},
 			expectedResult: &HardDeleted{Events: []any{"event"}, Recipes: []any{int64(7)}},

@@ -42,9 +42,15 @@ func (srv *server) respond(
 
 	_, requestSent := res.(memgraph.RequestSent)
 	var conflict *memgraph.VersionConflictError
+	var recordConflict *memgraph.RecordConflictError
+	var termExists *memgraph.TermExistsError
 	switch {
 	case errors.As(err, &conflict):
 		c.JSON(http.StatusConflict, api.LifeEventConflict{Msg: err.Error(), Current: conflict.Current})
+	case errors.As(err, &recordConflict):
+		c.JSON(http.StatusConflict, api.HealthRecordConflict{Msg: err.Error(), Current: recordConflict.Current})
+	case errors.As(err, &termExists):
+		c.JSON(http.StatusConflict, api.ConditionTermConflict{Msg: err.Error(), Term: termExists.Term})
 	case err != nil:
 		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 	case requestSent:

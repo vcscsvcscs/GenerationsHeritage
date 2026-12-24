@@ -83,7 +83,7 @@ func testLineage(t *testing.T, f *family) {
 	refused("spouse", "biological")
 	refused("child", "foster")
 
-	for _, relation := range []string{"child", "parent"} {
+	for _, relation := range []string{asChild, asParent} {
 		body := f.post(t, f.url("/person_and_relationship/%d", f.me), f.me, map[string]any{
 			keyPerson: personPayload("lineage-" + relation), keyType: relation,
 			keyRelationship: map[string]any{keyLineage: adoptive, "restricted": true},
@@ -100,7 +100,7 @@ func testLineage(t *testing.T, f *family) {
 		require.Equal(t, "step", f.link(t, f.me, other, f.me).Props[keyLineage])
 
 		f.patchLink(t, f.me, other, f.me, http.StatusBadRequest, map[string]any{keyLineage: "foster"})
-		f.patchLink(t, f.outsider, other, f.me, http.StatusUnauthorized, map[string]any{keyLineage: "unknown"})
+		f.patchLink(t, f.outsider, other, f.me, http.StatusUnauthorized, map[string]any{keyLineage: unknownId})
 	}
 
 	f.patchLink(t, f.me, f.me, f.partner, http.StatusBadRequest, map[string]any{keyLineage: adoptive, keyNotes: "x"})
@@ -272,7 +272,7 @@ func testHiddenDetailsSurvive(t *testing.T, f *family, d *detailsFamily) {
 	f.patchLink(t, d.root, d.me, d.halfSibling, http.StatusOK, map[string]any{keyNotes: secretNote})
 	// Managing only one of the two is not enough for the lineage either.
 	admin(d.me, d.manager)
-	f.patchLink(t, d.manager, d.parent, d.me, http.StatusForbidden, map[string]any{keyLineage: "unknown"})
+	f.patchLink(t, d.manager, d.parent, d.me, http.StatusForbidden, map[string]any{keyLineage: unknownId})
 	require.Equal(t, adoptive, f.link(t, d.root, d.me, d.parent).Props[keyLineage])
 	admin(d.parent, d.manager)
 	again := f.links(t, http.MethodPost, f.url("/relationship"), d.manager, http.StatusOK, map[string]any{

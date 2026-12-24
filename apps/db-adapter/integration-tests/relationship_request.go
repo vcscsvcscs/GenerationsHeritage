@@ -17,9 +17,9 @@ func (f *family) canSee(t *testing.T, userId, personId int) bool {
 
 func testRelationshipRequests(t *testing.T, f *family) {
 	require.Equal(t, http.StatusUnauthorized, f.send(t, http.MethodPost, f.url("/relationship"), f.outsider, map[string]any{
-		"id1": f.me, "id2": f.sibling, keyType: "sibling", keyRelationship: map[string]any{},
+		"id1": f.me, "id2": f.sibling, keyType: asSibling, keyRelationship: map[string]any{},
 	}), "strangers cannot connect other people")
-	f.connect(t, f.me, f.me, f.me, http.StatusBadRequest, "sibling")
+	f.connect(t, f.me, f.me, f.me, http.StatusBadRequest, asSibling)
 
 	f.connect(t, f.outsider, f.outsider, f.me, http.StatusAccepted, "child")
 	f.connect(t, f.outsider, f.outsider, f.me, http.StatusAccepted, "parent") // replaces the first one
@@ -57,7 +57,7 @@ func testRelationshipRequests(t *testing.T, f *family) {
 	require.Equal(t, "Parent", stored.Type, "I am the parent of the outsider")
 	require.True(t, *stored.Props.Verified)
 
-	f.connect(t, f.outsider, f.outsider, f.me, http.StatusConflict, "sibling")
+	f.connect(t, f.outsider, f.outsider, f.me, http.StatusConflict, asSibling)
 }
 
 func testDeclinedRelationship(t *testing.T, f *family) {
@@ -81,7 +81,7 @@ func testManagedRelationship(t *testing.T, f *family) {
 	f.connect(t, f.me, f.partner, child, http.StatusOK, "child") // I manage both, and neither has a login
 
 	// I answer for my partner, who has no login.
-	f.connect(t, f.outsider, f.outsider, f.partner, http.StatusAccepted, "sibling")
+	f.connect(t, f.outsider, f.outsider, f.partner, http.StatusAccepted, asSibling)
 	require.False(t, f.canSee(t, f.outsider, f.partner))
 	requests := f.requests(t, f.me)
 	require.Len(t, requests, 1)

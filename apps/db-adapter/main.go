@@ -78,8 +78,8 @@ func main() {
 	hc := healthcheck.New()
 
 	memgraphDriver := memgraph.InitDatabase(logger, memgraphURI, memgraphUser, memgraphPass)
-	if err = memgraph.EnsureLifeEventSchema(context.Background(), logger, memgraphDriver); err != nil {
-		logger.Fatal("Unable to create the life event constraint and index", zap.Error(err))
+	if err = memgraph.EnsureSchema(context.Background(), logger, memgraphDriver); err != nil {
+		logger.Fatal("Unable to create the constraints and indexes", zap.Error(err))
 	}
 
 	router := gin.Default()

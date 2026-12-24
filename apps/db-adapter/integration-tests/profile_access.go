@@ -77,7 +77,7 @@ func testDistantProfileAccess(t *testing.T, f *family) {
 		restricted     bool
 	}{
 		"half sibling":         {me, halfSibling, false},
-		"cousin":               {me, cousin, false},
+		asCousin:               {me, cousin, false},
 		"great uncle":          {me, greatUncle, false},
 		"step parent":          {me, stepParent, true},
 		"uncle's wife":         {me, uncleWife, true},

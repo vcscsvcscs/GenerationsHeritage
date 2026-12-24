@@ -131,6 +131,20 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"export":                testExport,
 			"lineage":               testLineage,
 			"private details":       testRelationshipDetails,
+			"health access":         testHealthAccess,
+			"health audience":       testHealthAudience,
+			"health races":          testHealthRaces,
+			"relatives of owners":   testRelativesOfOwner,
+			"automatic siblings":    testAutomaticSiblings,
+			"managed health access": testManagedHealthAccess,
+			"health consent":        testHealthConsent,
+			"health claim":          testHealthClaim,
+			"health removal":        testHealthRemoval,
+			"health export":         testHealthExport,
+			"health editing":        testHealthEditing,
+			"health limit":          testHealthLimit,
+			"health events":         testHealthEvents,
+			"condition terms":       testConditionTerms,
 		} {
 			t.Run(name, func(t *testing.T) {
 				test(t, newFamily(t, uri, client))
