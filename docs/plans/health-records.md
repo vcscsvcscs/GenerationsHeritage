@@ -7,8 +7,8 @@ Branch: `feature/settings-and-health-records`, from `origin/main` (`d871a1c`).
 | Phase | Status | Notes |
 |---|---|---|
 | 0. Profile access | Done | Integration suite passes on Memgraph 3.12, CI uses 3.15. The note on restricted profiles moved to phase 1 |
-| 1. Settings and privacy notice | In progress | |
-| 2. Account data and profile admins | Not started | |
+| 1. Settings and privacy notice | Done | Reviewed. The storage limit is only shown, nothing enforces it yet. A saved language wins over the one in the address |
+| 2. Account data and profile admins | In progress | |
 | 3. Lineage on parent links | Not started | |
 | 4. Terms and health records backend | Not started | |
 | 5. Health records in the app | Not started | |
@@ -148,6 +148,8 @@ Done when: language and theme survive logging in on another device, and nobody c
 - Delete account: typed confirmation, then removes the profile, own media, comments and sessions. Shared life
   events stay with the others. Recipes stay, without an author. The screen says all of this before confirming.
 - Deleting the account also removes the person from the tree, which can split it. The screen says so.
+- Recipes that nobody else is connected to are deleted with the account, as nobody could reach them.
+- Profiles that would be left without an admin are listed before deleting, and can be handed over to someone.
 - List profile admins and remove them.
 - Once a person has a login, only they can add admins or delete their account. Today any admin can do both.
 
@@ -157,6 +159,8 @@ Done when: integration tests cover deletion and the admin rules, and an exported
 - `api/openapi.json`: `lineage` on `FamilyRelationship`, then regenerate the Go and TypeScript types.
 - Set it when creating or editing a relationship (`relationship.go`, `lib/relationship/Modal.svelte`).
 - Keep it through the consent flow (`RelationshipRequest`).
+- The lineage and notes of a relationship are only sent to viewers who may see the detailed profile of both people.
+  Otherwise every in-law would learn who is adopted. Narrow the text of the privacy notice accordingly.
 - Draw adoptive and step links differently in the tree.
 
 Done when: a link can be marked adoptive and both directions agree after reload.
