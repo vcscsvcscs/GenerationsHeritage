@@ -106,6 +106,10 @@ The db-adapter decides. The app only passes `X-User-ID`.
 
 - A record the viewer may not see answers 404, the same as a missing one.
 - Responses never say how many records are hidden.
+- Kinship can be changed by others: whoever manages a relative without a login can link people to that relative.
+  So once someone has a login, nobody connects relatives to them without their agreement, and automatic sibling links
+  between two people with a login have to be accepted. What remains is `family` through a shared relative without a
+  login. The manager of the records therefore sees by name who can read them.
 - Notes and record contents are never written to logs.
 
 ## 5. What is missing today
@@ -184,7 +188,7 @@ person with a login, and duplicate terms.
 - SvelteKit proxy routes under `routes/api/`.
 - "Health" section on the profile: list, add, edit, delete.
 - Search and pick for the condition, with adding a term or another name.
-- Visibility chosen per record, showing in words who that includes.
+- Visibility chosen per record, listing by name the people with a login who can see it now.
 - Explicit consent before the first record, stored as `health_consent_at`. It can be withdrawn in settings,
   which deletes the records after a confirmation.
 - A review prompt after claiming a profile.
@@ -234,6 +238,7 @@ notice and consent text is still worth it.
 
 ## 9. Deferred
 
+- A limit on how many terms one person can add.
 - Merging or removing duplicate or unwanted terms in the app. Until then this is done in the database.
 - Family health export for a doctor's visit.
 - Genetic test results or DNA files.
