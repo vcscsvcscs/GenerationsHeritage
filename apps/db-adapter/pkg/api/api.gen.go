@@ -37,6 +37,15 @@ const (
 	FamilyRelationshipLineageUnknown    FamilyRelationshipLineage = "unknown"
 )
 
+// Defines values for FamilySide.
+const (
+	SideBoth     FamilySide = "both"
+	SideMaternal FamilySide = "maternal"
+	SideOwn      FamilySide = "own"
+	SidePaternal FamilySide = "paternal"
+	SideUnknown  FamilySide = "unknown"
+)
+
 // Defines values for HealthCertainty.
 const (
 	Diagnosed  HealthCertainty = "diagnosed"
@@ -328,6 +337,45 @@ type EventStop struct {
 	Type      *LifeEventType `json:"type,omitempty"`
 }
 
+// FamilyHealth Infections and medications are left out.
+type FamilyHealth struct {
+	Groups []FamilyHealthGroup `json:"groups"`
+}
+
+// FamilyHealthEntry defines model for FamilyHealthEntry.
+type FamilyHealthEntry struct {
+	CauseOfDeath bool            `json:"cause_of_death"`
+	Certainty    HealthCertainty `json:"certainty"`
+
+	// Down Generations from that ancestor down to the relative
+	Down     int                `json:"down"`
+	OnsetAge *int               `json:"onset_age,omitempty"`
+	Person   FamilyHealthPerson `json:"person"`
+
+	// Side own: the user, their descendants, siblings and those of siblings. Otherwise through which parent of the user, going by the recorded sex of that parent.
+	Side FamilySide `json:"side"`
+
+	// Up Generations from the user to the closest common ancestor
+	Up int `json:"up"`
+}
+
+// FamilyHealthGroup defines model for FamilyHealthGroup.
+type FamilyHealthGroup struct {
+	Entries []FamilyHealthEntry `json:"entries"`
+
+	// Term Shared by everyone. It never says who added or uses it.
+	Term ConditionTerm `json:"term"`
+}
+
+// FamilyHealthPerson defines model for FamilyHealthPerson.
+type FamilyHealthPerson struct {
+	Died           *openapi_types.Date `json:"died,omitempty"`
+	FirstName      *string             `json:"first_name,omitempty"`
+	Id             int                 `json:"id"`
+	LastName       *string             `json:"last_name,omitempty"`
+	ProfilePicture *string             `json:"profile_picture,omitempty"`
+}
+
 // FamilyRelationship defines model for FamilyRelationship.
 type FamilyRelationship struct {
 	From *openapi_types.Date `json:"from"`
@@ -344,6 +392,9 @@ type FamilyRelationship struct {
 
 // FamilyRelationshipLineage Only on parent and child links, unset means biological. Only sent with the notes.
 type FamilyRelationshipLineage string
+
+// FamilySide own: the user, their descendants, siblings and those of siblings. Otherwise through which parent of the user, going by the recorded sex of that parent.
+type FamilySide string
 
 // FamilyTree defines model for FamilyTree.
 type FamilyTree struct {
@@ -925,6 +976,11 @@ type GetFamilyCookbookParams struct {
 	XUserID  int `json:"X-User-ID"`
 }
 
+// GetFamilyHealthParams defines parameters for GetFamilyHealth.
+type GetFamilyHealthParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
 // GetFamilyTreeByIdParams defines parameters for GetFamilyTreeById.
 type GetFamilyTreeByIdParams struct {
 	XUserID int `json:"X-User-ID"`
@@ -1384,6 +1440,9 @@ type ServerInterface interface {
 	// Get family cookbook by family distance
 	// (GET /cookbook)
 	GetFamilyCookbook(c *gin.Context, params GetFamilyCookbookParams)
+	// The health records of the user and their biological relatives that the user may see, grouped by condition
+	// (GET /family-health)
+	GetFamilyHealth(c *gin.Context, params GetFamilyHealthParams)
 	// Get family tree by person ID
 	// (GET /family-tree)
 	GetFamilyTreeById(c *gin.Context, params GetFamilyTreeByIdParams)
@@ -2266,6 +2325,48 @@ func (siw *ServerInterfaceWrapper) GetFamilyCookbook(c *gin.Context) {
 	}
 
 	siw.Handler.GetFamilyCookbook(c, params)
+}
+
+// GetFamilyHealth operation middleware
+func (siw *ServerInterfaceWrapper) GetFamilyHealth(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFamilyHealthParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetFamilyHealth(c, params)
 }
 
 // GetFamilyTreeById operation middleware
@@ -4944,6 +5045,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/condition-terms/search", wrapper.SearchConditionTerms)
 	router.POST(options.BaseURL+"/condition-terms/:id/names", wrapper.AddConditionName)
 	router.GET(options.BaseURL+"/cookbook", wrapper.GetFamilyCookbook)
+	router.GET(options.BaseURL+"/family-health", wrapper.GetFamilyHealth)
 	router.GET(options.BaseURL+"/family-tree", wrapper.GetFamilyTreeById)
 	router.GET(options.BaseURL+"/family-tree-with-spouses", wrapper.GetFamilyTreeWithSpousesById)
 	router.GET(options.BaseURL+"/health", wrapper.HealthCheck)

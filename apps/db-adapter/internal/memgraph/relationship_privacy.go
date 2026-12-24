@@ -17,6 +17,14 @@ const (
 	propRestricted = "restricted"
 )
 
+// The types of the family links, in lower case.
+const (
+	linkParent  = "parent"
+	linkChild   = "child"
+	linkSibling = "sibling"
+	linkSpouse  = "spouse"
+)
+
 // familyLinks maps people to those they have a relationship of a kind to.
 type familyLinks struct {
 	parents, children, siblings, spouses map[int64][]int64
@@ -36,15 +44,15 @@ func linksOf(relationships []any) familyLinks {
 
 		start, end := r.StartId, r.EndId //nolint:staticcheck // memgraph has no element ids
 		switch strings.ToLower(r.Type) {
-		case "parent":
+		case linkParent:
 			links.parents[start] = append(links.parents[start], end)
 			links.children[end] = append(links.children[end], start)
-		case "child":
+		case linkChild:
 			links.children[start] = append(links.children[start], end)
 			links.parents[end] = append(links.parents[end], start)
-		case "sibling":
+		case linkSibling:
 			links.siblings[start] = append(links.siblings[start], end)
-		case "spouse":
+		case linkSpouse:
 			links.spouses[start] = append(links.spouses[start], end)
 		}
 	}

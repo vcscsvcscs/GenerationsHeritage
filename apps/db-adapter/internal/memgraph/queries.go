@@ -620,7 +620,8 @@ var UnlinkHealthRecordsCypherQuery string
 
 // Requires personId parameter.
 //
-// returns relationships (all between those connected to the person by family), people (those of them not deleted)
+// returns relationships (all between those connected to the person by family), people (those of them not deleted),
+// sexes (id, sex of all of them)
 //
 //go:embed queries/get_family_network.cypher
 var GetFamilyNetworkCypherQuery string
@@ -638,3 +639,10 @@ var GetAdminsWithLoginCypherQuery string
 //
 //go:embed queries/get_export_health_records.cypher
 var GetExportHealthRecordsCypherQuery string
+
+// Requires people (id, visibilities), categories parameters.
+//
+// returns person, term_id, onset_age, certainty, cause_of_death (one row per record)
+//
+//go:embed queries/get_family_health_records.cypher
+var GetFamilyHealthRecordsCypherQuery string

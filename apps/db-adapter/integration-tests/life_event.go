@@ -70,7 +70,7 @@ func (f *family) tag(t *testing.T, id string, userId, wantStatus int, people ...
 func (f *family) edit(t *testing.T, id string, userId, version, wantStatus int, changes map[string]any, result any) {
 	t.Helper()
 
-	f.call(t, http.MethodPatch, "/life-event/"+id, userId, wantStatus, map[string]any{"version": version, "changes": changes}, result)
+	f.call(t, http.MethodPatch, "/life-event/"+id, userId, wantStatus, map[string]any{keyVersion: version, keyChanges: changes}, result)
 }
 
 func (f *family) search(t *testing.T, userId int, people ...int) []api.LifeEvent {
@@ -133,6 +133,7 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"private details":       testRelationshipDetails,
 			"health access":         testHealthAccess,
 			"health audience":       testHealthAudience,
+			"family health":         testFamilyHealth,
 			"health races":          testHealthRaces,
 			"relatives of owners":   testRelativesOfOwner,
 			"automatic siblings":    testAutomaticSiblings,

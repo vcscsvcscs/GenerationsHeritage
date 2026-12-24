@@ -85,3 +85,9 @@ func (srv *server) DeleteHealthRecord(c *gin.Context, id string, params api.Dele
 		return memgraph.DeleteHealthRecord(ctx, id, params.XUserID, params.Version)
 	})
 }
+
+func (srv *server) GetFamilyHealth(c *gin.Context, params api.GetFamilyHealthParams) {
+	srv.read(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		return memgraph.GetFamilyHealth(ctx, params.XUserID)
+	})
+}

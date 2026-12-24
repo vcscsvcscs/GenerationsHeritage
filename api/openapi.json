@@ -6187,6 +6187,64 @@
                     }
                 }
             }
+        },
+        "/family-health": {
+            "get": {
+                "summary": "The health records of the user and their biological relatives that the user may see, grouped by condition",
+                "operationId": "getFamilyHealth",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FamilyHealth"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -8184,6 +8242,117 @@
                     }
                 },
                 "description": "Those with a login who can open records of each visibility now. family includes close. The person themselves is left out."
+            },
+            "FamilyHealth": {
+                "type": "object",
+                "required": [
+                    "groups"
+                ],
+                "properties": {
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyHealthGroup"
+                        }
+                    }
+                },
+                "description": "Infections and medications are left out."
+            },
+            "FamilyHealthGroup": {
+                "type": "object",
+                "required": [
+                    "term",
+                    "entries"
+                ],
+                "properties": {
+                    "term": {
+                        "$ref": "#/components/schemas/ConditionTerm"
+                    },
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyHealthEntry"
+                        }
+                    }
+                }
+            },
+            "FamilyHealthEntry": {
+                "type": "object",
+                "required": [
+                    "person",
+                    "up",
+                    "down",
+                    "side",
+                    "certainty",
+                    "cause_of_death"
+                ],
+                "properties": {
+                    "person": {
+                        "$ref": "#/components/schemas/FamilyHealthPerson"
+                    },
+                    "up": {
+                        "type": "integer",
+                        "description": "Generations from the user to the closest common ancestor"
+                    },
+                    "down": {
+                        "type": "integer",
+                        "description": "Generations from that ancestor down to the relative"
+                    },
+                    "side": {
+                        "$ref": "#/components/schemas/FamilySide"
+                    },
+                    "onset_age": {
+                        "type": "integer"
+                    },
+                    "certainty": {
+                        "$ref": "#/components/schemas/HealthCertainty"
+                    },
+                    "cause_of_death": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "FamilyHealthPerson": {
+                "type": "object",
+                "required": [
+                    "id"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "first_name": {
+                        "type": "string"
+                    },
+                    "last_name": {
+                        "type": "string"
+                    },
+                    "profile_picture": {
+                        "type": "string"
+                    },
+                    "died": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                }
+            },
+            "FamilySide": {
+                "type": "string",
+                "enum": [
+                    "own",
+                    "maternal",
+                    "paternal",
+                    "both",
+                    "unknown"
+                ],
+                "x-enum-varnames": [
+                    "SideOwn",
+                    "SideMaternal",
+                    "SidePaternal",
+                    "SideBoth",
+                    "SideUnknown"
+                ],
+                "description": "own: the user, their descendants, siblings and those of siblings. Otherwise through which parent of the user, going by the recorded sex of that parent."
             }
         }
     }
