@@ -14,6 +14,7 @@ export type NodeMenu = {
 	addRelationship: () => void;
 	addRecipe: (() => void) | undefined;
 	addAdmin: (() => void) | undefined;
+	hasLogin?: boolean;
 	id: string;
 	XUserId: string;
 	top: number | undefined;

@@ -13,7 +13,10 @@ const OPEN_ROUTES = new Set([
 	'/logout',
 	'/login',
 	'/login/google',
-	'/login/google/callback'
+	'/login/google/callback',
+	// Leaving with one's data must not depend on accepting a changed notice.
+	'/api/account',
+	'/api/account/export'
 ]);
 
 /** Keeps logged in users out of the app until they accepted the current privacy notice. */

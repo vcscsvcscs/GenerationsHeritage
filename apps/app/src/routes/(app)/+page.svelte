@@ -149,6 +149,7 @@
 				openPersonMenu = undefined;
 			},
 			id: String(node.data.id),
+			hasLogin: node.data.has_login === true,
 			top: event.clientY < clientHeight - 200 ? event.clientY : undefined,
 			left: event.clientX < clientWidth - 200 ? event.clientX : undefined,
 			right: event.clientX >= clientWidth - 200 ? clientWidth - event.clientX : undefined,

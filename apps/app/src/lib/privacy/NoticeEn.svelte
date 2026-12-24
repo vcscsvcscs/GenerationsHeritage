@@ -66,8 +66,8 @@
 	</li>
 	<li>
 		<strong>Other people who have you in their family tree</strong> see your name, date of birth and
-		death, sex and profile picture. They also receive your family relationships, including their from
-		and to dates and notes.
+		death, sex and profile picture, and whether you have an account. They also receive your family relationships,
+		including their from and to dates and notes.
 	</li>
 	<li>
 		<strong>Who manages a profile</strong> can be listed by everyone who can see the profile.
@@ -89,7 +89,8 @@
 	</li>
 	<li>
 		<strong>Those who manage your profile</strong> see and can change everything in it, including after
-		you have registered. To remove one, write to us.
+		you have registered. You can remove them in the settings. Once you have registered, only you can
+		add or remove others, or delete your profile. They can always give up their own role.
 	</li>
 	<li>
 		The person running the service can technically access all stored data, for maintenance and to
@@ -122,9 +123,15 @@
 
 <h2>How long it is kept</h2>
 <p>
-	Data is kept until you, or someone who manages the profile, deletes it, or you ask us to. Deleting
-	a profile or a recipe in the app may only hide it at first. Tell us if you want it removed for
-	good.
+	Data is kept until you delete it, or you ask us to. Profiles of relatives without an account can
+	be deleted by those who manage them. Deleting a profile or a recipe in the app may only hide it at
+	first. Tell us if you want it removed for good.
+</p>
+<p>
+	You can delete your account in the settings. This removes your profile, its relationships and
+	files, your settings, the comments and requests you wrote, the life events nobody else has
+	accepted and the recipes nobody else is connected to. Life events you share with others stay with
+	them, with what you added. Recipes others have saved stay without your name.
 </p>
 <p>
 	Deleted data stays in the backups of the database until they rotate out: the server keeps the last
@@ -166,8 +173,8 @@
 <h2>Your rights</h2>
 <p>
 	You can ask to see your data, to have it corrected, exported or deleted, to restrict its use, or
-	object to it. Much of your profile you can see and correct in the app yourself. The app cannot yet
-	delete your account or export your data: write to
+	object to it. Much of your profile you can see and correct in the app yourself, and in the
+	settings you can download your data and delete your account. For anything else write to
 	<a href="mailto:varghacsongorcsaba@gmail.com">varghacsongorcsaba@gmail.com</a> and we will do it, normally
 	within a month.
 </p>

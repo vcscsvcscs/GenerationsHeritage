@@ -70,8 +70,8 @@
 	</li>
 	<li>
 		<strong>Akiknek a családfájában egyébként szerepelsz,</strong> a nevedet, születésed és halálod dátumát,
-		a nemedet és a profilképedet látják. Megkapják a családi kapcsolataidat is, azok kezdő és záró dátumával
-		és a hozzájuk írt jegyzetekkel együtt.
+		a nemedet és a profilképedet látják, és azt is, hogy van-e fiókod. Megkapják a családi kapcsolataidat
+		is, azok kezdő és záró dátumával és a hozzájuk írt jegyzetekkel együtt.
 	</li>
 	<li>
 		<strong>A profil kezelőinek listáját</strong> mindenki lekérheti, aki látja a profilt.
@@ -94,7 +94,8 @@
 	</li>
 	<li>
 		<strong>A profilod kezelői</strong> mindent látnak és módosíthatnak benne, a regisztrációd után is.
-		Ha valamelyiküket el akarod távolíttatni, írj nekünk.
+		A beállításokban eltávolíthatod őket. Ha már regisztráltál, csak te vehetsz fel vagy távolíthatsz
+		el kezelőt, és csak te törölheted a profilodat. A saját szerepéről bármelyikük lemondhat.
 	</li>
 	<li>
 		A szolgáltatás üzemeltetője műszakilag minden tárolt adathoz hozzáférhet, karbantartás és a
@@ -132,9 +133,16 @@
 
 <h2>Meddig őrizzük</h2>
 <p>
-	Az adatokat addig őrizzük, amíg te vagy a profil kezelője nem törli, vagy nem kéred tőlünk a
-	törlést. Egy profil vagy recept törlése az alkalmazásban először lehet, hogy csak elrejti azt.
-	Szólj, ha véglegesen el akarod távolíttatni.
+	Az adatokat addig őrizzük, amíg nem törlöd, vagy nem kéred tőlünk a törlést. A fiók nélküli
+	rokonok profiljait a kezelőik törölhetik. Egy profil vagy recept törlése az alkalmazásban először
+	lehet, hogy csak elrejti azt. Szólj, ha véglegesen el akarod távolíttatni.
+</p>
+<p>
+	A fiókodat a beállításokban törölheted. Ezzel törlődik a profilod, annak kapcsolatai és fájljai, a
+	beállításaid, az általad írt hozzászólások és kérések, azok az életesemények, amelyeket más nem
+	fogadott el, és azok a receptek, amelyekhez más nem kapcsolódik. A másokkal közös életesemények
+	náluk megmaradnak, azzal együtt, amit hozzájuk adtál. A mások által elmentett receptek a neved
+	nélkül maradnak meg.
 </p>
 <p>
 	A törölt adatok az adatbázis biztonsági mentéseiben megmaradnak, amíg azok le nem cserélődnek: a
@@ -180,8 +188,8 @@
 <p>
 	Kérheted, hogy megismerhesd, kijavítsuk, kiadjuk (exportáljuk) vagy töröljük az adataidat,
 	korlátozzuk a kezelésüket, és tiltakozhatsz ellene. A profilod nagy részét magad is megnézheted és
-	javíthatod az alkalmazásban. A fiók törlése és az adatok exportálása az alkalmazásban még nem
-	lehetséges: írj a
+	javíthatod az alkalmazásban, a beállításokban pedig letöltheted az adataidat és törölheted a
+	fiókodat. Minden más ügyben írj a
 	<a href="mailto:varghacsongorcsaba@gmail.com">varghacsongorcsaba@gmail.com</a> címre, és rendszerint
 	egy hónapon belül elvégezzük.
 </p>

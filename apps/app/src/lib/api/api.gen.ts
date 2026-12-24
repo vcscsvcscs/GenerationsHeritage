@@ -577,6 +577,40 @@ export interface paths {
         patch: operations["updateSettings"];
         trace?: never;
     };
+    "/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the account of the user */
+        delete: operations["deleteAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything stored about the user */
+        get: operations["exportAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -715,6 +749,7 @@ export interface components {
             /** @enum {string|null} */
             biological_sex?: "male" | "female" | "intersex" | "unknown" | "other" | null;
             profile_picture?: string | null;
+            has_login?: boolean;
         };
         FamilyTree: {
             people?: components["schemas"]["OptimizedPersonNode"][];
@@ -800,6 +835,10 @@ export interface components {
             first_name?: string;
             adminSince?: number;
             last_name?: string;
+            /** @description Only they can add admins or delete the profile. Only set in managed profiles. */
+            has_login?: boolean;
+            /** @description Someone else with a login manages the profile too. Only set in managed profiles. */
+            has_other_admin?: boolean;
         };
         AdminRelationship: {
             Id?: number;
@@ -1019,6 +1058,48 @@ export interface components {
             notice_accepted_at?: number;
             /** @description Unix timestamp in seconds */
             health_consent_at?: number;
+        };
+        /** @description What was deleted along with a person, so that its media can be deleted too. */
+        DeletedContent: {
+            /** @description Ids of the life events nobody else took part in */
+            deleted_life_events: string[];
+            /** @description Ids of the recipes nobody else was connected to */
+            deleted_recipes: number[];
+        };
+        /** @description Everything about the user. Other people appear by name only. */
+        AccountExport: {
+            format_version: number;
+            /** Format: date-time */
+            exported_at: string;
+            profile: {
+                [key: string]: unknown;
+            };
+            settings: {
+                [key: string]: unknown;
+            };
+            relationships: {
+                [key: string]: unknown;
+            }[];
+            life_events: {
+                [key: string]: unknown;
+            }[];
+            comments: {
+                [key: string]: unknown;
+            }[];
+            recipes: {
+                [key: string]: unknown;
+            }[];
+            managed_profiles: string[];
+            profile_admins: string[];
+            relationship_requests: {
+                [key: string]: unknown;
+            }[];
+            likes: {
+                [key: string]: unknown;
+            }[];
+            event_invites: {
+                [key: string]: unknown;
+            }[];
         };
     };
     responses: never;
@@ -1516,6 +1597,28 @@ export interface operations {
                     };
                 };
             };
+            /** @description Only the person themselves may do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Person not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
             /** @description Internal server error */
             500: {
                 headers: {
@@ -1613,11 +1716,46 @@ export interface operations {
                         description?: string;
                         /** @description Ids of the life events nobody else took part in */
                         deleted_life_events?: string[];
+                        /** @description Ids of the recipes nobody else was connected to */
+                        deleted_recipes?: number[];
                     };
                 };
             };
             /** @description Bad request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Only the person themselves may do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Person not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description The person was not soft deleted */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2600,7 +2738,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminRelationship"];
                 };
             };
-            /** @description Bad request */
+            /** @description The new admin has no login */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2613,6 +2751,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Not allowed */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2684,6 +2833,28 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Only the person themselves may remove others once they have a login */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Person not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3127,7 +3298,13 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        description?: string;
+                        /** @description Id of the recipe, deleted as nobody was connected to it anymore */
+                        deleted_recipe?: number;
+                    };
+                };
             };
             /** @description Bad request */
             400: {
@@ -4456,6 +4633,94 @@ export interface operations {
                     "application/json": {
                         msg?: string;
                     };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedContent"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        msg?: string;
+                    };
+                };
+            };
+        };
+    };
+    exportAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-User-ID": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExport"];
                 };
             };
             /** @description Not found */

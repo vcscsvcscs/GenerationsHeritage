@@ -49,7 +49,23 @@ describe('DELETE /api/person/[ID]/hard-delete', () => {
 		expect(del).toHaveBeenCalledWith(['people/12/a.png']);
 	});
 
-	it.each([403, 404, 500])('does not clean up on db status %i', async (status) => {
+	it('cleans up the events and recipes that were deleted along with the person', async () => {
+		upstream.mockResolvedValue({
+			data: {
+				deleted_life_events: ['0b5e3b0a-3c43-4a53-9b0e-111111111111'],
+				deleted_recipes: [3]
+			},
+			...ok(200)
+		});
+		await DELETE(makeEvent());
+		expect(list.mock.calls.map(([options]) => options.prefix)).toEqual([
+			'people/12/',
+			'events/0b5e3b0a-3c43-4a53-9b0e-111111111111/',
+			'recipes/3/'
+		]);
+	});
+
+	it.each([403, 404, 409, 500])('does not clean up on db status %i', async (status) => {
 		upstream.mockResolvedValue(fail(status));
 		const res = await DELETE(makeEvent());
 		expect(res.status).toBe(status);

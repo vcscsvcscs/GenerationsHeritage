@@ -1,12 +1,18 @@
 <script lang="ts">
+	import AdminMenu from '$lib/admin/Modal.svelte';
 	import { getApp } from '$lib/app/state.svelte';
 	import {
 		account,
+		danger_zone,
+		delete_account,
+		download_data,
+		download_data_note,
 		error_generic,
 		language,
 		log_out_everywhere,
 		log_out_everywhere_note,
 		logout,
+		managed_profiles,
 		own_profile,
 		privacy_policy,
 		settings,
@@ -21,7 +27,9 @@
 	import { availableLanguageTags, languageTag } from '$lib/paraglide/runtime';
 	import type { AvailableLanguageTag } from '$lib/paraglide/runtime';
 	import { errorMessage } from '$lib/recipe/errors';
+	import Admins from '$lib/settings/Admins.svelte';
 	import { saveSettings } from '$lib/settings/api';
+	import DeleteAccount from '$lib/settings/DeleteAccount.svelte';
 	import { switchToLanguage } from '$lib/switchToLanguage';
 	import ThemeSelect from '$lib/ThemeSelect.svelte';
 
@@ -30,6 +38,8 @@
 	const app = getApp();
 	const languageNames: Record<AvailableLanguageTag, string> = { hu: 'Magyar', en: 'English' };
 	let failed = $state(false);
+	let showManaged = $state(false);
+	let deleting = $state(false);
 
 	const megabytes = (bytes: number) =>
 		`${(bytes / 1024 / 1024).toLocaleString(languageTag(), { maximumFractionDigits: 1 })} MB`;
@@ -47,8 +57,8 @@
 		else select.value = languageTag();
 	}
 
-	async function openOwnProfile() {
-		const failure = await app.openProfile(app.userId);
+	async function openProfile(id: number) {
+		const failure = await app.openProfile(id);
 		if (failure !== null) alert(errorMessage(failure));
 	}
 </script>
@@ -85,10 +95,24 @@
 		<section class="card bg-base-100 shadow-sm">
 			<div class="card-body gap-3 p-4">
 				<h2 class="card-title text-base">{account()}</h2>
-				<button type="button" class="btn btn-primary" onclick={openOwnProfile}>
+				<button type="button" class="btn btn-primary" onclick={() => openProfile(app.userId)}>
 					{own_profile()}
 				</button>
 				<a class="link" href="/privacy">{privacy_policy()}</a>
+				<!-- A file, not a page: neither the router nor a language prefix applies. -->
+				<a class="btn" href="/api/account/export" download data-sveltekit-reload>
+					{download_data()}
+				</a>
+				<p class="text-sm opacity-70">{download_data_note()}</p>
+			</div>
+		</section>
+
+		<section class="card bg-base-100 shadow-sm">
+			<div class="card-body gap-3 p-4">
+				<Admins />
+				<button type="button" class="btn" onclick={() => (showManaged = true)}>
+					{managed_profiles()}
+				</button>
 			</div>
 		</section>
 
@@ -123,10 +147,30 @@
 					{logout()}
 				</a>
 				<form method="POST" action="?/logoutEverywhere">
-					<button class="btn btn-error btn-outline w-full">{log_out_everywhere()}</button>
+					<button class="btn btn-error w-full">{log_out_everywhere()}</button>
 				</form>
 				<p class="text-sm opacity-70">{log_out_everywhere_note()}</p>
 			</div>
 		</section>
+
+		<section class="card bg-base-100 border-error border shadow-sm">
+			<div class="card-body gap-3 p-4">
+				<h2 class="card-title text-base">{danger_zone()}</h2>
+				<button type="button" class="btn btn-error" onclick={() => (deleting = true)}>
+					{delete_account()}
+				</button>
+			</div>
+		</section>
 	</div>
 </div>
+
+{#if showManaged}
+	<AdminMenu
+		closeModal={() => (showManaged = false)}
+		editProfile={(id: number) => void openProfile(id)}
+		removePersonFromGraph={(id: number) => app.family.remove(id)}
+	/>
+{/if}
+{#if deleting}
+	<DeleteAccount onClose={() => (deleting = false)} />
+{/if}

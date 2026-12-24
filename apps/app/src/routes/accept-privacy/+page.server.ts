@@ -16,7 +16,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (settings.data?.notice_version === NOTICE_VERSION)
 		redirect(302, i18n.resolveRoute('/', languageTag()));
 
-	return {};
+	// For deleting the account, which does not need the notice to be accepted.
+	const managed = await client.GET('/managed_profiles', {
+		params: { header: userHeader(locals.session.userId) }
+	});
+
+	return { managed: managed.data ? (managed.data.managed ?? []) : null };
 };
 
 export const actions: Actions = {

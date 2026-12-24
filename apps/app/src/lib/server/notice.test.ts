@@ -71,13 +71,18 @@ describe('noticeHandle', () => {
 		expect(GET).not.toHaveBeenCalled();
 	});
 
-	it.each(['/privacy', '/accept-privacy', '/logout', '/login/google/callback', null])(
-		'leaves %s open',
-		async (route) => {
-			expect(await run(route)).toBe(resolved);
-			expect(GET).not.toHaveBeenCalled();
-		}
-	);
+	it.each([
+		'/privacy',
+		'/accept-privacy',
+		'/logout',
+		'/login/google/callback',
+		'/api/account',
+		'/api/account/export',
+		null
+	])('leaves %s open', async (route) => {
+		expect(await run(route)).toBe(resolved);
+		expect(GET).not.toHaveBeenCalled();
+	});
 
 	it('ignores logged out visitors', async () => {
 		expect(await run('/(app)', null)).toBe(resolved);

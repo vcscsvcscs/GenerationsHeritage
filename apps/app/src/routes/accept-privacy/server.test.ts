@@ -50,3 +50,18 @@ describe('accept the privacy notice', () => {
 		await expect(load({ locals } as never)).rejects.toMatchObject({ location: '/' });
 	});
 });
+
+describe('leaving without accepting', () => {
+	const answer = (managed: object) =>
+		GET.mockImplementation(async (path: string) => (path === '/settings' ? { data: {} } : managed));
+
+	it('loads the managed profiles for deleting the account', async () => {
+		answer({ data: { managed: [{ id: 2 }] } });
+		expect(await load({ locals } as never)).toEqual({ managed: [{ id: 2 }] });
+	});
+
+	it('says when they could not be loaded', async () => {
+		answer({ error: {} });
+		expect(await load({ locals } as never)).toEqual({ managed: null });
+	});
+});

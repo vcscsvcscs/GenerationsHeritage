@@ -30,3 +30,9 @@
 		coffee,
 		dracula;
 }
+
+/* The theme colours are too light to be read as text on their own tint, so only the border carries them. */
+.alert.alert-soft {
+	color: var(--color-base-content);
+	border-color: var(--alert-color);
+}
