@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { mdiBell, mdiEarth, mdiFamilyTree } from '@mdi/js';
+	import { mdiBell, mdiCog, mdiEarth, mdiFamilyTree } from '@mdi/js';
 	import { page } from '$app/state';
 	import { setApp, AppState } from '$lib/app/state.svelte';
 	import EventDetails from '$lib/events/EventDetails.svelte';
@@ -8,8 +8,15 @@
 	import InvitesDialog from '$lib/events/InvitesDialog.svelte';
 	import { i18n } from '$lib/i18n';
 	import Icon from '$lib/Icon.svelte';
-	import { family_tree, invites, map as mapLabel, navigation } from '$lib/paraglide/messages';
+	import {
+		family_tree,
+		invites,
+		map as mapLabel,
+		navigation,
+		settings
+	} from '$lib/paraglide/messages';
 	import PersonModal from '$lib/profile/Modal.svelte';
+	import { applyStoredSettings } from '$lib/settings/applyStored';
 
 	let { data, children } = $props();
 
@@ -20,10 +27,13 @@
 	);
 	const tabs = [
 		{ href: '/', label: family_tree, icon: mdiFamilyTree },
-		{ href: '/map', label: mapLabel, icon: mdiEarth }
+		{ href: '/map', label: mapLabel, icon: mdiEarth },
+		{ href: '/settings', label: settings, icon: mdiCog }
 	];
 
 	onMount(() => {
+		// Later than the invalidation paraglide starts on mount, which would cancel a language switch.
+		setTimeout(() => applyStoredSettings(data.settings));
 		void app.family.loadManaged();
 		void app.events.loadInvites();
 		void app.family.loadRequests();
@@ -45,7 +55,7 @@
 			<a
 				{href}
 				aria-current={path === href ? 'page' : undefined}
-				class="xl:rounded-field flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-4 text-xs whitespace-nowrap xl:min-h-9 xl:flex-row xl:gap-2 xl:text-sm {path ===
+				class="xl:rounded-field flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-4 text-xs whitespace-nowrap xl:min-h-9 xl:flex-row xl:gap-2 xl:px-3 xl:text-sm {path ===
 				href
 					? 'text-primary xl:bg-primary xl:text-primary-content font-bold'
 					: 'hover:bg-base-200'}"
@@ -56,7 +66,7 @@
 		{/each}
 		<button
 			type="button"
-			class="hover:bg-base-200 xl:rounded-field flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-4 text-xs whitespace-nowrap xl:min-h-9 xl:flex-row xl:gap-2 xl:text-sm"
+			class="hover:bg-base-200 xl:rounded-field flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-4 text-xs whitespace-nowrap xl:min-h-9 xl:flex-row xl:gap-2 xl:px-3 xl:text-sm"
 			onclick={() => (app.showInvites = true)}
 		>
 			<span class="indicator">
@@ -75,6 +85,7 @@
 		<PersonModal
 			person={app.profile}
 			loaded={app.profileLoaded}
+			restricted={app.profileRestricted}
 			onSaved={(saved) => {
 				app.profile = { ...app.profile!, ...saved };
 				const { first_name, middle_name, last_name, born, died, profile_picture } = saved;

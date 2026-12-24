@@ -16,10 +16,6 @@ export async function validateSessionToken(
 		return null;
 	}
 
-	if (Date.now() >= session.expiresAt - 1000 * 60 * 60 * 24 * 15) {
-		await sessions.put(token, JSON.stringify(session), { expirationTtl: EXPIRATION_TTL });
-	}
-
 	return session;
 }
 
@@ -28,10 +24,28 @@ export async function invalidateSession(sessionId: string, sessions: KVNamespace
 }
 
 export async function invalidateUserSessions(userId: number, sessions: KVNamespace): Promise<void> {
-	const keys = await sessions.list({ prefix: `${userId}:` });
-	for (const key of keys.keys) {
-		await sessions.delete(key.name);
-	}
+	let cursor: string | undefined;
+	do {
+		const page = await sessions.list({ prefix: `${userId}:`, cursor });
+		for (const key of page.keys) {
+			await sessions.delete(key.name);
+		}
+		cursor = page.list_complete ? undefined : page.cursor;
+	} while (cursor !== undefined);
+}
+
+/** Remembers in the session which privacy notice was accepted, so that not every request has to ask. */
+export async function rememberNotice(
+	session: Session,
+	version: string,
+	sessions: KVNamespace
+): Promise<void> {
+	session.noticeVersion = version;
+	const secondsLeft = Math.ceil((session.expiresAt - Date.now()) / 1000);
+	// KV does not take a shorter life than a minute.
+	await sessions.put(session.id, JSON.stringify(session), {
+		expirationTtl: Math.max(secondsLeft, 60)
+	});
 }
 
 export function setSessionTokenCookie(
@@ -68,12 +82,14 @@ export function generateSessionToken(userId: string): string {
 export async function createSession(
 	token: string,
 	userId: number,
-	sessions: KVNamespace
+	sessions: KVNamespace,
+	noticeVersion?: string
 ): Promise<Session> {
 	const session: Session = {
 		id: token,
 		userId,
-		expiresAt: Date.now() + 1000 * EXPIRATION_TTL
+		expiresAt: Date.now() + 1000 * EXPIRATION_TTL,
+		noticeVersion
 	};
 	await sessions.put(token, JSON.stringify(session), { expirationTtl: EXPIRATION_TTL });
 
@@ -84,6 +100,7 @@ export interface Session {
 	id: string;
 	expiresAt: EpochTimeStamp;
 	userId: number;
+	noticeVersion?: string;
 }
 
 type SessionValidationResult = Session | null;

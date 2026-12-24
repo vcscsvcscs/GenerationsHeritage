@@ -6,6 +6,7 @@ import {
 	setSessionTokenCookie,
 	deleteSessionTokenCookie
 } from '$lib/server/session';
+import { noticeHandle } from '$lib/server/notice';
 import { sequence } from '@sveltejs/kit/hooks';
 
 const handleParaglide: Handle = i18n.handle();
@@ -49,4 +50,4 @@ const themeHandler: Handle = async ({ event, resolve }) => {
 	});
 };
 
-export const handle: Handle = sequence(handleParaglide, authHandle, themeHandler);
+export const handle: Handle = sequence(handleParaglide, authHandle, noticeHandle, themeHandler);

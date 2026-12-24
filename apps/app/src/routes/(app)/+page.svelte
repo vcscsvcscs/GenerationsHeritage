@@ -357,7 +357,7 @@
 	/>
 {/if}
 
-<div class="absolute top-14 left-2 flex flex-row items-center gap-2 md:top-2">
+<div class="absolute top-2 left-2 flex flex-row items-center gap-2">
 	<HamburgerIcon
 		open_admin_panel={() => {
 			adminMenu = !adminMenu;

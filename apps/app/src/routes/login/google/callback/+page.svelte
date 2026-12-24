@@ -21,6 +21,7 @@
 		have_invite_code
 	} from '$lib/paraglide/messages';
 	import { onMount } from 'svelte';
+	import AcceptNotice from '$lib/privacy/AcceptNotice.svelte';
 	import { toIsoDate } from '$lib/date';
 	import { enhance } from '$app/forms';
 	import FamilyTree from '../../highresolution_icon_no_background_croped.png';
@@ -185,6 +186,10 @@
 								/>
 							</div>
 						{/if}
+
+						<div class="mt-4">
+							<AcceptNotice />
+						</div>
 
 						<button class="btn btn-neutral mt-4 max-w-xs">{register()}</button>
 					</fieldset>

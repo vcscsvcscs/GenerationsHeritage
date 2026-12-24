@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { sign_in, site_intro, title, family_tree, welcome } from '$lib/paraglide/messages.js';
+	import {
+		sign_in,
+		site_intro,
+		title,
+		family_tree,
+		welcome,
+		privacy_policy
+	} from '$lib/paraglide/messages.js';
 	import FamilyTree from './highresolution_icon_no_background_croped.png';
 </script>
 
@@ -37,6 +44,7 @@
 				>
 				Google {sign_in()}
 			</a>
+			<p class="mt-6 text-sm"><a class="link" href="/privacy">{privacy_policy()}</a></p>
 		</div>
 	</div>
 </div>

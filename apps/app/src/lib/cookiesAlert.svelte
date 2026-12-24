@@ -1,20 +1,38 @@
-<div role="alert" class="alert alert-vertical sm:alert-horizontal">
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		fill="none"
-		viewBox="0 0 24 24"
-		class="stroke-info h-6 w-6 shrink-0"
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { close, cookie_note, privacy_policy } from '$lib/paraglide/messages';
+
+	let { aboveTabs = false }: { aboveTabs?: boolean } = $props();
+
+	const KEY = 'cookie-note-dismissed';
+	let visible = $state(false);
+	let height = $state(0);
+
+	onMount(() => {
+		visible = window.localStorage.getItem(KEY) === null;
+	});
+
+	function dismiss() {
+		window.localStorage.setItem(KEY, 'true');
+		visible = false;
+	}
+</script>
+
+{#if visible}
+	<!-- Room to scroll the end of the page out from under the note. -->
+	{#if !aboveTabs}
+		<div style="height: {height + 16}px"></div>
+	{/if}
+	<aside
+		bind:offsetHeight={height}
+		class="bg-base-100 border-base-300 rounded-box fixed right-2 left-2 z-20 flex items-center gap-3 border p-3 text-sm shadow-lg sm:left-auto sm:max-w-md {aboveTabs
+			? 'bottom-[calc(4rem+env(safe-area-inset-bottom))] xl:bottom-2'
+			: 'bottom-2'}"
 	>
-		<path
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			stroke-width="2"
-			d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-		></path>
-	</svg>
-	<span></span>
-	<div>
-		<button class="btn btn-sm">Deny</button>
-		<button class="btn btn-sm btn-primary">Accept</button>
-	</div>
-</div>
+		<p class="flex-1">
+			{cookie_note()}
+			<a class="link" href="/privacy">{privacy_policy()}</a>
+		</p>
+		<button type="button" class="btn btn-sm" onclick={dismiss}>{close()}</button>
+	</aside>
+{/if}

@@ -1,0 +1,183 @@
+<script lang="ts">
+	import { NOTICE_VERSION } from './version';
+</script>
+
+<h1>Privacy notice</h1>
+<p>Version {NOTICE_VERSION}</p>
+
+<h2>Who runs this service</h2>
+<p>
+	Generations Heritage is run by Vargha Csongor, who decides how the data is used. Contact:
+	<a href="mailto:varghacsongorcsaba@gmail.com">varghacsongorcsaba@gmail.com</a>.
+</p>
+
+<h2>What is stored</h2>
+<ul>
+	<li>
+		From signing in with Google: the identifier of your Google account, your first name, last name
+		and email address. We never see your Google password.
+	</li>
+	<li>
+		From registration: your date of birth, sex, and your mother's first and last name. An invite
+		code, if you use one, is cleared once the profile is claimed with it.
+	</li>
+	<li>
+		Your profile: what you or the people who manage it enter, such as names, dates and places,
+		contact details, biography and notes. The profile also has fields for things like religion,
+		ideology, allergies, medications and medical conditions. The app has no form for adding them.
+		Please do not write such sensitive information about yourself or others into free text.
+	</li>
+	<li>
+		Your family tree: relationships between people, requests to add them, and who manages which
+		profile.
+	</li>
+	<li>
+		Life events with their places and participants, recipes, likes and comments, and the photos,
+		videos and audio you upload.
+	</li>
+	<li>Your settings: language, theme, and which version of this notice you accepted and when.</li>
+</ul>
+
+<h2>Why we use it</h2>
+<p>
+	To provide the service you signed up for: keeping your family tree and family history, and showing
+	it to the family members described below (GDPR Article 6(1)(b)). Information about relatives who
+	do not use the app is kept because of the family's interest in recording its history (GDPR Article
+	6(1)(f)). We do not sell the data, show advertising or profile you.
+</p>
+
+<h2>Relatives without an account</h2>
+<p>
+	Profiles of relatives who do not sign in, living or dead, are entered by the people who manage
+	them, usually whoever created the profile. If there is a profile about you and you want it
+	corrected or removed, write to the address above.
+</p>
+
+<h2>Who can see what</h2>
+<p>
+	<strong>Your family tree</strong> means here: your ancestors and descendants, your siblings and spouse,
+	other descendants of your ancestors down to four generations (such as cousins), the siblings and spouses
+	of your ancestors, and the spouses of those relatives.
+</p>
+<ul>
+	<li>
+		<strong>Detailed profile and its photos, videos and audio:</strong> the person, those who manage
+		the profile, blood relatives and the spouse.
+	</li>
+	<li>
+		<strong>Other people who have you in their family tree</strong> see your name, date of birth and
+		death, sex and profile picture. They also receive your family relationships, including their from
+		and to dates and notes.
+	</li>
+	<li>
+		<strong>Who manages a profile</strong> can be listed by everyone who can see the profile.
+	</li>
+	<li>
+		<strong>Comments on a profile:</strong> everyone who can see the profile in any of these ways can
+		read them and write one.
+	</li>
+	<li>
+		<strong>Life events</strong>, with their places, media and comments: everyone who can see the
+		profile of someone who accepted taking part. Someone who is invited, or who answers for an
+		invited profile without an account, can see it too. People tagged in an event see it on their
+		profile only after accepting. Participants you may not see are shown without a name.
+	</li>
+	<li>
+		<strong>Recipes</strong> you made or liked, and their comments with the names of the commenters,
+		reach further: people connected to you by up to ten family links, including through marriages, and
+		those who manage your profile.
+	</li>
+	<li>
+		<strong>Those who manage your profile</strong> see and can change everything in it, including after
+		you have registered. To remove one, write to us.
+	</li>
+	<li>
+		The person running the service can technically access all stored data, for maintenance and to
+		answer your requests.
+	</li>
+</ul>
+
+<h2>Where it is stored and who else is involved</h2>
+<ul>
+	<li>The database runs on a server we operate. It is reached through a Cloudflare tunnel.</li>
+	<li>
+		Cloudflare hosts the app, keeps login sessions, stores uploaded files and holds the database
+		backups (Cloudflare R2). It processes your IP address and the traffic of the app.
+	</li>
+	<li>Google handles signing in, and learns that you use this app.</li>
+	<li>
+		OpenFreeMap provides the map images. When a map is shown, it sees your IP address and the area
+		you look at.
+	</li>
+	<li>
+		The picture shown for people without a profile picture is loaded from Flaticon
+		(cdn-icons-png.flaticon.com), which sees your IP address.
+	</li>
+	<li>
+		Your location is asked from the browser only when you press the button for it, and is stored
+		only if you save it in an event.
+	</li>
+</ul>
+<p>Cloudflare and Google are companies from the USA, so data may be processed outside the EU.</p>
+
+<h2>How long it is kept</h2>
+<p>
+	Data is kept until you, or someone who manages the profile, deletes it, or you ask us to. Deleting
+	a profile or a recipe in the app may only hide it at first. Tell us if you want it removed for
+	good.
+</p>
+<p>
+	Deleted data stays in the backups of the database until they rotate out: the server keeps the last
+	60 snapshots, made daily, and copies are stored weekly in Cloudflare R2, of which the last 26 are
+	kept. So it can take about half a year, longer if making backups has failed. If we ever restore a
+	backup, the replaced database is also kept on the server until we delete it. Uploaded photos,
+	videos and audio are not part of these backups.
+</p>
+<p>
+	Technical logs on the server can contain IP addresses, the addresses of requests, and the
+	identifiers of accounts and profiles, including the Google identifier.
+</p>
+
+<h2>Protection</h2>
+<ul>
+	<li>The app is used over an encrypted connection (HTTPS).</li>
+	<li>There are no passwords of ours: you sign in with Google.</li>
+	<li>Who may see and change what is checked on the server for every request.</li>
+	<li>The database is not open to the internet.</li>
+	<li>A login lasts at most 7 days, and you can log out on every device at once.</li>
+	<li>We do not add our own encryption to the stored database or its backups.</li>
+</ul>
+
+<h2>Cookies and storage in your browser</h2>
+<p>Only what the app needs is used. There is no tracking or advertising.</p>
+<ul>
+	<li><code>session</code>: keeps you logged in, for 7 days.</li>
+	<li><code>theme</code> and <code>paraglide_lang</code>: your theme and language, for a year.</li>
+	<li>
+		<code>google_oauth_state</code>, <code>google_code_verifier</code> and
+		<code>already_loaded</code>: used while signing in, for 10 minutes.
+	</li>
+	<li>
+		The browser's own storage keeps your theme, that you closed the cookie note and, until you close
+		the tab, your selection on the map.
+	</li>
+</ul>
+
+<h2>Your rights</h2>
+<p>
+	You can ask to see your data, to have it corrected, exported or deleted, to restrict its use, or
+	object to it. Much of your profile you can see and correct in the app yourself. The app cannot yet
+	delete your account or export your data: write to
+	<a href="mailto:varghacsongorcsaba@gmail.com">varghacsongorcsaba@gmail.com</a> and we will do it, normally
+	within a month.
+</p>
+<p>
+	You can complain to the Hungarian National Authority for Data Protection and Freedom of
+	Information (NAIH, <a href="https://naih.hu" rel="noreferrer">naih.hu</a>), or go to court.
+</p>
+
+<h2>Children</h2>
+<p>If you are under 16, a parent or guardian has to consent before you use the app.</p>
+
+<h2>Changes</h2>
+<p>When this notice changes, you will be asked to accept it again.</p>

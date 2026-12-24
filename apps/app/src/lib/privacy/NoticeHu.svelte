@@ -1,0 +1,199 @@
+<script lang="ts">
+	import { NOTICE_VERSION } from './version';
+</script>
+
+<h1>Adatkezelési tájékoztató</h1>
+<p>Változat: {NOTICE_VERSION}</p>
+
+<h2>Ki üzemelteti a szolgáltatást</h2>
+<p>
+	A Generations Heritage üzemeltetője és az adatok kezelője Vargha Csongor. Elérhetőség:
+	<a href="mailto:varghacsongorcsaba@gmail.com">varghacsongorcsaba@gmail.com</a>.
+</p>
+
+<h2>Milyen adatokat tárolunk</h2>
+<ul>
+	<li>
+		A Google-bejelentkezésből: a Google-fiókod azonosítóját, a keresztnevedet, a vezetéknevedet és
+		az e-mail-címedet. A Google-jelszavadat soha nem látjuk.
+	</li>
+	<li>
+		A regisztrációból: a születési dátumodat, a nemedet, valamint édesanyád vezeték- és
+		keresztnevét. Ha meghívókódot használsz, azt töröljük, amint a profilt átvetted vele.
+	</li>
+	<li>
+		A profilodat: amit te vagy a profil kezelői beírtok, például neveket, dátumokat és helyeket,
+		elérhetőségeket, életrajzot és jegyzeteket. A profilban vannak mezők például a vallásnak, a
+		világnézetnek, az allergiáknak, a gyógyszereknek és a betegségeknek is. Ezek megadásához az
+		alkalmazásban nincs űrlap. Kérjük, ne írj ilyen érzékeny adatot magadról vagy másról szabad
+		szöveges mezőkbe.
+	</li>
+	<li>
+		A családfát: a személyek közötti kapcsolatokat, a kapcsolatfelvételi kéréseket, és hogy ki
+		melyik profilt kezeli.
+	</li>
+	<li>
+		Az életeseményeket a helyszíneikkel és résztvevőikkel, a recepteket, kedveléseket és
+		hozzászólásokat, valamint a feltöltött fényképeket, videókat és hangfelvételeket.
+	</li>
+	<li>
+		A beállításaidat: a nyelvet, a témát, és hogy a tájékoztató melyik változatát mikor fogadtad el.
+	</li>
+</ul>
+
+<h2>Mire használjuk</h2>
+<p>
+	Arra, hogy biztosítsuk a szolgáltatást, amelyre regisztráltál: megőrizzük a családfádat és a
+	családod történetét, és megmutatjuk az alább leírt családtagoknak (GDPR 6. cikk (1) bekezdés b)
+	pont). Az alkalmazást nem használó rokonok adatait azért kezeljük, mert a családnak érdeke fűződik
+	a története megörökítéséhez (GDPR 6. cikk (1) bekezdés f) pont). Az adatokat nem adjuk el, nem
+	jelenítünk meg hirdetést, és nem készítünk rólad profilozást.
+</p>
+
+<h2>Fiók nélküli rokonok</h2>
+<p>
+	A be nem jelentkező – élő vagy elhunyt – rokonok profiljait a profil kezelői töltik ki, általában
+	az, aki a profilt létrehozta. Ha van rólad profil, és szeretnéd, hogy kijavítsuk vagy
+	eltávolítsuk, írj a fenti címre.
+</p>
+
+<h2>Ki mit láthat</h2>
+<p>
+	A <strong>családfád</strong> itt a következőket jelenti: az őseid és leszármazottaid, a testvéreid
+	és a házastársad, az őseid további leszármazottai négy nemzedékig lefelé (például az unokatestvérek),
+	az őseid testvérei és házastársai, valamint e rokonok házastársai.
+</p>
+<ul>
+	<li>
+		<strong>A részletes profil és a hozzá tartozó fényképek, videók, hangfelvételek:</strong> maga a
+		személy, a profil kezelői, a vér szerinti rokonok és a házastárs.
+	</li>
+	<li>
+		<strong>Akiknek a családfájában egyébként szerepelsz,</strong> a nevedet, születésed és halálod dátumát,
+		a nemedet és a profilképedet látják. Megkapják a családi kapcsolataidat is, azok kezdő és záró dátumával
+		és a hozzájuk írt jegyzetekkel együtt.
+	</li>
+	<li>
+		<strong>A profil kezelőinek listáját</strong> mindenki lekérheti, aki látja a profilt.
+	</li>
+	<li>
+		<strong>A profilhoz írt hozzászólásokat</strong> mindenki olvashatja és írhat is, aki a fentiek bármelyike
+		szerint látja a profilt.
+	</li>
+	<li>
+		<strong>Az életeseményeket</strong> a helyszínnel, a médiával és a hozzászólásokkal együtt mindenki
+		látja, aki látja valamelyik olyan résztvevő profilját, aki elfogadta a részvételt. Látja a meghívott
+		is, illetve aki egy fiók nélküli meghívott helyett válaszolhat. A megjelölt személy profilján az
+		esemény csak az elfogadás után jelenik meg. Akit nem láthatsz, az név nélkül szerepel a résztvevők
+		között.
+	</li>
+	<li>
+		<strong>Az általad készített vagy kedvelt receptek</strong> és a hozzászólásaik a hozzászólók nevével
+		messzebbre eljutnak: azokhoz, akik legfeljebb tíz családi kapcsolaton – akár házasságon – keresztül
+		kötődnek hozzád, és a profilod kezelőihez.
+	</li>
+	<li>
+		<strong>A profilod kezelői</strong> mindent látnak és módosíthatnak benne, a regisztrációd után is.
+		Ha valamelyiküket el akarod távolíttatni, írj nekünk.
+	</li>
+	<li>
+		A szolgáltatás üzemeltetője műszakilag minden tárolt adathoz hozzáférhet, karbantartás és a
+		kéréseid teljesítése céljából.
+	</li>
+</ul>
+
+<h2>Hol tároljuk, és ki vesz még részt benne</h2>
+<ul>
+	<li>
+		Az adatbázis általunk üzemeltetett szerveren fut, amely Cloudflare-alagúton keresztül érhető el.
+	</li>
+	<li>
+		A Cloudflare működteti az alkalmazást, tárolja a bejelentkezési munkameneteket és a feltöltött
+		fájlokat, valamint az adatbázis biztonsági mentéseit (Cloudflare R2). Feldolgozza az IP-címedet
+		és az alkalmazás forgalmát.
+	</li>
+	<li>A Google végzi a bejelentkeztetést, és így tudja, hogy használod az alkalmazást.</li>
+	<li>
+		A térképképeket az OpenFreeMap szolgáltatja. Amikor térkép jelenik meg, látja az IP-címedet és a
+		megnézett területet.
+	</li>
+	<li>
+		A profilkép nélküli személyeknél megjelenő kép a Flaticon szerveréről
+		(cdn-icons-png.flaticon.com) töltődik be, amely látja az IP-címedet.
+	</li>
+	<li>
+		A tartózkodási helyedet csak akkor kérjük le a böngészőtől, ha megnyomod az erre szolgáló
+		gombot, és csak akkor tároljuk, ha elmented egy eseményben.
+	</li>
+</ul>
+<p>
+	A Cloudflare és a Google amerikai cég, ezért az adatok feldolgozása az EU-n kívül is történhet.
+</p>
+
+<h2>Meddig őrizzük</h2>
+<p>
+	Az adatokat addig őrizzük, amíg te vagy a profil kezelője nem törli, vagy nem kéred tőlünk a
+	törlést. Egy profil vagy recept törlése az alkalmazásban először lehet, hogy csak elrejti azt.
+	Szólj, ha véglegesen el akarod távolíttatni.
+</p>
+<p>
+	A törölt adatok az adatbázis biztonsági mentéseiben megmaradnak, amíg azok le nem cserélődnek: a
+	szerver a legutóbbi 60, naponta készülő pillanatképet őrzi, a Cloudflare R2-ben pedig hetente
+	készül másolat, amelyekből az utolsó 26 marad meg. Ez tehát körülbelül fél év lehet, ennél több,
+	ha a mentés sikertelen volt. Ha valaha mentésből állítunk helyre, a lecserélt adatbázis is a
+	szerveren marad, amíg nem töröljük. A feltöltött fényképek, videók és hangfelvételek nem részei
+	ezeknek a mentéseknek.
+</p>
+<p>
+	A szerver műszaki naplói IP-címeket, a kérések címét, valamint a fiókok és profilok azonosítóit –
+	köztük a Google-azonosítót – tartalmazhatják.
+</p>
+
+<h2>Védelem</h2>
+<ul>
+	<li>Az alkalmazás titkosított kapcsolaton (HTTPS) keresztül használható.</li>
+	<li>Saját jelszót nem kezelünk: Google-fiókkal jelentkezel be.</li>
+	<li>A szerver minden kérésnél ellenőrzi, ki mit láthat és módosíthat.</li>
+	<li>Az adatbázis nem érhető el az internet felől.</li>
+	<li>
+		Egy bejelentkezés legfeljebb 7 napig érvényes, és egyszerre minden eszközön kijelentkezhetsz.
+	</li>
+	<li>A tárolt adatbázist és mentéseit saját titkosítással nem látjuk el.</li>
+</ul>
+
+<h2>Sütik és a böngészőben tárolt adatok</h2>
+<p>Csak az alkalmazás működéséhez szükségeseket használjuk. Nincs követés és hirdetés.</p>
+<ul>
+	<li><code>session</code>: bejelentkezve tart, 7 napig.</li>
+	<li><code>theme</code> és <code>paraglide_lang</code>: a témád és a nyelved, egy évig.</li>
+	<li>
+		<code>google_oauth_state</code>, <code>google_code_verifier</code> és
+		<code>already_loaded</code>: a bejelentkezés alatt, 10 percig.
+	</li>
+	<li>
+		A böngésző saját tárhelye a témát és a sütiüzenet bezárását jegyzi meg, a lap bezárásáig pedig a
+		térképen beállított kiválasztást is.
+	</li>
+</ul>
+
+<h2>A jogaid</h2>
+<p>
+	Kérheted, hogy megismerhesd, kijavítsuk, kiadjuk (exportáljuk) vagy töröljük az adataidat,
+	korlátozzuk a kezelésüket, és tiltakozhatsz ellene. A profilod nagy részét magad is megnézheted és
+	javíthatod az alkalmazásban. A fiók törlése és az adatok exportálása az alkalmazásban még nem
+	lehetséges: írj a
+	<a href="mailto:varghacsongorcsaba@gmail.com">varghacsongorcsaba@gmail.com</a> címre, és rendszerint
+	egy hónapon belül elvégezzük.
+</p>
+<p>
+	Panaszt tehetsz a Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH,
+	<a href="https://naih.hu" rel="noreferrer">naih.hu</a>), vagy bírósághoz fordulhatsz.
+</p>
+
+<h2>Gyermekek</h2>
+<p>
+	Ha még nem vagy 16 éves, az alkalmazás használatához szülő vagy gondviselő hozzájárulása kell.
+</p>
+
+<h2>Változások</h2>
+<p>Ha ez a tájékoztató változik, újra kérni fogjuk, hogy fogadd el.</p>

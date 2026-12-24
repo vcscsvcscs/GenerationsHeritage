@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { themes } from './themes';
 	import { theme, light, dark, coffee } from '$lib/paraglide/messages.js';
+	import { applyTheme, chosenTheme } from '$lib/settings/theme.svelte';
 
-	let current_theme = $state('');
+	let { onChange = () => {} }: { onChange?: (name: string) => void } = $props();
 
 	const themeMessages = new Map<string, string>([
 		['light', light()],
@@ -15,36 +16,32 @@
 	]);
 
 	$effect(() => {
-		if (typeof window !== 'undefined') {
-			const theme = window.localStorage.getItem('theme');
-			if (theme && themes.includes(theme)) {
-				document.documentElement.setAttribute('data-theme', theme);
-				current_theme = theme;
-			}
+		// The server sets data-theme from the cookie, which is there even without the local storage.
+		const stored =
+			window.localStorage.getItem('theme') ??
+			document.documentElement.getAttribute('data-theme') ??
+			'';
+		if (themes.includes(stored)) {
+			document.documentElement.setAttribute('data-theme', stored);
+			chosenTheme.name = stored;
 		}
 	});
 
 	function set_theme(event: Event) {
-		const select = event.target as HTMLSelectElement;
-		const theme = select.value;
-		if (themes.includes(theme)) {
-			const one_year = 60 * 60 * 24 * 365;
-			window.localStorage.setItem('theme', theme);
-			document.cookie = `theme=${theme}; max-age=${one_year}; path=/; SameSite=Lax`;
-			document.documentElement.setAttribute('data-theme', theme);
-			current_theme = theme;
-		}
+		const name = (event.target as HTMLSelectElement).value;
+		if (applyTheme(name)) onChange(name);
 	}
 </script>
 
 <div class="dropdown dropdown-end">
 	<select
-		bind:value={current_theme}
+		value={chosenTheme.name}
 		data-choose-theme
+		aria-label={theme()}
 		class="btn btn-soft btn-xs h-8 min-h-0 px-4 py-0 text-sm"
 		onchange={set_theme}
 	>
-		<option value="" disabled={current_theme !== ''}>
+		<option value="" disabled={chosenTheme.name !== ''}>
 			{theme()}
 		</option>
 		{#each themes as theme}

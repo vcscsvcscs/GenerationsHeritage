@@ -32,6 +32,8 @@
 		id?: string;
 	};
 	export let editorMode = false;
+	/** Leaves out the empty rows of what was not sent. */
+	export let restricted = false;
 	export let onChange: <K extends keyof components['schemas']['PersonProperties']>(
 		field: K,
 		value: components['schemas']['PersonProperties'][K]
@@ -108,14 +110,16 @@
 						class="input input-sm input-bordered w-full"
 					/>{:else}{person.last_name ?? '-'}{/if}
 			</p>
-			<p>
-				<strong>{middle_name()}:</strong>
-				{#if editorMode}<input
-						value={person.middle_name ?? ''}
-						oninput={(e) => onChange('middle_name', e.currentTarget.value)}
-						class="input input-sm input-bordered w-full"
-					/>{:else}{person.middle_name ?? '-'}{/if}
-			</p>
+			{#if !restricted || person.middle_name}
+				<p>
+					<strong>{middle_name()}:</strong>
+					{#if editorMode}<input
+							value={person.middle_name ?? ''}
+							oninput={(e) => onChange('middle_name', e.currentTarget.value)}
+							class="input input-sm input-bordered w-full"
+						/>{:else}{person.middle_name ?? '-'}{/if}
+				</p>
+			{/if}
 			<p>
 				<strong>{born()}: </strong>
 				{#if editorMode}<input
@@ -128,17 +132,19 @@
 					/>
 				{:else}{person.born ?? '-'}{/if}
 			</p>
-			<p>
-				<strong>{died()}: </strong>
-				{#if editorMode}<input
-						type="text"
-						class="pika-single w-full"
-						id="death_date"
-						placeholder={person.died ?? died()}
-						bind:this={death_date}
-						onchange={() => onChange('died', death_date.value)}
-					/>{:else}{person.died ?? '-'}{/if}
-			</p>
+			{#if !restricted || person.died}
+				<p>
+					<strong>{died()}: </strong>
+					{#if editorMode}<input
+							type="text"
+							class="pika-single w-full"
+							id="death_date"
+							placeholder={person.died ?? died()}
+							bind:this={death_date}
+							onchange={() => onChange('died', death_date.value)}
+						/>{:else}{person.died ?? '-'}{/if}
+				</p>
+			{/if}
 			<p>
 				<strong>{biological_sex()}: </strong>
 				{#if editorMode}
@@ -159,44 +165,50 @@
 						<option value="intersex">{intersex()} </option>
 						<option value="other">{other()} </option>
 					</select>
-				{:else}{callMessageFunction(person.biological_sex as MessageKeys) ?? '-'}{/if}
+				{:else}{person.biological_sex
+						? callMessageFunction(person.biological_sex as MessageKeys)
+						: '-'}{/if}
 			</p>
 		</div>
 		<div class="flex flex-col gap-2">
-			<p>
-				<strong>{email()}:</strong>
-				{#if editorMode}<input
-						value={person.email ?? ''}
-						oninput={(e) => onChange('email', e.currentTarget.value)}
-						class="input input-sm input-bordered w-full"
-					/>{:else}{person.email ?? '-'}{/if}
-			</p>
-			<p>
-				<strong>{phone()}:</strong>
-				{#if editorMode}<input
-						value={person.phone ?? ''}
-						oninput={(e) => onChange('phone', e.currentTarget.value)}
-						class="input input-sm input-bordered w-full"
-					/>{:else}{person.phone ?? '-'}{/if}
-			</p>
-			<p>
-				<strong>{mothers_first_name()}:</strong>
-				{#if editorMode}<input
-						value={person.mothers_first_name ?? ''}
-						oninput={(e) => onChange('mothers_first_name', e.currentTarget.value)}
-						class="input input-sm input-bordered w-full"
-					/>{:else}{person.mothers_first_name ?? '-'}{/if}
-			</p>
-			<p>
-				<strong>{mothers_last_name()}:</strong>
-				{#if editorMode}<input
-						value={person.mothers_last_name ?? ''}
-						oninput={(e) => onChange('mothers_last_name', e.currentTarget.value)}
-						class="input input-sm input-bordered w-full"
-					/>{:else}{person.mothers_last_name ?? '-'}{/if}
-			</p>
+			{#if !restricted}
+				<p>
+					<strong>{email()}:</strong>
+					{#if editorMode}<input
+							value={person.email ?? ''}
+							oninput={(e) => onChange('email', e.currentTarget.value)}
+							class="input input-sm input-bordered w-full"
+						/>{:else}{person.email ?? '-'}{/if}
+				</p>
+				<p>
+					<strong>{phone()}:</strong>
+					{#if editorMode}<input
+							value={person.phone ?? ''}
+							oninput={(e) => onChange('phone', e.currentTarget.value)}
+							class="input input-sm input-bordered w-full"
+						/>{:else}{person.phone ?? '-'}{/if}
+				</p>
+				<p>
+					<strong>{mothers_first_name()}:</strong>
+					{#if editorMode}<input
+							value={person.mothers_first_name ?? ''}
+							oninput={(e) => onChange('mothers_first_name', e.currentTarget.value)}
+							class="input input-sm input-bordered w-full"
+						/>{:else}{person.mothers_first_name ?? '-'}{/if}
+				</p>
+				<p>
+					<strong>{mothers_last_name()}:</strong>
+					{#if editorMode}<input
+							value={person.mothers_last_name ?? ''}
+							oninput={(e) => onChange('mothers_last_name', e.currentTarget.value)}
+							class="input input-sm input-bordered w-full"
+						/>{:else}{person.mothers_last_name ?? '-'}{/if}
+				</p>
+			{/if}
 			<p><strong>{id()}: </strong>{' ' + (person.id ?? '-')}</p>
-			<p><strong>Limit: </strong>{' ' + (person.limit ?? '-')}</p>
+			{#if !restricted}
+				<p><strong>Limit: </strong>{' ' + (person.limit ?? '-')}</p>
+			{/if}
 			{#if editorMode && (person.google_id === undefined || person.google_id === null || person.google_id === '')}
 				{#if new_invite_code === undefined}
 					<button
