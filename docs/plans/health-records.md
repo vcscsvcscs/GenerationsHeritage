@@ -10,7 +10,7 @@ Branch: `feature/settings-and-health-records`, from `origin/main` (`d871a1c`).
 | 1. Settings and privacy notice | Done | Reviewed. The storage limit is only shown, nothing enforces it yet. A saved language wins over the one in the address |
 | 2. Account data and profile admins | Done | Reviewed. Deleting leaves an empty `DeletedId` node, as Memgraph otherwise gives the id of the newest deleted person to the next one. Nobody can edit a recipe whose author left. Known gap, older than this branch: registration trusts the Google id sent by the form |
 | 3. Lineage on parent links | Done | Reviewed. Sibling links are created whatever the lineage, so phase 6 must not take them as biological |
-| 4. Terms and health records backend | Done | Reviewed, the fixes get a second look. A login-less child added by an admin is linked as a sibling at once and could be claimed later; the audience list shows it |
+| 4. Terms and health records backend | Done | Reviewed twice. A new child is only linked at once to siblings without a login, the others get a request |
 | 5. Health records in the app | In progress | |
 | 6. Family health patterns | Not started | |
 
