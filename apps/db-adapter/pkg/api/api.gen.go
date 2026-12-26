@@ -6,10 +6,57 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
+)
+
+// Defines values for ConditionCategory.
+const (
+	Allergy      ConditionCategory = "allergy"
+	Cancer       ConditionCategory = "cancer"
+	Condition    ConditionCategory = "condition"
+	Infection    ConditionCategory = "infection"
+	Medication   ConditionCategory = "medication"
+	MentalHealth ConditionCategory = "mental_health"
+)
+
+// Defines values for ConditionNameLanguage.
+const (
+	EnglishName   ConditionNameLanguage = "en"
+	HungarianName ConditionNameLanguage = "hu"
+)
+
+// Defines values for FamilyRelationshipLineage.
+const (
+	FamilyRelationshipLineageAdoptive   FamilyRelationshipLineage = "adoptive"
+	FamilyRelationshipLineageBiological FamilyRelationshipLineage = "biological"
+	FamilyRelationshipLineageStep       FamilyRelationshipLineage = "step"
+	FamilyRelationshipLineageUnknown    FamilyRelationshipLineage = "unknown"
+)
+
+// Defines values for FamilySide.
+const (
+	SideBoth     FamilySide = "both"
+	SideMaternal FamilySide = "maternal"
+	SideOwn      FamilySide = "own"
+	SidePaternal FamilySide = "paternal"
+	SideUnknown  FamilySide = "unknown"
+)
+
+// Defines values for HealthCertainty.
+const (
+	Diagnosed  HealthCertainty = "diagnosed"
+	FamilySays HealthCertainty = "family_says"
+)
+
+// Defines values for HealthVisibility.
+const (
+	Close   HealthVisibility = "close"
+	Family  HealthVisibility = "family"
+	Private HealthVisibility = "private"
 )
 
 // Defines values for LifeEventImportance.
@@ -55,11 +102,11 @@ const (
 
 // Defines values for PersonRegistrationBiologicalSex.
 const (
-	Female   PersonRegistrationBiologicalSex = "female"
-	Intersex PersonRegistrationBiologicalSex = "intersex"
-	Male     PersonRegistrationBiologicalSex = "male"
-	Other    PersonRegistrationBiologicalSex = "other"
-	Unknown  PersonRegistrationBiologicalSex = "unknown"
+	PersonRegistrationBiologicalSexFemale   PersonRegistrationBiologicalSex = "female"
+	PersonRegistrationBiologicalSexIntersex PersonRegistrationBiologicalSex = "intersex"
+	PersonRegistrationBiologicalSexMale     PersonRegistrationBiologicalSex = "male"
+	PersonRegistrationBiologicalSexOther    PersonRegistrationBiologicalSex = "other"
+	PersonRegistrationBiologicalSexUnknown  PersonRegistrationBiologicalSex = "unknown"
 )
 
 // Defines values for RelationshipType.
@@ -81,6 +128,18 @@ const (
 	Submarine TransportMode = "submarine"
 )
 
+// Defines values for UserSettingsLanguage.
+const (
+	UserSettingsLanguageEn UserSettingsLanguage = "en"
+	UserSettingsLanguageHu UserSettingsLanguage = "hu"
+)
+
+// Defines values for UserSettingsChangesLanguage.
+const (
+	UserSettingsChangesLanguageEn UserSettingsChangesLanguage = "en"
+	UserSettingsChangesLanguageHu UserSettingsChangesLanguage = "hu"
+)
+
 // Defines values for CreatePersonAndRelationshipJSONBodyType.
 const (
 	CreatePersonAndRelationshipJSONBodyTypeChild   CreatePersonAndRelationshipJSONBodyType = "child"
@@ -89,13 +148,37 @@ const (
 	CreatePersonAndRelationshipJSONBodyTypeSpouse  CreatePersonAndRelationshipJSONBodyType = "spouse"
 )
 
+// AccountExport Everything about the user. Other people appear by name only.
+type AccountExport struct {
+	Comments             []map[string]interface{} `json:"comments"`
+	EventInvites         []map[string]interface{} `json:"event_invites"`
+	ExportedAt           time.Time                `json:"exported_at"`
+	FormatVersion        int                      `json:"format_version"`
+	HealthRecords        []map[string]interface{} `json:"health_records"`
+	LifeEvents           []map[string]interface{} `json:"life_events"`
+	Likes                []map[string]interface{} `json:"likes"`
+	ManagedProfiles      []string                 `json:"managed_profiles"`
+	Profile              map[string]interface{}   `json:"profile"`
+	ProfileAdmins        []string                 `json:"profile_admins"`
+	Recipes              []map[string]interface{} `json:"recipes"`
+	RelationshipRequests []map[string]interface{} `json:"relationship_requests"`
+	Relationships        []map[string]interface{} `json:"relationships"`
+	Settings             map[string]interface{}   `json:"settings"`
+}
+
 // Admin defines model for Admin.
 type Admin struct {
-	AdminSince *int      `json:"adminSince,omitempty"`
-	FirstName  *string   `json:"first_name,omitempty"`
-	Id         *int      `json:"id,omitempty"`
-	Label      *[]string `json:"label,omitempty"`
-	LastName   *string   `json:"last_name,omitempty"`
+	AdminSince *int    `json:"adminSince,omitempty"`
+	FirstName  *string `json:"first_name,omitempty"`
+
+	// HasLogin Only they can add admins or delete the profile. Only set in managed profiles.
+	HasLogin *bool `json:"has_login,omitempty"`
+
+	// HasOtherAdmin Someone else with a login manages the profile too. Only set in managed profiles.
+	HasOtherAdmin *bool     `json:"has_other_admin,omitempty"`
+	Id            *int      `json:"id,omitempty"`
+	Label         *[]string `json:"label,omitempty"`
+	LastName      *string   `json:"last_name,omitempty"`
 }
 
 // AdminRelationship defines model for AdminRelationship.
@@ -140,6 +223,45 @@ type CommentInput struct {
 	Message string `json:"message"`
 }
 
+// ConditionCategory defines model for ConditionCategory.
+type ConditionCategory string
+
+// ConditionName defines model for ConditionName.
+type ConditionName struct {
+	Language ConditionNameLanguage `json:"language"`
+	Name     string                `json:"name"`
+}
+
+// ConditionNameLanguage defines model for ConditionNameLanguage.
+type ConditionNameLanguage string
+
+// ConditionTerm Shared by everyone. It never says who added or uses it.
+type ConditionTerm struct {
+	Category ConditionCategory `json:"category"`
+	Id       string            `json:"id"`
+	Names    []ConditionName   `json:"names"`
+}
+
+// ConditionTermConflict defines model for ConditionTermConflict.
+type ConditionTermConflict struct {
+	Msg string `json:"msg"`
+
+	// Term Shared by everyone. It never says who added or uses it.
+	Term *ConditionTerm `json:"term,omitempty"`
+}
+
+// ConditionTermInput defines model for ConditionTermInput.
+type ConditionTermInput struct {
+	Category ConditionCategory     `json:"category"`
+	Language ConditionNameLanguage `json:"language"`
+	Name     string                `json:"name"`
+}
+
+// ConditionTerms defines model for ConditionTerms.
+type ConditionTerms struct {
+	Terms []ConditionTerm `json:"terms"`
+}
+
 // Cookbook defines model for Cookbook.
 type Cookbook struct {
 	Entries *[]CookbookEntry `json:"entries,omitempty"`
@@ -156,6 +278,15 @@ type CookbookEntry struct {
 
 	// Relationship Likes relationship of added_by, null if added_by only created the recipe
 	Relationship *Likes `json:"relationship"`
+}
+
+// DeletedContent What was deleted along with a person, so that its media can be deleted too.
+type DeletedContent struct {
+	// DeletedLifeEvents Ids of the life events nobody else took part in
+	DeletedLifeEvents []string `json:"deleted_life_events"`
+
+	// DeletedRecipes Ids of the recipes nobody else was connected to
+	DeletedRecipes []int `json:"deleted_recipes"`
 }
 
 // EventLocation defines model for EventLocation.
@@ -206,19 +337,147 @@ type EventStop struct {
 	Type      *LifeEventType `json:"type,omitempty"`
 }
 
+// FamilyHealth Infections and medications are left out.
+type FamilyHealth struct {
+	Groups []FamilyHealthGroup `json:"groups"`
+}
+
+// FamilyHealthEntry defines model for FamilyHealthEntry.
+type FamilyHealthEntry struct {
+	CauseOfDeath bool            `json:"cause_of_death"`
+	Certainty    HealthCertainty `json:"certainty"`
+
+	// Down Generations from that ancestor down to the relative
+	Down     int                `json:"down"`
+	OnsetAge *int               `json:"onset_age,omitempty"`
+	Person   FamilyHealthPerson `json:"person"`
+
+	// Side own: the user, their descendants, siblings and those of siblings. Otherwise through which parent of the user, going by the recorded sex of that parent.
+	Side FamilySide `json:"side"`
+
+	// Up Generations from the user to the closest common ancestor
+	Up int `json:"up"`
+}
+
+// FamilyHealthGroup defines model for FamilyHealthGroup.
+type FamilyHealthGroup struct {
+	Entries []FamilyHealthEntry `json:"entries"`
+
+	// Term Shared by everyone. It never says who added or uses it.
+	Term ConditionTerm `json:"term"`
+}
+
+// FamilyHealthPerson defines model for FamilyHealthPerson.
+type FamilyHealthPerson struct {
+	Died           *openapi_types.Date `json:"died,omitempty"`
+	FirstName      *string             `json:"first_name,omitempty"`
+	Id             int                 `json:"id"`
+	LastName       *string             `json:"last_name,omitempty"`
+	ProfilePicture *string             `json:"profile_picture,omitempty"`
+}
+
 // FamilyRelationship defines model for FamilyRelationship.
 type FamilyRelationship struct {
-	From     *openapi_types.Date `json:"from"`
-	Notes    *string             `json:"notes"`
-	To       *openapi_types.Date `json:"to"`
-	Verified *bool               `json:"verified"`
+	From *openapi_types.Date `json:"from"`
+
+	// Lineage Only on parent and child links, unset means biological. Only sent with the notes.
+	Lineage *FamilyRelationshipLineage `json:"lineage"`
+	Notes   *string                    `json:"notes"`
+
+	// Restricted Set when notes and lineage are left out, as the viewer may not see the profile of both people.
+	Restricted *bool               `json:"restricted,omitempty"`
+	To         *openapi_types.Date `json:"to"`
+	Verified   *bool               `json:"verified"`
 }
+
+// FamilyRelationshipLineage Only on parent and child links, unset means biological. Only sent with the notes.
+type FamilyRelationshipLineage string
+
+// FamilySide own: the user, their descendants, siblings and those of siblings. Otherwise through which parent of the user, going by the recorded sex of that parent.
+type FamilySide string
 
 // FamilyTree defines model for FamilyTree.
 type FamilyTree struct {
 	People        *[]OptimizedPersonNode `json:"people,omitempty"`
 	Relationships *[]DbtypeRelationship  `json:"relationships,omitempty"`
 }
+
+// HealthAudience Those with a login who can open records of each visibility now. family includes close. The person themselves is left out.
+type HealthAudience struct {
+	Close  []EventPerson `json:"close"`
+	Family []EventPerson `json:"family"`
+}
+
+// HealthCertainty defines model for HealthCertainty.
+type HealthCertainty string
+
+// HealthRecord defines model for HealthRecord.
+type HealthRecord struct {
+	CauseOfDeath bool            `json:"cause_of_death"`
+	Certainty    HealthCertainty `json:"certainty"`
+
+	// Date YYYY, YYYY-MM or YYYY-MM-DD
+	Date *string `json:"date,omitempty"`
+
+	// EventId Only for those who may see the event
+	EventId  *string `json:"event_id,omitempty"`
+	Id       string  `json:"id"`
+	Note     *string `json:"note,omitempty"`
+	OnsetAge *int    `json:"onset_age,omitempty"`
+
+	// Term Shared by everyone. It never says who added or uses it.
+	Term ConditionTerm `json:"term"`
+
+	// UpdatedAt Unix timestamp in seconds
+	UpdatedAt  int              `json:"updated_at"`
+	Version    int              `json:"version"`
+	Visibility HealthVisibility `json:"visibility"`
+}
+
+// HealthRecordChanges Only what is sent changes. null removes an optional field.
+type HealthRecordChanges struct {
+	CauseOfDeath *bool            `json:"cause_of_death,omitempty"`
+	Certainty    *HealthCertainty `json:"certainty,omitempty"`
+
+	// Date YYYY, YYYY-MM or YYYY-MM-DD
+	Date       *string           `json:"date"`
+	EventId    *string           `json:"event_id"`
+	Note       *string           `json:"note"`
+	OnsetAge   *int              `json:"onset_age"`
+	TermId     *string           `json:"term_id,omitempty"`
+	Visibility *HealthVisibility `json:"visibility,omitempty"`
+}
+
+// HealthRecordConflict defines model for HealthRecordConflict.
+type HealthRecordConflict struct {
+	Current *HealthRecord `json:"current,omitempty"`
+	Msg     string        `json:"msg"`
+}
+
+// HealthRecordInput Visibility is private unless set.
+type HealthRecordInput struct {
+	CauseOfDeath *bool           `json:"cause_of_death,omitempty"`
+	Certainty    HealthCertainty `json:"certainty"`
+
+	// Date YYYY, YYYY-MM or YYYY-MM-DD
+	Date *string `json:"date"`
+
+	// EventId A life event the person takes part in
+	EventId    *string           `json:"event_id"`
+	Note       *string           `json:"note"`
+	OnsetAge   *int              `json:"onset_age"`
+	TermId     string            `json:"term_id"`
+	Visibility *HealthVisibility `json:"visibility,omitempty"`
+}
+
+// HealthRecords Only the records the user may see. Nothing tells whether there are others.
+type HealthRecords struct {
+	CanEdit bool           `json:"can_edit"`
+	Records []HealthRecord `json:"records"`
+}
+
+// HealthVisibility defines model for HealthVisibility.
+type HealthVisibility string
 
 // LifeEvent defines model for LifeEvent.
 type LifeEvent struct {
@@ -347,6 +606,7 @@ type OptimizedPersonNode struct {
 	Born           *openapi_types.Date               `json:"born,omitempty"`
 	Died           *openapi_types.Date               `json:"died"`
 	FirstName      *string                           `json:"first_name,omitempty"`
+	HasLogin       *bool                             `json:"has_login,omitempty"`
 	Id             *int                              `json:"id,omitempty"`
 	Labels         *[]string                         `json:"labels,omitempty"`
 	LastName       *string                           `json:"last_name,omitempty"`
@@ -367,12 +627,14 @@ type Person struct {
 	Id        *int              `json:"Id,omitempty"`
 	Labels    *[]string         `json:"Labels,omitempty"`
 	Props     *PersonProperties `json:"Props,omitempty"`
+
+	// Restricted Only the base profile is included, as the viewer is neither close family nor a manager.
+	Restricted *bool `json:"Restricted,omitempty"`
 }
 
 // PersonProperties defines model for PersonProperties.
 type PersonProperties struct {
 	Aliases       *[]string                      `json:"aliases"`
-	Allergies     *[]string                      `json:"allergies"`
 	Audios        *[]Media                       `json:"audios"`
 	Baptized      *string                        `json:"baptized"`
 	BiologicalSex *PersonPropertiesBiologicalSex `json:"biological_sex"`
@@ -394,17 +656,8 @@ type PersonProperties struct {
 		Language *string `json:"language,omitempty"`
 		Level    *string `json:"level"`
 	} `json:"languages"`
-	LastName          *string                   `json:"last_name"`
-	Limit             *int                      `json:"limit"`
-	MedicalConditions *[]map[string]interface{} `json:"medical_conditions"`
-	Medications       *[]struct {
-		Components  *string             `json:"components"`
-		Description *string             `json:"description"`
-		Dosage      *string             `json:"dosage"`
-		From        *openapi_types.Date `json:"from"`
-		Name        *string             `json:"name,omitempty"`
-		To          *openapi_types.Date `json:"to"`
-	} `json:"medications"`
+	LastName         *string `json:"last_name"`
+	Limit            *int    `json:"limit"`
 	MiddleName       *string `json:"middle_name"`
 	MothersFirstName *string `json:"mothers_first_name"`
 	MothersLastName  *string `json:"mothers_last_name"`
@@ -594,6 +847,39 @@ type RelationshipType string
 // TransportMode defines model for TransportMode.
 type TransportMode string
 
+// UserSettings defines model for UserSettings.
+type UserSettings struct {
+	// HealthConsentAt Unix timestamp in seconds
+	HealthConsentAt *int `json:"health_consent_at,omitempty"`
+
+	// HealthReview Set when a claimed profile had health records
+	HealthReview *bool                 `json:"health_review,omitempty"`
+	Language     *UserSettingsLanguage `json:"language,omitempty"`
+
+	// NoticeAcceptedAt Unix timestamp in seconds
+	NoticeAcceptedAt *int    `json:"notice_accepted_at,omitempty"`
+	NoticeVersion    *string `json:"notice_version,omitempty"`
+	Theme            *string `json:"theme,omitempty"`
+}
+
+// UserSettingsLanguage defines model for UserSettings.Language.
+type UserSettingsLanguage string
+
+// UserSettingsChanges defines model for UserSettingsChanges.
+type UserSettingsChanges struct {
+	// HealthConsent false also deletes the user's own health records
+	HealthConsent *bool `json:"health_consent,omitempty"`
+
+	// HealthReview Only false, once the records were reviewed
+	HealthReview  *bool                        `json:"health_review,omitempty"`
+	Language      *UserSettingsChangesLanguage `json:"language,omitempty"`
+	NoticeVersion *string                      `json:"notice_version,omitempty"`
+	Theme         *string                      `json:"theme,omitempty"`
+}
+
+// UserSettingsChangesLanguage defines model for UserSettingsChanges.Language.
+type UserSettingsChangesLanguage string
+
 // VariationRelationship defines model for VariationRelationship.
 type VariationRelationship struct {
 	// CreatedAt Unix timestamp in seconds
@@ -611,6 +897,16 @@ type DbtypeRelationship struct {
 	StartElementId *string             `json:"StartElementId,omitempty"`
 	StartId        *int                `json:"StartId,omitempty"`
 	Type           *string             `json:"Type"`
+}
+
+// DeleteAccountParams defines parameters for DeleteAccount.
+type DeleteAccountParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// ExportAccountParams defines parameters for ExportAccount.
+type ExportAccountParams struct {
+	XUserID int `json:"X-User-ID"`
 }
 
 // GetProfileAdminsParams defines parameters for GetProfileAdmins.
@@ -653,10 +949,36 @@ type CommentOnPersonParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
+// CreateConditionTermParams defines parameters for CreateConditionTerm.
+type CreateConditionTermParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// SearchConditionTermsJSONBody defines parameters for SearchConditionTerms.
+type SearchConditionTermsJSONBody struct {
+	Category *ConditionCategory `json:"category,omitempty"`
+	Q        string             `json:"q"`
+}
+
+// SearchConditionTermsParams defines parameters for SearchConditionTerms.
+type SearchConditionTermsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// AddConditionNameParams defines parameters for AddConditionName.
+type AddConditionNameParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
 // GetFamilyCookbookParams defines parameters for GetFamilyCookbook.
 type GetFamilyCookbookParams struct {
 	Distance int `form:"distance" json:"distance"`
 	XUserID  int `json:"X-User-ID"`
+}
+
+// GetFamilyHealthParams defines parameters for GetFamilyHealth.
+type GetFamilyHealthParams struct {
+	XUserID int `json:"X-User-ID"`
 }
 
 // GetFamilyTreeByIdParams defines parameters for GetFamilyTreeById.
@@ -666,6 +988,24 @@ type GetFamilyTreeByIdParams struct {
 
 // GetFamilyTreeWithSpousesByIdParams defines parameters for GetFamilyTreeWithSpousesById.
 type GetFamilyTreeWithSpousesByIdParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// DeleteHealthRecordParams defines parameters for DeleteHealthRecord.
+type DeleteHealthRecordParams struct {
+	Version int `form:"version" json:"version"`
+	XUserID int `json:"X-User-ID"`
+}
+
+// UpdateHealthRecordJSONBody defines parameters for UpdateHealthRecord.
+type UpdateHealthRecordJSONBody struct {
+	// Changes Only what is sent changes. null removes an optional field.
+	Changes HealthRecordChanges `json:"changes"`
+	Version int                 `json:"version"`
+}
+
+// UpdateHealthRecordParams defines parameters for UpdateHealthRecord.
+type UpdateHealthRecordParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
@@ -785,6 +1125,21 @@ type UpdatePersonParams struct {
 
 // HardDeletePersonParams defines parameters for HardDeletePerson.
 type HardDeletePersonParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// GetHealthAudienceParams defines parameters for GetHealthAudience.
+type GetHealthAudienceParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// GetHealthRecordsParams defines parameters for GetHealthRecords.
+type GetHealthRecordsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// CreateHealthRecordParams defines parameters for CreateHealthRecord.
+type CreateHealthRecordParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
@@ -947,11 +1302,33 @@ type UpdateRelationshipParams struct {
 	XUserID int `json:"X-User-ID"`
 }
 
+// GetSettingsParams defines parameters for GetSettings.
+type GetSettingsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
+// UpdateSettingsParams defines parameters for UpdateSettings.
+type UpdateSettingsParams struct {
+	XUserID int `json:"X-User-ID"`
+}
+
 // EditCommentOnPersonJSONRequestBody defines body for EditCommentOnPerson for application/json ContentType.
 type EditCommentOnPersonJSONRequestBody = CommentInput
 
 // CommentOnPersonJSONRequestBody defines body for CommentOnPerson for application/json ContentType.
 type CommentOnPersonJSONRequestBody = CommentInput
+
+// CreateConditionTermJSONRequestBody defines body for CreateConditionTerm for application/json ContentType.
+type CreateConditionTermJSONRequestBody = ConditionTermInput
+
+// SearchConditionTermsJSONRequestBody defines body for SearchConditionTerms for application/json ContentType.
+type SearchConditionTermsJSONRequestBody SearchConditionTermsJSONBody
+
+// AddConditionNameJSONRequestBody defines body for AddConditionName for application/json ContentType.
+type AddConditionNameJSONRequestBody = ConditionName
+
+// UpdateHealthRecordJSONRequestBody defines body for UpdateHealthRecord for application/json ContentType.
+type UpdateHealthRecordJSONRequestBody UpdateHealthRecordJSONBody
 
 // UpdateLifeEventJSONRequestBody defines body for UpdateLifeEvent for application/json ContentType.
 type UpdateLifeEventJSONRequestBody UpdateLifeEventJSONBody
@@ -983,6 +1360,9 @@ type CreatePersonByGoogleIdJSONRequestBody = PersonRegistration
 // UpdatePersonJSONRequestBody defines body for UpdatePerson for application/json ContentType.
 type UpdatePersonJSONRequestBody = PersonProperties
 
+// CreateHealthRecordJSONRequestBody defines body for CreateHealthRecord for application/json ContentType.
+type CreateHealthRecordJSONRequestBody = HealthRecordInput
+
 // CreateLifeEventJSONRequestBody defines body for CreateLifeEvent for application/json ContentType.
 type CreateLifeEventJSONRequestBody CreateLifeEventJSONBody
 
@@ -1013,8 +1393,17 @@ type CreateRelationshipJSONRequestBody CreateRelationshipJSONBody
 // UpdateRelationshipJSONRequestBody defines body for UpdateRelationship for application/json ContentType.
 type UpdateRelationshipJSONRequestBody UpdateRelationshipJSONBody
 
+// UpdateSettingsJSONRequestBody defines body for UpdateSettings for application/json ContentType.
+type UpdateSettingsJSONRequestBody = UserSettingsChanges
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// Delete the account of the user
+	// (DELETE /account)
+	DeleteAccount(c *gin.Context, params DeleteAccountParams)
+	// Everything stored about the user
+	// (GET /account/export)
+	ExportAccount(c *gin.Context, params ExportAccountParams)
 	// Get profile Admins
 	// (GET /admin/{id1})
 	GetProfileAdmins(c *gin.Context, id1 int, params GetProfileAdminsParams)
@@ -1039,9 +1428,21 @@ type ServerInterface interface {
 	// Comment on a person's profile, replacing an earlier comment by the user
 	// (POST /comment/{id})
 	CommentOnPerson(c *gin.Context, id int, params CommentOnPersonParams)
+	// Add a term with its first name
+	// (POST /condition-terms)
+	CreateConditionTerm(c *gin.Context, params CreateConditionTermParams)
+	// Search terms by any of their names
+	// (POST /condition-terms/search)
+	SearchConditionTerms(c *gin.Context, params SearchConditionTermsParams)
+	// Add another name to a term
+	// (POST /condition-terms/{id}/names)
+	AddConditionName(c *gin.Context, id string, params AddConditionNameParams)
 	// Get family cookbook by family distance
 	// (GET /cookbook)
 	GetFamilyCookbook(c *gin.Context, params GetFamilyCookbookParams)
+	// The health records of the user and their biological relatives that the user may see, grouped by condition
+	// (GET /family-health)
+	GetFamilyHealth(c *gin.Context, params GetFamilyHealthParams)
 	// Get family tree by person ID
 	// (GET /family-tree)
 	GetFamilyTreeById(c *gin.Context, params GetFamilyTreeByIdParams)
@@ -1051,6 +1452,12 @@ type ServerInterface interface {
 	// Check the health of the server
 	// (GET /health)
 	HealthCheck(c *gin.Context)
+	// Delete a health record
+	// (DELETE /health-record/{id})
+	DeleteHealthRecord(c *gin.Context, id string, params DeleteHealthRecordParams)
+	// Change some fields of a health record
+	// (PATCH /health-record/{id})
+	UpdateHealthRecord(c *gin.Context, id string, params UpdateHealthRecordParams)
 	// Delete a life event; only its last participant can
 	// (DELETE /life-event/{id})
 	DeleteLifeEvent(c *gin.Context, id string, params DeleteLifeEventParams)
@@ -1114,6 +1521,15 @@ type ServerInterface interface {
 	// Hard delete a person by ID
 	// (DELETE /person/{id}/hard-delete)
 	HardDeletePerson(c *gin.Context, id int, params HardDeletePersonParams)
+	// Who can see the health records of a person, for those who manage them
+	// (GET /person/{id}/health-audience)
+	GetHealthAudience(c *gin.Context, id int, params GetHealthAudienceParams)
+	// List the health records of a person the user may see
+	// (GET /person/{id}/health-records)
+	GetHealthRecords(c *gin.Context, id int, params GetHealthRecordsParams)
+	// Add a health record
+	// (POST /person/{id}/health-records)
+	CreateHealthRecord(c *gin.Context, id int, params CreateHealthRecordParams)
 	// Create a life event on a profile and invite others
 	// (POST /person/{id}/life-events)
 	CreateLifeEvent(c *gin.Context, id int, params CreateLifeEventParams)
@@ -1183,6 +1599,12 @@ type ServerInterface interface {
 	// Update a relationship between two persons
 	// (PATCH /relationship/{id1}/{id2})
 	UpdateRelationship(c *gin.Context, id1 int, id2 int, params UpdateRelationshipParams)
+	// Get the settings of the user
+	// (GET /settings)
+	GetSettings(c *gin.Context, params GetSettingsParams)
+	// Change some settings of the user
+	// (PATCH /settings)
+	UpdateSettings(c *gin.Context, params UpdateSettingsParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -1193,6 +1615,90 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(c *gin.Context)
+
+// DeleteAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAccount(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteAccount(c, params)
+}
+
+// ExportAccount operation middleware
+func (siw *ServerInterfaceWrapper) ExportAccount(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ExportAccount(c, params)
+}
 
 // GetProfileAdmins operation middleware
 func (siw *ServerInterfaceWrapper) GetProfileAdmins(c *gin.Context) {
@@ -1629,6 +2135,141 @@ func (siw *ServerInterfaceWrapper) CommentOnPerson(c *gin.Context) {
 	siw.Handler.CommentOnPerson(c, id, params)
 }
 
+// CreateConditionTerm operation middleware
+func (siw *ServerInterfaceWrapper) CreateConditionTerm(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateConditionTermParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateConditionTerm(c, params)
+}
+
+// SearchConditionTerms operation middleware
+func (siw *ServerInterfaceWrapper) SearchConditionTerms(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchConditionTermsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SearchConditionTerms(c, params)
+}
+
+// AddConditionName operation middleware
+func (siw *ServerInterfaceWrapper) AddConditionName(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AddConditionNameParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AddConditionName(c, id, params)
+}
+
 // GetFamilyCookbook operation middleware
 func (siw *ServerInterfaceWrapper) GetFamilyCookbook(c *gin.Context) {
 
@@ -1684,6 +2325,48 @@ func (siw *ServerInterfaceWrapper) GetFamilyCookbook(c *gin.Context) {
 	}
 
 	siw.Handler.GetFamilyCookbook(c, params)
+}
+
+// GetFamilyHealth operation middleware
+func (siw *ServerInterfaceWrapper) GetFamilyHealth(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetFamilyHealthParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetFamilyHealth(c, params)
 }
 
 // GetFamilyTreeById operation middleware
@@ -1781,6 +2464,123 @@ func (siw *ServerInterfaceWrapper) HealthCheck(c *gin.Context) {
 	}
 
 	siw.Handler.HealthCheck(c)
+}
+
+// DeleteHealthRecord operation middleware
+func (siw *ServerInterfaceWrapper) DeleteHealthRecord(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteHealthRecordParams
+
+	// ------------- Required query parameter "version" -------------
+
+	if paramValue := c.Query("version"); paramValue != "" {
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Query argument version is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	err = runtime.BindQueryParameter("form", true, true, "version", c.Request.URL.Query(), &params.Version)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter version: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteHealthRecord(c, id, params)
+}
+
+// UpdateHealthRecord operation middleware
+func (siw *ServerInterfaceWrapper) UpdateHealthRecord(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateHealthRecordParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateHealthRecord(c, id, params)
 }
 
 // DeleteLifeEvent operation middleware
@@ -2768,6 +3568,159 @@ func (siw *ServerInterfaceWrapper) HardDeletePerson(c *gin.Context) {
 	}
 
 	siw.Handler.HardDeletePerson(c, id, params)
+}
+
+// GetHealthAudience operation middleware
+func (siw *ServerInterfaceWrapper) GetHealthAudience(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHealthAudienceParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetHealthAudience(c, id, params)
+}
+
+// GetHealthRecords operation middleware
+func (siw *ServerInterfaceWrapper) GetHealthRecords(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHealthRecordsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetHealthRecords(c, id, params)
+}
+
+// CreateHealthRecord operation middleware
+func (siw *ServerInterfaceWrapper) CreateHealthRecord(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "id" -------------
+	var id int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateHealthRecordParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateHealthRecord(c, id, params)
 }
 
 // CreateLifeEvent operation middleware
@@ -3967,6 +4920,90 @@ func (siw *ServerInterfaceWrapper) UpdateRelationship(c *gin.Context) {
 	siw.Handler.UpdateRelationship(c, id1, id2, params)
 }
 
+// GetSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetSettings(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSettingsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetSettings(c, params)
+}
+
+// UpdateSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSettings(c *gin.Context) {
+
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateSettingsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-User-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-User-ID")]; found {
+		var XUserID int
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-User-ID, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-User-ID", valueList[0], &XUserID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-User-ID: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XUserID = XUserID
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-User-ID is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateSettings(c, params)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -3994,6 +5031,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 		ErrorHandler:       errorHandler,
 	}
 
+	router.DELETE(options.BaseURL+"/account", wrapper.DeleteAccount)
+	router.GET(options.BaseURL+"/account/export", wrapper.ExportAccount)
 	router.GET(options.BaseURL+"/admin/:id1", wrapper.GetProfileAdmins)
 	router.DELETE(options.BaseURL+"/admin/:id1/:id2", wrapper.DeleteAdminRelationship)
 	router.GET(options.BaseURL+"/admin/:id1/:id2", wrapper.GetAdminRelationship)
@@ -4002,10 +5041,16 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/comment/:id", wrapper.GetCommentsOnPerson)
 	router.PATCH(options.BaseURL+"/comment/:id", wrapper.EditCommentOnPerson)
 	router.POST(options.BaseURL+"/comment/:id", wrapper.CommentOnPerson)
+	router.POST(options.BaseURL+"/condition-terms", wrapper.CreateConditionTerm)
+	router.POST(options.BaseURL+"/condition-terms/search", wrapper.SearchConditionTerms)
+	router.POST(options.BaseURL+"/condition-terms/:id/names", wrapper.AddConditionName)
 	router.GET(options.BaseURL+"/cookbook", wrapper.GetFamilyCookbook)
+	router.GET(options.BaseURL+"/family-health", wrapper.GetFamilyHealth)
 	router.GET(options.BaseURL+"/family-tree", wrapper.GetFamilyTreeById)
 	router.GET(options.BaseURL+"/family-tree-with-spouses", wrapper.GetFamilyTreeWithSpousesById)
 	router.GET(options.BaseURL+"/health", wrapper.HealthCheck)
+	router.DELETE(options.BaseURL+"/health-record/:id", wrapper.DeleteHealthRecord)
+	router.PATCH(options.BaseURL+"/health-record/:id", wrapper.UpdateHealthRecord)
 	router.DELETE(options.BaseURL+"/life-event/:id", wrapper.DeleteLifeEvent)
 	router.GET(options.BaseURL+"/life-event/:id", wrapper.GetLifeEvent)
 	router.PATCH(options.BaseURL+"/life-event/:id", wrapper.UpdateLifeEvent)
@@ -4027,6 +5072,9 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/person/:id", wrapper.GetPersonById)
 	router.PATCH(options.BaseURL+"/person/:id", wrapper.UpdatePerson)
 	router.DELETE(options.BaseURL+"/person/:id/hard-delete", wrapper.HardDeletePerson)
+	router.GET(options.BaseURL+"/person/:id/health-audience", wrapper.GetHealthAudience)
+	router.GET(options.BaseURL+"/person/:id/health-records", wrapper.GetHealthRecords)
+	router.POST(options.BaseURL+"/person/:id/health-records", wrapper.CreateHealthRecord)
 	router.POST(options.BaseURL+"/person/:id/life-events", wrapper.CreateLifeEvent)
 	router.GET(options.BaseURL+"/person/:id/recipes", wrapper.GetRecipesByPersonId)
 	router.POST(options.BaseURL+"/person/:id/recipes", wrapper.CreateRecipeForPerson)
@@ -4050,4 +5098,6 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.DELETE(options.BaseURL+"/relationship/:id1/:id2", wrapper.DeleteRelationship)
 	router.GET(options.BaseURL+"/relationship/:id1/:id2", wrapper.GetRelationship)
 	router.PATCH(options.BaseURL+"/relationship/:id1/:id2", wrapper.UpdateRelationship)
+	router.GET(options.BaseURL+"/settings", wrapper.GetSettings)
+	router.PATCH(options.BaseURL+"/settings", wrapper.UpdateSettings)
 }

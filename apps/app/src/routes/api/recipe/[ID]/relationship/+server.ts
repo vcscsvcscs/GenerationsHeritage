@@ -1,4 +1,5 @@
 import { client } from '$lib/api/client';
+import { cleanupMediaAfterHardDelete } from '$lib/server/media';
 import { badRequest, readJson, toResponse, userHeader, withSessionAndId } from '$lib/server/proxy';
 import type { RequestEvent } from './$types';
 import type { components } from '$lib/api/api.gen';
@@ -20,9 +21,12 @@ export const DELETE = withSessionAndId(async (event: RequestEvent, userId, id) =
 	const personId = personIdParam === 'me' ? userId : Number(personIdParam);
 	if (personIdParam === null || !Number.isInteger(personId)) return badRequest('Invalid personId');
 
-	return toResponse(
-		await client.DELETE('/recipe/{id}/relationship', {
-			params: { path: { id }, query: { personId }, header: userHeader(userId) }
-		})
-	);
+	const result = await client.DELETE('/recipe/{id}/relationship', {
+		params: { path: { id }, query: { personId }, header: userHeader(userId) }
+	});
+	const deleted = result.data?.deleted_recipe;
+	if (deleted !== undefined) {
+		await cleanupMediaAfterHardDelete(event.platform, 'recipes', deleted);
+	}
+	return toResponse(result);
 });

@@ -17,7 +17,7 @@
 	import type { NodeMenu } from '$lib/graph/model';
 	import RecipeListModal from '$lib/recipe/RecipeListModal.svelte';
 	import CookbookModal from '$lib/recipe/CookbookModal.svelte';
-	import { cookbook, liked_recipes } from '$lib/paraglide/messages.js';
+	import { cookbook, liked_recipes, relative_needs_owner } from '$lib/paraglide/messages.js';
 
 	import { errorMessage } from '$lib/recipe/errors';
 	import { handleNodeClick } from '$lib/graph/node_click';
@@ -28,6 +28,10 @@
 	import { getApp } from '$lib/app/state.svelte';
 	import type { FamilyPerson } from '$lib/family/store.svelte';
 	import HamburgerIcon from '$lib/sidebar/hamburgerIcon.svelte';
+	import FamilyHealthDialog from '$lib/health/FamilyHealthDialog.svelte';
+	import FitHighlight from '$lib/health/FitHighlight.svelte';
+	import HighlightBar from '$lib/health/HighlightBar.svelte';
+	import { family_health } from '$lib/paraglide/messages.js';
 
 	const app = getApp();
 	const { family } = app;
@@ -39,6 +43,7 @@
 	let recipePersonName = $state('');
 	let showCookbook = $state(false);
 	let showLikedRecipes = $state(false);
+	let showFamilyHealth = $state(false);
 
 	let familyTreeDAG = new FamilyTree();
 	const tree = parseFamilyTree(family);
@@ -63,11 +68,29 @@
 		});
 	});
 
+	// So may the lineage of a link.
+	$effect(() => {
+		const lineages = new Map(
+			family.relationships.map((r) => [`person${r.StartId} person${r.EndId}`, r.Props?.lineage])
+		);
+		untrack(() => {
+			edges = edges.map((edge) => {
+				const lineage = lineages.get(`${edge.source} ${edge.target}`);
+				return lineage && lineage !== edge.data?.lineage
+					? { ...edge, data: { ...edge.data, lineage } }
+					: edge;
+			});
+		});
+	});
+
 	let relationshipStart: number | null = $state(null);
 	let createPerson = $state(false);
 
 	/** Where the tree was left, or nothing on the first visit, which then shows all of it. */
 	const savedViewport = family.viewport;
+	/** Lower if the tree was left smaller than usual, which it would not show otherwise. */
+	const minZoom = Math.min(0.5, savedViewport?.zoom ?? 0.5);
+	let familyHealthButton: HTMLButtonElement | undefined = $state();
 
 	let clientWidth: number | undefined = $state();
 	let clientHeight: number | undefined = $state();
@@ -124,6 +147,7 @@
 				delete_profile(node.data.id as number);
 				openPersonMenu = undefined;
 			},
+			mayAddRelative: mayAddRelative(Number(node.data.id)),
 			createRelationshipAndNode: () => {
 				relationshipStart = Number(node.data.id);
 				createPerson = true;
@@ -149,12 +173,16 @@
 				openPersonMenu = undefined;
 			},
 			id: String(node.data.id),
+			hasLogin: node.data.has_login === true,
 			top: event.clientY < clientHeight - 200 ? event.clientY : undefined,
 			left: event.clientX < clientWidth - 200 ? event.clientX : undefined,
 			right: event.clientX >= clientWidth - 200 ? clientWidth - event.clientX : undefined,
 			bottom: event.clientY >= clientHeight - 200 ? clientHeight - event.clientY : undefined
 		};
 	};
+
+	/** Once someone has a login, only they can add relatives to themselves. */
+	const mayAddRelative = (id: number) => id === app.userId || !family.person(id)?.has_login;
 
 	const personIdOf = (nodeId: string) => Number(nodeId.replace('person', ''));
 
@@ -223,7 +251,8 @@
 			return;
 		}
 
-		createPerson = true;
+		if (mayAddRelative(relationshipStart)) createPerson = true;
+		else alert(relative_needs_owner());
 	};
 </script>
 
@@ -250,14 +279,17 @@
 			}}
 			onpaneclick={handlePaneClick}
 			class="!bg-base-200"
+			{minZoom}
 			{nodeTypes}
 			{edgeTypes}
 			initialViewport={savedViewport}
 			fitView={savedViewport === undefined}
+			fitViewOptions={{ padding: 0.15 }}
 		>
 			<MiniMap class="!bg-base-300 max-md:hidden" />
 			<Controls class="!bg-base-300" />
 			<RememberViewport onLeave={(viewport) => (family.viewport = viewport)} />
+			<FitHighlight />
 			{#if openPersonMenu !== undefined}
 				<PersonMenu {...openPersonMenu!} />
 			{/if}
@@ -331,6 +363,9 @@
 		}}
 	/>
 {/if}
+{#if showFamilyHealth}
+	<FamilyHealthDialog onClose={() => (showFamilyHealth = false)} />
+{/if}
 {#if adminMenu}
 	<AdminMenu
 		createProfile={() => {
@@ -357,26 +392,40 @@
 	/>
 {/if}
 
-<div class="absolute top-14 left-2 flex flex-row items-center gap-2 md:top-2">
-	<HamburgerIcon
-		open_admin_panel={() => {
-			adminMenu = !adminMenu;
-		}}
-	/>
-	<button
-		class="btn btn-sm btn-primary"
-		onclick={() => {
-			showCookbook = !showCookbook;
-		}}
-	>
-		{cookbook()}
-	</button>
-	<button
-		class="btn btn-sm btn-primary"
-		onclick={() => {
-			showLikedRecipes = !showLikedRecipes;
-		}}
-	>
-		{liked_recipes()}
-	</button>
+<!-- Only the buttons take clicks, the tree behind the gaps stays usable. -->
+<!-- From xl on the tab bar is at the top too, in the middle. -->
+<div
+	class="pointer-events-none absolute top-2 right-2 left-2 flex flex-col items-start gap-2 xl:right-[calc(50%+15rem)]"
+>
+	<div class="flex flex-wrap items-center gap-2 *:pointer-events-auto">
+		<HamburgerIcon
+			open_admin_panel={() => {
+				adminMenu = !adminMenu;
+			}}
+		/>
+		<button
+			class="btn btn-sm btn-primary"
+			onclick={() => {
+				showCookbook = !showCookbook;
+			}}
+		>
+			{cookbook()}
+		</button>
+		<button
+			class="btn btn-sm btn-primary"
+			onclick={() => {
+				showLikedRecipes = !showLikedRecipes;
+			}}
+		>
+			{liked_recipes()}
+		</button>
+		<button
+			bind:this={familyHealthButton}
+			class="btn btn-sm btn-primary"
+			onclick={() => (showFamilyHealth = true)}
+		>
+			{family_health()}
+		</button>
+	</div>
+	<HighlightBar onClear={() => familyHealthButton?.focus()} />
 </div>

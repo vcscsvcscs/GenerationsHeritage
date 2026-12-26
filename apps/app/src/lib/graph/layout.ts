@@ -1,6 +1,38 @@
 import dagre from '@dagrejs/dagre';
 import type { Layout } from './model';
 import type { Edge, Node } from '@xyflow/svelte';
+import { markedLineage } from '$lib/relationship/lineage';
+
+/** How far apart the links of two parents reach their child, and at which heights they turn. */
+const LANDING_GAP = 32;
+const BEND_GAP = 20;
+
+/**
+ * Keeps the links of the parents of a child apart, as dashes drawn over another line would be lost,
+ * and says where the label of each goes. `labelSide` is null when another link carries the label.
+ */
+function separateParentLinks(edges: Edge[], x: (nodeId: string) => number): void {
+	const byChild = new Map<string, Edge[]>();
+	for (const edge of edges) {
+		if (String(edge.data?.type).toLowerCase() !== 'child') continue;
+		byChild.set(edge.target, [...(byChild.get(edge.target) ?? []), edge]);
+	}
+
+	for (const links of byChild.values()) {
+		const lineages = new Set(links.map((edge) => markedLineage(edge.data)));
+		const shared = links.length > 1 && lineages.size === 1 && !lineages.has(null);
+		const leftToRight = [...links].sort((a, b) => x(a.source) - x(b.source));
+
+		leftToRight.forEach((edge, index) => {
+			const lane = index - (links.length - 1) / 2;
+			let labelSide: 'left' | 'right' | 'middle' | null =
+				lane < 0 ? 'left' : lane > 0 ? 'right' : 'middle';
+			// The one drawn last is on top of the others, so it carries the common label.
+			if (shared) labelSide = edge === links.at(-1) ? 'middle' : null;
+			edge.data = { ...edge.data, landing: lane * LANDING_GAP, bend: -lane * BEND_GAP, labelSide };
+		});
+	}
+}
 
 export class FamilyTree extends dagre.graphlib.Graph {
 	constructor() {
@@ -78,22 +110,13 @@ export class FamilyTree extends dagre.graphlib.Graph {
 			refY: number,
 			excludeId?: string
 		): { x: number; y: number } => {
-			const padding = 30;
-			const positions = [
-				{ x: refX + nodeWidth + padding, y: refY }, // right
-				{ x: refX - nodeWidth - padding, y: refY }, // left
-				{ x: refX + (nodeWidth + padding) * 2, y: refY }, // far right
-				{ x: refX - (nodeWidth + padding) * 2, y: refY } // far left
-			];
-
-			for (const pos of positions) {
-				if (!isPositionOccupied(pos.x, pos.y, excludeId)) {
-					return pos;
+			const step = nodeWidth + 30;
+			// Right, then left, further out each time. There are finitely many nodes, so this ends.
+			for (let distance = step; ; distance += step) {
+				for (const x of [refX + distance, refX - distance]) {
+					if (!isPositionOccupied(x, refY, excludeId)) return { x, y: refY };
 				}
 			}
-
-			// If all positions are taken, just go further right
-			return { x: refX + (nodeWidth + padding) * 3, y: refY };
 		};
 
 		// Position spouses next to each other
@@ -213,6 +236,8 @@ export class FamilyTree extends dagre.graphlib.Graph {
 			newEdge.type = 'familyEdge';
 			newEdges.push(newEdge);
 		});
+
+		separateParentLinks(newEdges, (id) => this.node(id).x);
 
 		const layoutedNodes = nodes.map((node) => {
 			const nodeWithPosition = this.node(node.id);

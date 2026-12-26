@@ -13,8 +13,11 @@ import {
 	mothers_last_name,
 	born,
 	failed_to_create_user,
-	biological_sex
+	biological_sex,
+	accept_notice_required
 } from '$lib/paraglide/messages';
+import { NOTICE_VERSION } from '$lib/privacy/version';
+import { userHeader } from '$lib/server/proxy';
 
 import type { PageServerLoad, Actions, RequestEvent } from './$types';
 import type { OAuth2Tokens } from 'arctic';
@@ -85,7 +88,8 @@ export const load: PageServerLoad = async (event: RequestEvent) => {
 			const session = await createSession(
 				sessionToken,
 				response.data.Id,
-				event.platform.env.GH_SESSIONS
+				event.platform.env.GH_SESSIONS,
+				await acceptedNotice(response.data.Id)
 			);
 			if (session === null) {
 				return error(500, {
@@ -127,6 +131,16 @@ export const load: PageServerLoad = async (event: RequestEvent) => {
 	};
 };
 
+/** For the session of someone logging in. Without it the next request asks the db-adapter. */
+async function acceptedNotice(userId: number): Promise<string | undefined> {
+	try {
+		const settings = await client.GET('/settings', { params: { header: userHeader(userId) } });
+		return settings.data?.notice_version;
+	} catch (error) {
+		console.error('Could not read the accepted privacy notice', error);
+	}
+}
+
 export const actions: Actions = {
 	register: register
 };
@@ -154,6 +168,10 @@ async function register(event: RequestEvent) {
 			data: parsedData,
 			message: 'Server configuration error. GH_SESSIONS KeyValue store missing'
 		});
+	}
+
+	if (data.get('accept_notice') !== 'on') {
+		return fail(400, { data: parsedData, message: accept_notice_required() });
 	}
 
 	const first_name_f = data.get('first_name');
@@ -332,11 +350,25 @@ async function register(event: RequestEvent) {
 		});
 	}
 
+	// Should this fail, they are asked to accept it again before they can use the app.
+	let noticeVersion: string | undefined;
+	try {
+		const accepted = await client.PATCH('/settings', {
+			params: { header: userHeader(responseData.Id) },
+			body: { notice_version: NOTICE_VERSION }
+		});
+		if (!accepted.response.ok) throw new Error(`status ${accepted.response.status}`);
+		noticeVersion = NOTICE_VERSION;
+	} catch (error) {
+		console.error('Could not save the accepted privacy notice', error);
+	}
+
 	const sessionToken = generateSessionToken(String(responseData.Id));
 	const session = await createSession(
 		sessionToken,
 		responseData.Id,
-		event.platform.env.GH_SESSIONS
+		event.platform.env.GH_SESSIONS,
+		noticeVersion
 	);
 	if (session === null) {
 		return fail(500, {

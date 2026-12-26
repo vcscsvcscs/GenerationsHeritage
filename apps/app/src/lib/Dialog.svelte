@@ -19,19 +19,27 @@
 
 	const titleId = $props.id();
 
-	/** A native modal dialog keeps the focus inside and gives it back when closed. */
+	/**
+	 * A native modal dialog keeps the focus inside and gives it back when closed. It can only take
+	 * the focus if it is visible at once, so daisyUI must not transition its visibility.
+	 */
 	function modal(dialog: HTMLDialogElement) {
 		// Browsers let a repeated Esc or back gesture close it without asking. Then ask anyway.
 		const closed = () => {
 			dialog.showModal();
 			onClose();
 		};
+		const opener = document.activeElement as HTMLElement | null;
 		dialog.showModal();
 		dialog.addEventListener('close', closed);
 		return {
 			destroy: () => {
 				dialog.removeEventListener('close', closed);
 				dialog.close();
+				// Closing does not give the focus back when the dialog is removed with it.
+				setTimeout(() => {
+					if (document.activeElement === document.body) opener?.focus();
+				});
 			}
 		};
 	}
@@ -40,6 +48,7 @@
 <dialog
 	use:modal
 	class="modal modal-bottom sm:modal-middle"
+	style:transition-property="translate, transform, opacity"
 	aria-labelledby={titleId}
 	oncancel={(event) => {
 		// A file input inside also sends this when its picker is cancelled.

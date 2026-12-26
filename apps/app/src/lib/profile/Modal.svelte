@@ -7,18 +7,25 @@
 	import MediaGallery from '$lib/media/MediaGallery.svelte';
 	import LifeEventsTimeline from './LifeEventsTimeline.svelte';
 	import OtherDetails from './OtherDetails.svelte';
+	import HealthSection from '$lib/health/HealthSection.svelte';
 	import type { components } from '$lib/api/api.gen.js';
 	import { createMediaSession } from '$lib/media/mediaSession';
 	import { personMediaUrls, uploadMedia } from '$lib/media/uploadMedia';
 	import Comments from '$lib/comments/Comments.svelte';
 	import { profileComments } from '$lib/comments/api';
-	import { profile_comments, profile_incomplete, unsaved_changes } from '$lib/paraglide/messages';
+	import {
+		profile_comments,
+		profile_incomplete,
+		restricted_profile,
+		unsaved_changes
+	} from '$lib/paraglide/messages';
 	import { savePerson } from './savePerson';
 
 	let {
 		closeModal = () => {},
 		onSaved = () => {},
 		loaded = true,
+		restricted = false,
 		person = {}
 	}: {
 		closeModal: () => void;
@@ -26,6 +33,8 @@
 		onSaved?: (person: components['schemas']['PersonProperties'] & { id?: string }) => void;
 		/** Whether `person` is complete. Saving an incomplete profile would overwrite what is missing. */
 		loaded?: boolean | 'failed';
+		/** Only the base profile came, as the viewer is not close family. */
+		restricted?: boolean;
 		person: components['schemas']['PersonProperties'] & {
 			id?: string;
 		};
@@ -100,7 +109,7 @@
 	}
 
 	function toggleEdit() {
-		if (working || loaded !== true) return;
+		if (working || loaded !== true || restricted) return;
 		if (editorMode) {
 			if (!mayDiscard()) return;
 			// Back without saving: drop the draft and the uploads that belonged to it.
@@ -141,7 +150,7 @@
 			<ModalButtons
 				{editorMode}
 				{working}
-				readOnly={loaded !== true}
+				readOnly={loaded !== true || restricted}
 				onClose={close}
 				onSave={save}
 				onToggleEdit={toggleEdit}
@@ -151,7 +160,11 @@
 		{#if loaded === 'failed'}
 			<div class="alert alert-error alert-soft mb-4" role="alert">{profile_incomplete()}</div>
 		{/if}
+		{#if restricted}
+			<div class="alert alert-info alert-soft mb-4" role="status">{restricted_profile()}</div>
+		{/if}
 		<ProfileHeader
+			{restricted}
 			person={view}
 			{editorMode}
 			onChange={handleDraftPersonChange}
@@ -173,6 +186,9 @@
 		/>
 		{#if person.id !== undefined}
 			<LifeEventsTimeline personId={Number(person.id)} />
+		{/if}
+		{#if person.id !== undefined && loaded === true && !restricted}
+			<HealthSection personId={Number(person.id)} died={Boolean(view.died)} />
 		{/if}
 		<OtherDetails person={view} {editorMode} onChange={handleDraftPersonChange} />
 		{#if person.id !== undefined}

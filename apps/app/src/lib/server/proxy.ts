@@ -9,6 +9,12 @@ export const jsonResponse = (body: unknown, status: number): Response =>
 export const toResponse = ({ data, error, response }: ProxyResult): Response =>
 	jsonResponse(response.ok ? data : error, response.status);
 
+/** For health data, which no cache may keep. */
+export function noStore(response: Response): Response {
+	response.headers.set('Cache-Control', 'no-store');
+	return response;
+}
+
 export const badRequest = (msg: string): Response => jsonResponse({ msg }, 400);
 
 export async function readJson<T>(request: Request): Promise<T | null> {
@@ -41,7 +47,7 @@ export function withSessionAndId<E extends { locals: App.Locals; params: { ID: s
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Like withSessionAndId, for life events, which are identified by a uuid. */
+/** Like withSessionAndId, for what is identified by a uuid, such as life events. */
 export function withSessionAndUuid<E extends { locals: App.Locals; params: { ID: string } }>(
 	handler: (event: E, userId: number, id: string) => Promise<Response>
 ): (event: E) => Promise<Response> {

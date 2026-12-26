@@ -1,5 +1,14 @@
 <script lang="ts">
-	import { sign_in, site_intro, title, family_tree, welcome } from '$lib/paraglide/messages.js';
+	import { page } from '$app/state';
+	import {
+		account_deleted,
+		sign_in,
+		site_intro,
+		title,
+		family_tree,
+		welcome,
+		privacy_policy
+	} from '$lib/paraglide/messages.js';
 	import FamilyTree from './highresolution_icon_no_background_croped.png';
 </script>
 
@@ -10,6 +19,9 @@
 <div class="hero bg-base-200 min-h-screen">
 	<div class="hero-content flex flex-col items-center justify-center text-center">
 		<div class="max-w-lg">
+			{#if page.url.searchParams.has('deleted')}
+				<div class="alert alert-success alert-soft mt-10" role="status">{account_deleted()}</div>
+			{/if}
 			<figure class="top-margin-10 px-10 pt-10">
 				<img src={FamilyTree} alt={family_tree()} class="rounded-xl" />
 			</figure>
@@ -37,6 +49,7 @@
 				>
 				Google {sign_in()}
 			</a>
+			<p class="mt-6 text-sm"><a class="link" href="/privacy">{privacy_policy()}</a></p>
 		</div>
 	</div>
 </div>

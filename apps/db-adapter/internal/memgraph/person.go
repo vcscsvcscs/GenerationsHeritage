@@ -28,6 +28,70 @@ func CreatePerson(ctx context.Context, person *api.PersonProperties) neo4j.Manag
 	}
 }
 
+// CreatePersonAndRelationship adds a relative without a login to a person the user manages, and returns the person
+// with the relationships. Once someone has a login only they can do that.
+func CreatePersonAndRelationship(
+	ctx context.Context, id, userId int, added *api.CreatePersonAndRelationshipJSONBody,
+) neo4j.ManagedTransactionWork {
+	person := StructToMap(added.Person)
+	return func(tx neo4j.ManagedTransaction) (any, error) {
+		viewer, err := managingViewer(ctx, tx, userId)
+		if err != nil {
+			return nil, err
+		}
+
+		if !viewer.manages(int64(id)) {
+			return nil, ErrProfileNotVisible
+		}
+
+		// Also makes this conflict with someone claiming the profile.
+		if denied := requireOwnLogin(ctx, tx, id, userId); denied != nil {
+			return nil, denied
+		}
+
+		record, err := runSingle(ctx, tx, CreatePersonCypherQuery, map[string]any{"Person": person})
+		if err != nil {
+			return nil, err
+		}
+		created, _ := record.Get("person")
+		node, ok := created.(dbtype.Node)
+		if !ok {
+			return nil, fmt.Errorf("person not found")
+		}
+		newId := int(node.Id) //nolint:staticcheck // this is a difference in neo4j and memgraph
+
+		if _, err = runSingle(ctx, tx, CreateAdminRelationshipCypherQuery, map[string]any{
+			"id1": userId, "id2": newId,
+		}); err != nil {
+			return nil, err
+		}
+
+		relationships, err := relate(ctx, userId, id, newId, *added.Type, added.Relationship)(tx)
+		if err != nil {
+			return nil, err
+		}
+
+		return map[string]any{"person": created, "relationships": relationships}, nil
+	}
+}
+
+// relate links newId to id as the given kind of relative.
+func relate(
+	ctx context.Context, userId, id, newId int, kind api.CreatePersonAndRelationshipJSONBodyType,
+	relationship api.FamilyRelationship,
+) neo4j.ManagedTransactionWork {
+	switch kind {
+	case api.CreatePersonAndRelationshipJSONBodyTypeChild:
+		return CreateChildParentRelationship(ctx, newId, id, relationship, userId)
+	case api.CreatePersonAndRelationshipJSONBodyTypeParent:
+		return CreateChildParentRelationship(ctx, id, newId, relationship, userId)
+	case api.CreatePersonAndRelationshipJSONBodyTypeSibling:
+		return CreateSiblingRelationship(ctx, id, newId, relationship)
+	default:
+		return CreateSpouseRelationship(ctx, newId, id, relationship)
+	}
+}
+
 func GetPersonById(ctx context.Context, id int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		result, err := tx.Run(ctx, GetPersonCypherQuery, map[string]any{
@@ -76,7 +140,7 @@ func UpdatePerson(ctx context.Context, id int, person *api.PersonProperties) neo
 			return nil, err
 		}
 
-		record, err := result.Single(ctx)
+		record, err := singleOrNotFound(ctx, result)
 		if err != nil {
 			return nil, err
 		}
@@ -90,16 +154,15 @@ func UpdatePerson(ctx context.Context, id int, person *api.PersonProperties) neo
 	}
 }
 
-func SoftDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork {
+func SoftDeletePerson(ctx context.Context, id, userId int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
-		result, err := tx.Run(ctx, SoftDeletePersonCypherQuery, map[string]any{
-			"id": id,
-		})
-		if err != nil {
+		if err := requireOwnLogin(ctx, tx, id, userId); err != nil {
 			return nil, err
 		}
 
-		record, err := result.Single(ctx)
+		record, err := runSingle(ctx, tx, SoftDeletePersonCypherQuery, map[string]any{
+			"id": id,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -108,25 +171,68 @@ func SoftDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork 
 	}
 }
 
-// HardDeletePerson returns the ids ([]any) of the life events that were deleted because nobody else took part.
-func HardDeletePerson(ctx context.Context, id int) neo4j.ManagedTransactionWork {
+// HardDeleted is what was removed along with a person, so that the media can be deleted too.
+type HardDeleted struct {
+	// Events are the ids of the life events nobody else took part in, Recipes those nobody else was connected to.
+	Events, Recipes []any
+}
+
+// HardDeletePerson removes a soft deleted person and returns *HardDeleted.
+func HardDeletePerson(ctx context.Context, id, userId int) neo4j.ManagedTransactionWork {
 	return func(tx neo4j.ManagedTransaction) (any, error) {
-		result, err := tx.Run(ctx, HardDeletePersonCypherQuery, map[string]any{
-			"id": id,
+		if err := requireOwnLogin(ctx, tx, id, userId); err != nil {
+			return nil, err
+		}
+
+		return hardDelete(ctx, tx, id)
+	}
+}
+
+func hardDelete(ctx context.Context, tx neo4j.ManagedTransaction, id int) (*HardDeleted, error) {
+	result, err := tx.Run(ctx, HardDeletePersonCypherQuery, map[string]any{
+		"id": id,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Only soft deleted people match. Answering with success would get the media of a living profile wiped.
+	if !result.Peek(ctx) {
+		if failed := result.Err(); failed != nil {
+			return nil, failed
+		}
+
+		return nil, ErrInvalidTransition
+	}
+
+	deleted := &HardDeleted{Events: []any{}, Recipes: []any{}}
+
+	record, err := result.Single(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	deleted.Events = append(deleted.Events, recordList(record, "deletedEvents")...)
+	deleted.Recipes = append(deleted.Recipes, recordList(record, "deletedRecipes")...)
+
+	if len(deleted.Events) == 0 {
+		return deleted, nil
+	}
+
+	return deleted, unlinkHealthRecords(ctx, tx, deleted.Events)
+}
+
+// GetCloseFamilyMember returns ErrNotFound unless targetId is a blood relative or the spouse of userId.
+func GetCloseFamilyMember(ctx context.Context, userId, targetId int) neo4j.ManagedTransactionWork {
+	return func(tx neo4j.ManagedTransaction) (any, error) {
+		record, err := runSingle(ctx, tx, GetCloseFamilyMemberCypherQuery, map[string]any{
+			"userId":   userId,
+			"targetId": targetId,
 		})
 		if err != nil {
 			return nil, err
 		}
 
-		if !result.Peek(ctx) {
-			return []any{}, result.Err()
-		}
-
-		record, err := result.Single(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		return recordList(record, "deletedEvents"), nil
+		return record.AsMap(), nil
 	}
 }

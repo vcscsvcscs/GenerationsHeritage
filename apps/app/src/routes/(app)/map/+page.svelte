@@ -78,7 +78,7 @@
 <div class="relative h-full w-full">
 	<Globe bind:this={globe} {data} onSelect={select} />
 
-	<div class="absolute top-14 left-2 flex items-center gap-2 xl:hidden">
+	<div class="absolute top-2 left-2 flex items-center gap-2 xl:hidden">
 		<button type="button" class="btn shadow" onclick={() => (panelOpen = true)}>
 			<Icon path={mdiFilterVariant} label={people_and_filters()} />
 			<span class="badge badge-primary badge-sm">

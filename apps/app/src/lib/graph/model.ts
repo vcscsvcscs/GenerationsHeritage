@@ -10,10 +10,12 @@ export const edgeTypes: EdgeTypes = {
 export type NodeMenu = {
 	onClick: () => void;
 	deleteNode: () => void;
+	mayAddRelative: boolean;
 	createRelationshipAndNode: () => void;
 	addRelationship: () => void;
 	addRecipe: (() => void) | undefined;
 	addAdmin: (() => void) | undefined;
+	hasLogin?: boolean;
 	id: string;
 	XUserId: string;
 	top: number | undefined;

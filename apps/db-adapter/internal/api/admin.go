@@ -28,7 +28,7 @@ func (srv *server) CreateAdminRelationship(c *gin.Context, id1, id2 int, params 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
 
-	res, err := session.ExecuteWrite(qctx, memgraph.CreateAdminRelationship(qctx, id1, id2))
+	res, err := session.ExecuteWrite(qctx, memgraph.CreateAdminRelationship(qctx, id1, id2, params.XUserID))
 	if err != nil {
 		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
@@ -53,9 +53,9 @@ func (srv *server) DeleteAdminRelationship(c *gin.Context, id1, id2 int, params 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
 
-	_, err := session.ExecuteWrite(qctx, memgraph.DeleteAdminRelationship(qctx, id1, id2))
+	_, err := session.ExecuteWrite(qctx, memgraph.DeleteAdminRelationship(qctx, id1, id2, params.XUserID))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}

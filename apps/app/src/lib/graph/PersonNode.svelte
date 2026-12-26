@@ -3,28 +3,43 @@
 <script lang="ts">
 	import { Handle, Position, type NodeProps } from '@xyflow/svelte';
 	import type { components } from '$lib/api/api.gen';
+	import { mdiCheck } from '@mdi/js';
+	import { getApp } from '$lib/app/state.svelte';
+	import Icon from '$lib/Icon.svelte';
+	import { family_health_marked } from '$lib/paraglide/messages';
 	import { isValidConnection } from './connection.js';
 
-	export let data: NodeProps['data'] & components['schemas']['PersonProperties'];
+	let { data }: { data: NodeProps['data'] & components['schemas']['PersonProperties'] } = $props();
 
-	let nodeColor = ' bg-neutral text-neutral-content';
-	switch (data.biological_sex) {
-		case 'female':
-			nodeColor = ' bg-secondary text-secondary-content';
-			break;
-		case 'male':
-			nodeColor = ' bg-primary text-primary-content';
-			break;
-		case 'intersex':
-			nodeColor = ' bg-accent text-accent-content';
-			break;
-	}
+	const { highlight } = getApp();
+	const mark = $derived(highlight.of(Number(data.id)));
+
+	const COLORS: Record<string, string> = {
+		female: ' bg-secondary text-secondary-content',
+		male: ' bg-primary text-primary-content',
+		intersex: ' bg-accent text-accent-content'
+	};
+	const nodeColor = $derived(
+		COLORS[String(data.biological_sex)] ?? ' bg-neutral text-neutral-content'
+	);
 </script>
 
 <div
-	class={'card card-compact flex h-40 w-40 flex-col items-center justify-center rounded-full shadow-lg' +
-		nodeColor}
+	class={[
+		'card card-compact flex h-40 w-40 flex-col items-center justify-center rounded-full shadow-lg',
+		nodeColor,
+		mark === 'marked' && 'outline-base-content outline-4 outline-offset-4 outline-solid',
+		mark === 'dimmed' && 'opacity-30'
+	]}
 >
+	{#if mark === 'marked'}
+		<span
+			class="bg-base-content text-base-100 border-base-100 absolute top-0 right-0 z-3 rounded-full border-2 p-1"
+		>
+			<Icon path={mdiCheck} />
+			<span class="sr-only">{family_health_marked()}</span>
+		</span>
+	{/if}
 	<Handle
 		class="customHandle"
 		id="spouse-left"

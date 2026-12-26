@@ -37,8 +37,15 @@ func (srv *server) getFamilyTree(
 		People:        []any{},
 		Relationships: []any{},
 	}
-	if err := FlattenFamilyTree(res, &results); err != nil {
+	if err = FlattenFamilyTree(res, &results); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+
+		return
+	}
+
+	_, err = session.ExecuteRead(qctx, memgraph.HideTreeDetails(qctx, userId, results.Relationships))
+	if err != nil {
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}

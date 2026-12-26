@@ -77,12 +77,19 @@ func (srv *server) CreatePerson(c *gin.Context, params api.CreatePersonParams) {
 
 	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer acancel()
-	_, aErr := trs.Run(actx, memgraph.CreateAdminRelationshipCypherQuery, map[string]any{
+	admin, aErr := trs.Run(actx, memgraph.CreateAdminRelationshipCypherQuery, map[string]any{
 		"id2": personId,
 		"id1": params.XUserID,
 	})
 	if aErr != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": aErr.Error()})
+
+		return
+	}
+
+	// Without the user there is no admin, and the new person must not be kept.
+	if _, aErr = admin.Single(actx); aErr != nil {
+		c.JSON(http.StatusNotFound, gin.H{"msg": "the user does not exist"})
 
 		return
 	}
@@ -118,13 +125,51 @@ func (srv *server) GetPersonById(c *gin.Context, id int, params api.GetPersonByI
 		return
 	}
 
-	// With the invite code anyone could take the profile over.
-	if node, ok := res.(dbtype.Node); ok && auth.CouldManagePersonUnknownAdmin(qctx, session, id, params.XUserID) != nil {
-		delete(node.Props, "invite_code")
-		delete(node.Props, "google_id")
+	node, ok := res.(dbtype.Node)
+	if !ok || auth.CouldManagePersonUnknownAdmin(qctx, session, id, params.XUserID) == nil {
+		c.JSON(http.StatusOK, res)
+
+		return
 	}
 
-	c.JSON(http.StatusOK, res)
+	// With the invite code anyone could take the profile over.
+	delete(node.Props, "invite_code")
+	delete(node.Props, "google_id")
+
+	_, err = session.ExecuteRead(qctx, memgraph.GetCloseFamilyMember(qctx, params.XUserID, id))
+
+	switch {
+	case err == nil:
+		c.JSON(http.StatusOK, node)
+	case errors.Is(err, memgraph.ErrNotFound):
+		c.JSON(http.StatusOK, baseProfile(node))
+	default:
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
+	}
+}
+
+// restrictedPerson is a person of whom the viewer only gets the base profile.
+type restrictedPerson struct {
+	dbtype.Node
+	Restricted bool
+}
+
+// baseProfile keeps only what the family tree shows too. New properties stay hidden unless listed here.
+func baseProfile(node dbtype.Node) restrictedPerson {
+	shown := []string{
+		"first_name", "middle_name", "last_name", "born", "died", "biological_sex", "profile_picture",
+	}
+	props := make(map[string]any, len(shown))
+
+	for _, key := range shown {
+		if value, ok := node.Props[key]; ok {
+			props[key] = value
+		}
+	}
+
+	node.Props = props
+
+	return restrictedPerson{Node: node, Restricted: true}
 }
 
 func (srv *server) SoftDeletePerson(c *gin.Context, id int, params api.SoftDeletePersonParams) { //nolint:lll // This just does not worth abstracting anymore
@@ -141,9 +186,9 @@ func (srv *server) SoftDeletePerson(c *gin.Context, id int, params api.SoftDelet
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	_, err := session.ExecuteWrite(qctx, memgraph.SoftDeletePerson(qctx, id))
+	_, err := session.ExecuteWrite(qctx, memgraph.SoftDeletePerson(qctx, id, params.XUserID))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}
@@ -208,15 +253,19 @@ func (srv *server) HardDeletePerson(c *gin.Context, id int, params api.HardDelet
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	deletedEvents, err := session.ExecuteWrite(qctx, memgraph.HardDeletePerson(qctx, id))
+	res, err := session.ExecuteWrite(qctx, memgraph.HardDeletePerson(qctx, id, params.XUserID))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"description":         "Person hard deleted",
-		"deleted_life_events": deletedEvents, // so that their media can be deleted too
-	})
+	// So that their media can be deleted too.
+	response := gin.H{"description": "Person hard deleted"}
+	if deleted, ok := res.(*memgraph.HardDeleted); ok {
+		response["deleted_life_events"] = deleted.Events
+		response["deleted_recipes"] = deleted.Recipes
+	}
+
+	c.JSON(http.StatusOK, response)
 }

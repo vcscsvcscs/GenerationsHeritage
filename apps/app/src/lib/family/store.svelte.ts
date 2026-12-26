@@ -1,6 +1,7 @@
 import type { components } from '$lib/api/api.gen';
 import { call, json } from '$lib/api/call';
 import { kinship } from '$lib/map/familySelection';
+import { isParentChild } from '$lib/relationship/lineage';
 import { SvelteSet } from 'svelte/reactivity';
 
 type Schemas = components['schemas'];
@@ -90,6 +91,8 @@ export class FamilyStore {
 		if (!result.ok) return result.status;
 		if (Array.isArray(result.data)) {
 			await this.reload();
+			// Siblings with a login may have been asked.
+			await this.loadRequests();
 			return 200;
 		}
 		await this.loadRequests();
@@ -102,6 +105,16 @@ export class FamilyStore {
 			this.managed.add(person.id); // whoever creates a profile manages it
 		}
 		this.relationships = [...this.relationships, ...relationships];
+	}
+
+	/** Both directions of a parent and child link have the same one. */
+	setLineage(id1: number, id2: number, lineage: Schemas['FamilyRelationship']['lineage']): void {
+		this.relationships = this.relationships.map((r) =>
+			isParentChild(r.Type) &&
+			((r.StartId === id1 && r.EndId === id2) || (r.StartId === id2 && r.EndId === id1))
+				? { ...r, Props: { ...r.Props, lineage } }
+				: r
+		);
 	}
 
 	update(id: number, changes: Partial<FamilyPerson>): void {

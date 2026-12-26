@@ -42,21 +42,18 @@ func (srv *server) CreatePersonByGoogleIdAndInviteCode(c *gin.Context, googleId 
 	person.Props.InviteCode = &emptyString
 	person.Props.GoogleId = &googleId
 
-	ctx, cancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer cancel()
-	session := srv.db.NewSession(ctx, neo4j.SessionConfig{})
-	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
+	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
+		claim := memgraph.UpdatePersonByInviteCode(ctx, person.InviteCode, person.Props)
 
-	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
-	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpdatePersonByInviteCode(qctx, person.InviteCode, person.Props))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		return func(tx neo4j.ManagedTransaction) (any, error) {
+			res, err := claim(tx)
+			if err != nil {
+				return nil, err
+			}
 
-		return
-	}
-
-	c.JSON(http.StatusOK, res.(map[string]any)["person"])
+			return res.(map[string]any)["person"], nil
+		}
+	})
 }
 
 func (srv *server) CreatePersonByGoogleId(c *gin.Context, googleId string) {

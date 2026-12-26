@@ -14,6 +14,9 @@
 	export let right: number | undefined;
 	export let bottom: number | undefined;
 	export let onClick: () => void;
+	/** Only they themselves can delete the profile of someone with a login. */
+	export let hasLogin = false;
+	export let mayAddRelative = true;
 	export let deleteNode: () => void;
 	export let createRelationshipAndNode: () => void;
 	export let addRelationship: () => void;
@@ -61,15 +64,17 @@
 		}
 	}}
 >
-	<button onclick={createRelationshipAndNode} class="btn">
-		{create_relationship_and_person()}
-	</button>
+	{#if mayAddRelative}
+		<button onclick={createRelationshipAndNode} class="btn">
+			{create_relationship_and_person()}
+		</button>
+	{/if}
 	<button onclick={addRelationship} class="btn">{add_relationship()}</button>
 	{#if addRecipe}
 		<button onclick={addRecipe} class="btn">{view_recipes()}</button>
 	{/if}
 	<!-- <button onclick={addAdmin} class="btn">{add_administrator()}</button> -->
-	{#if Number(XUserId) !== Number(id) && isAdmin}
+	{#if Number(XUserId) !== Number(id) && isAdmin && !hasLogin}
 		<button onclick={deleteNode} class="btn">{remove()}</button>
 	{/if}
 </div>

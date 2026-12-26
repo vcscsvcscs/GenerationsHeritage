@@ -10,6 +10,11 @@ const { client } = vi.hoisted(() => ({
 	}
 }));
 vi.mock('$lib/api/client', () => ({ client }));
+const { cleanup } = vi.hoisted(() => ({ cleanup: vi.fn() }));
+vi.mock('$lib/server/media', async (original) => ({
+	...(await original<typeof import('$lib/server/media')>()),
+	cleanupMediaAfterHardDelete: cleanup
+}));
 
 import * as recipe from './[ID]/+server';
 import * as relationship from './[ID]/relationship/+server';
@@ -123,6 +128,17 @@ describe('/api/recipe/[ID]/relationship', () => {
 		expect(client.DELETE).toHaveBeenCalledWith('/recipe/{id}/relationship', {
 			params: { path: { id: 5 }, query: { personId: 7 }, header: headers(7) }
 		});
+	});
+
+	it('deletes the media of a recipe that went with the last like', async () => {
+		client.DELETE.mockResolvedValue(upstreamOk({ deleted_recipe: 5 }));
+		await call(relationship.DELETE, { params: { ID: '5' }, url: 'http://localhost/?personId=me' });
+		expect(cleanup).toHaveBeenCalledWith(undefined, 'recipes', 5);
+
+		cleanup.mockClear();
+		client.DELETE.mockResolvedValue(upstreamOk({}));
+		await call(relationship.DELETE, { params: { ID: '5' }, url: 'http://localhost/?personId=me' });
+		expect(cleanup).not.toHaveBeenCalled();
 	});
 
 	it('passes an explicit personId and rejects a missing or invalid one', async () => {

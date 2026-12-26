@@ -1,0 +1,1 @@
+CREATE CONSTRAINT ON (n:ConditionTerm) ASSERT n.id IS UNIQUE;

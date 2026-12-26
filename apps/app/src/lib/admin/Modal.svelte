@@ -17,7 +17,7 @@
 		editProfile = () => {},
 		removePersonFromGraph = () => {},
 		addRelationship = () => {},
-		createProfile = () => {},
+		createProfile,
 		createRelationshipAndProfile = () => {}
 	} = $props<{
 		closeModal: () => void;
@@ -107,23 +107,20 @@
 		<div class="bg-base-100 sticky top-0 z-5">
 			<ModalButtons
 				onClose={closeModal}
-				createProfile={() => {
-					createProfile();
-					closeModal();
-				}}
+				createProfile={createProfile &&
+					(() => {
+						createProfile();
+						closeModal();
+					})}
 			/>
 			<div class="divider"></div>
 		</div>
 		<ul class="list bg-base-100 rounded-box shadow-md">
 			<li class="p-4 pb-2 text-xs tracking-wide opacity-60">{managed_profiles()}</li>
 			{#each managed_profiles_list as profile}
-				<li class="list-row">
-					<div>
-						<div class="text-xs font-semibold uppercase opacity-60">{profile.id}</div>
-					</div>
-					<div>
-						<div>{profile.first_name + ' ' + profile.last_name}</div>
-					</div>
+				<li class="flex flex-wrap items-center gap-2 p-4">
+					<div class="text-xs font-semibold uppercase opacity-60">{profile.id}</div>
+					<div class="min-w-32 flex-1">{profile.first_name + ' ' + profile.last_name}</div>
 					{#if false}
 						<div>
 							<div class="text-xs font-semibold uppercase opacity-60">
@@ -148,7 +145,8 @@
 							{create_relationship_and_person()}
 						</button>
 					{/if}
-					{#if profile.label?.includes('DeletedPerson')}
+					<!-- Someone with a login decides alone about deleting their profile. -->
+					{#if profile.label?.includes('DeletedPerson') && !profile.has_login}
 						<button
 							class="btn btn-error btn-sm"
 							onclick={() => {
@@ -157,7 +155,7 @@
 						>
 							{hard_delete()}
 						</button>
-					{:else}
+					{:else if !profile.label?.includes('DeletedPerson')}
 						<button
 							class="btn btn-secondary btn-sm"
 							onclick={() => {
@@ -166,14 +164,16 @@
 						>
 							{edit()}
 						</button>
-						<button
-							class="btn btn-error btn-sm"
-							onclick={() => {
-								deleteProfile(profile.id!);
-							}}
-						>
-							{delete_profile()}
-						</button>
+						{#if !profile.has_login}
+							<button
+								class="btn btn-error btn-sm"
+								onclick={() => {
+									deleteProfile(profile.id!);
+								}}
+							>
+								{delete_profile()}
+							</button>
+						{/if}
 					{/if}
 				</li>
 			{/each}

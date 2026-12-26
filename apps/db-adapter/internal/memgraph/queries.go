@@ -52,10 +52,66 @@ var SoftDeletePersonCypherQuery string
 
 // Requires id parameter.
 //
-// returns deletedEvents (ids of the life events nobody else took part in)
+// returns deletedEvents and deletedRecipes (ids of what nobody else is connected to)
 //
 //go:embed queries/hard_delete_person_by_id.cypher
 var HardDeletePersonCypherQuery string
+
+// Requires id parameter. Writing to the node makes concurrent claims of the profile conflict and retry.
+//
+// returns has_login
+//
+//go:embed queries/lock_person_login.cypher
+var LockPersonLoginCypherQuery string
+
+// Requires userId parameter.
+//
+//go:embed queries/delete_requests_by_requester.cypher
+var DeleteRequestsByRequesterCypherQuery string
+
+// Requires userId parameter.
+//
+// returns profile, settings (null before anything was saved)
+//
+//go:embed queries/get_export_profile.cypher
+var GetExportProfileCypherQuery string
+
+// The other export queries require a userId parameter and return entries.
+// They are separate, as collected lists with nulls in them do not group together.
+var (
+	//go:embed queries/get_export_relationships.cypher
+	GetExportRelationshipsCypherQuery string
+	//go:embed queries/get_export_comments.cypher
+	GetExportCommentsCypherQuery string
+	//go:embed queries/get_export_recipes.cypher
+	GetExportRecipesCypherQuery string
+	//go:embed queries/get_export_likes.cypher
+	GetExportLikesCypherQuery string
+	//go:embed queries/get_export_requests.cypher
+	GetExportRequestsCypherQuery string
+)
+
+// Requires userId, recipeIds parameters. The same rule as could_see_recipe.cypher, for many recipes at once.
+//
+// returns ids
+//
+//go:embed queries/get_visible_recipes.cypher
+var GetVisibleRecipesCypherQueryTemplate string
+
+// Requires userId parameter.
+//
+// returns settings (null before anything was saved)
+//
+//go:embed queries/get_settings.cypher
+var GetSettingsCypherQuery string
+
+// Requires userId, props parameters. Writing to the person first makes concurrent saves conflict and retry,
+// so there is only ever one settings node.
+//
+// returns settings
+//
+//go:embed queries/update_settings.cypher
+var UpdateSettingsCypherQuery string
 
 // Requires id1, id2 parameters.
 //
@@ -78,6 +134,13 @@ var CreateChildParentRelationshipCypherQuery string
 //go:embed queries/create_sibling_relationships_based_on_parent.cypher
 var CreateSiblingRelationshipsBasedOnParentCypherQuery string
 
+// Requires childId, parentId, agreed (ids) parameters. These are the siblings not linked without asking.
+//
+// returns siblings (id, awaiting: who of the two has a login and did not agree), child_has_login (same for each)
+//
+//go:embed queries/get_siblings_with_login_by_parent.cypher
+var GetSiblingsWithLoginByParentCypherQuery string
+
 // Requires id1, id2, Relationship1, Relationship1 parameters.
 //
 // return relationships
@@ -96,6 +159,13 @@ var CreateSpouseRelationshipCypherQuery string
 //
 //go:embed queries/delete_relationship.cypher
 var DeleteRelationshipCypherQuery string
+
+// Requires id1, id2, lineage parameters.
+//
+// returns links (how many parent and child relationships were changed)
+//
+//go:embed queries/set_relationship_lineage.cypher
+var SetRelationshipLineageCypherQuery string
 
 // Requires id1, id2, relationship parameter.
 //
@@ -136,6 +206,13 @@ var GetProfileAdminsCypherQuery string
 //
 //go:embed queries/get_managed_profiles.cypher
 var GetManagedProfilesCypherQuery string
+
+// Requires userId, targetId parameters. Close family is every blood relative and the spouse of userId.
+//
+// returns id, or no record if targetId is not close family
+//
+//go:embed queries/get_close_family_member.cypher
+var GetCloseFamilyMemberCypherQuery string
 
 // Requires id parameter.
 //
@@ -421,3 +498,151 @@ var UpdateRecipeCommentCypherQuery string
 //
 //go:embed queries/delete_recipe_comment.cypher
 var DeleteRecipeCommentCypherQuery string
+
+// Constraints and indexes of health records and condition terms.
+var (
+	//go:embed queries/create_health_record_constraint.cypher
+	createHealthRecordConstraintCypherQuery string
+	//go:embed queries/create_health_record_index.cypher
+	createHealthRecordIndexCypherQuery string
+	//go:embed queries/create_health_record_event_index.cypher
+	createHealthRecordEventIndexCypherQuery string
+	//go:embed queries/create_condition_term_constraint.cypher
+	createConditionTermConstraintCypherQuery string
+	//go:embed queries/create_condition_term_index.cypher
+	createConditionTermIndexCypherQuery string
+	//go:embed queries/create_condition_name_constraint.cypher
+	createConditionNameConstraintCypherQuery string
+	//go:embed queries/create_condition_name_label_index.cypher
+	createConditionNameLabelIndexCypherQuery string
+	//go:embed queries/create_condition_name_index.cypher
+	createConditionNameIndexCypherQuery string
+)
+
+// Requires id, category, key, name, language parameters.
+//
+// returns id
+//
+//go:embed queries/create_condition_term.cypher
+var CreateConditionTermCypherQuery string
+
+// Requires id, key, name, language parameters.
+//
+// returns id
+//
+//go:embed queries/add_condition_name.cypher
+var AddConditionNameCypherQuery string
+
+// Requires key parameter.
+//
+// returns id of the term having the name, or no record
+//
+//go:embed queries/find_condition_term.cypher
+var FindConditionTermCypherQuery string
+
+// Requires id parameter. Writing to the term first makes concurrent new names conflict and retry.
+//
+// returns category, names (how many)
+//
+//go:embed queries/lock_condition_term.cypher
+var LockConditionTermCypherQuery string
+
+// Requires ids parameter.
+//
+// returns one record per term: id, category, names
+//
+//go:embed queries/get_condition_terms.cypher
+var GetConditionTermsCypherQuery string
+
+// Requires q (normalized), category (may be empty) parameters.
+//
+// returns ids, best matches first
+//
+//go:embed queries/search_condition_terms.cypher
+var SearchConditionTermsCypherQuery string
+
+// Requires id parameter.
+//
+// returns person (id), visibility
+//
+//go:embed queries/find_health_record.cypher
+var FindHealthRecordCypherQuery string
+
+// Requires personId, visibilities parameters.
+//
+// returns one record per health record: record, term_id
+//
+//go:embed queries/get_health_records.cypher
+var GetHealthRecordsCypherQuery string
+
+// Requires personId parameter.
+//
+// returns records (how many)
+//
+//go:embed queries/count_health_records.cypher
+var CountHealthRecordsCypherQuery string
+
+// Requires personId, termId, props parameters.
+//
+// returns id
+//
+//go:embed queries/create_health_record.cypher
+var CreateHealthRecordCypherQuery string
+
+// Requires id, userId, changes, now parameters.
+//
+// returns id
+//
+//go:embed queries/update_health_record.cypher
+var UpdateHealthRecordCypherQuery string
+
+// Requires id, termId parameters.
+//
+// returns id
+//
+//go:embed queries/set_health_record_term.cypher
+var SetHealthRecordTermCypherQuery string
+
+// Requires id parameter.
+//
+//go:embed queries/delete_health_record.cypher
+var DeleteHealthRecordCypherQuery string
+
+// Requires userId parameter.
+//
+//go:embed queries/delete_own_health_records.cypher
+var DeleteOwnHealthRecordsCypherQuery string
+
+// Requires ids parameter (of life events).
+//
+//go:embed queries/unlink_health_records.cypher
+var UnlinkHealthRecordsCypherQuery string
+
+// Requires personId parameter.
+//
+// returns relationships (all between those connected to the person by family), people (those of them not deleted),
+// sexes (id, sex of all of them)
+//
+//go:embed queries/get_family_network.cypher
+var GetFamilyNetworkCypherQuery string
+
+// Requires personId parameter.
+//
+// returns people
+//
+//go:embed queries/get_admins_with_login.cypher
+var GetAdminsWithLoginCypherQuery string
+
+// Requires userId parameter.
+//
+// returns entries (properties, category, names)
+//
+//go:embed queries/get_export_health_records.cypher
+var GetExportHealthRecordsCypherQuery string
+
+// Requires people (id, visibilities), categories parameters.
+//
+// returns person, term_id, onset_age, certainty, cause_of_death (one row per record)
+//
+//go:embed queries/get_family_health_records.cypher
+var GetFamilyHealthRecordsCypherQuery string

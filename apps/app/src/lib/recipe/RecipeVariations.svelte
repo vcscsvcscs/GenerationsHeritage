@@ -115,9 +115,11 @@
 					>
 						<div class="font-semibold">{v.variation?.Props?.name ?? recipeLabel()}</div>
 						<div class="text-base-content/60 text-xs">
-							{variation_by({ name: personName(v.creator) })}
+							<!-- The creator may have deleted their account. -->
+							{#if v.creator}{variation_by({ name: personName(v.creator) })}{/if}
 							{#if v.variation_relationship?.created_at}
-								- {formatUnixSeconds(v.variation_relationship.created_at, languageTag())}
+								{v.creator ? '-' : ''}
+								{formatUnixSeconds(v.variation_relationship.created_at, languageTag())}
 							{/if}
 						</div>
 						{#if v.variation_relationship?.notes}

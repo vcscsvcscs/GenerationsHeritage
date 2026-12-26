@@ -37,6 +37,18 @@ which is not part of this stack.
 
    Without OMV: put both next to each other as `compose.yaml` and `.env`, then run `docker compose up -d`.
 
+### Updating to the version with health records
+
+1. Update the db-adapter before the app: merging deploys the app at once, while the server has to pull the new
+   adapter image. Run the image of the pull request first (`IMAGE_TAG=pr<number>`), merge, then go back to `latest`.
+   The old adapter ignores the kind of a parent link, so adoptive parents entered in between would be lost as such.
+2. The profile no longer has allergies, medications and medical conditions. If any were stored, remove them, as they
+   do not follow the visibility of health records. In Memgraph Lab:
+
+   ```cypher
+   MATCH (p) WHERE p:Person OR p:DeletedPerson REMOVE p.allergies, p.medications, p.medical_conditions;
+   ```
+
 ### Coming from on-disk mode
 
 An older `compose.yaml` used `ON_DISK_TRANSACTIONAL`, where new people could replace existing ones after a restart.
@@ -71,6 +83,9 @@ docker compose stop db-adapter memgraph
 docker compose run --rm memgraph-restore 2026-W52
 docker compose up -d
 ```
+
+People registered after the backup was made lose their ids to whoever registers next, so clear the `GH_SESSIONS`
+KV namespace after a restore, or their sessions would open someone else's account.
 
 The ids of people stay the same, which matters because the photos are stored under them. That is also why the
 backup is a snapshot: importing a `DUMP DATABASE` export gives everyone a new id.

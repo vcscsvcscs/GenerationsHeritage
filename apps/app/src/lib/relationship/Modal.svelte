@@ -3,10 +3,12 @@
 		child,
 		from_time,
 		id,
+		lineage,
 		notes,
 		parent,
 		relation,
 		relationship_conflict,
+		relationship_details_hidden,
 		relationship_needs_consent,
 		relation_type,
 		verified,
@@ -16,6 +18,7 @@
 	} from '$lib/paraglide/messages';
 	import { getApp } from '$lib/app/state.svelte';
 	import { errorMessage } from '$lib/recipe/errors';
+	import { isParentChild, LINEAGES, type Lineage } from '$lib/relationship/lineage';
 	import ModalButtons from '$lib/relationship/ModalButtons.svelte';
 	import type { components } from '$lib/api/api.gen';
 
@@ -41,6 +44,17 @@
 		notes: ''
 	});
 	let relationshiptype: components['schemas']['RelationshipType'] = $state('sibling');
+
+	let newLineage: Lineage = $state('biological');
+	// Both directions of a link share it, so it is shown and edited once.
+	const link = $derived(relationships.find((r) => isParentChild(r.Type) && !r.Props?.restricted));
+	const restricted = $derived(relationships.some((r) => r.Props?.restricted));
+
+	function setLineage(value: Lineage) {
+		for (const r of relationships) {
+			if (isParentChild(r.Type) && r.Props) r.Props.lineage = value;
+		}
+	}
 
 	async function getRelationships(startId: string, endId: string) {
 		if (
@@ -93,6 +107,9 @@
 			}
 
 			if (response.status === 200) {
+				if (r.Props.lineage) {
+					app.family.setLineage(r.StartId!, r.EndId!, r.Props.lineage);
+				}
 				console.debug(`Relationship ${r.StartId} → ${r.EndId} saved successfully`);
 			} else {
 				console.error(`Failed to save relationship ${r.StartId} → ${r.EndId}`);
@@ -120,7 +137,9 @@
 			id1: Number(startNode),
 			id2: Number(endNode),
 			type: relationshiptype,
-			relationship: newRelationship
+			relationship: isParentChild(relationshiptype)
+				? { ...newRelationship, lineage: newLineage }
+				: newRelationship
 		});
 		busy = false;
 		if (status !== 200 && status !== 202) {
@@ -180,6 +199,28 @@
 					{endNode}
 				</p>
 			</div>
+			{#if restricted}
+				<p class="mt-2 text-sm opacity-70">{relationship_details_hidden()}</p>
+			{/if}
+			{#if link}
+				<div class="form-control mt-2">
+					{#if editorMode}
+						<label for="lineage" class="label">{lineage()}</label>
+						<select
+							id="lineage"
+							class="select select-bordered w-full"
+							value={link.Props?.lineage ?? 'biological'}
+							onchange={(event) => setLineage(event.currentTarget.value as Lineage)}
+						>
+							{#each Object.entries(LINEAGES) as [value, label] (value)}
+								<option {value}>{label()}</option>
+							{/each}
+						</select>
+					{:else}
+						<p><strong>{lineage()}:</strong> {LINEAGES[link.Props?.lineage ?? 'biological']()}</p>
+					{/if}
+				</div>
+			{/if}
 			<!-- Editor mode: show all existing relationships -->
 			{#each relationships as r, index}
 				<div class="border-base-300 mt-4 rounded border p-4">
@@ -189,18 +230,21 @@
 					<div class="form-control mt-2">
 						<p><strong>{verified()}:</strong> {r.Props?.verified ? '✓' : '–'}</p>
 					</div>
-					<div class="form-control mt-2">
-						{#if editorMode}
-							<label for={`notes-${index}`} class="label">{notes()}</label>
-							<textarea
-								id={`notes-${index}`}
-								bind:value={relationships[index].Props!.notes}
-								class="textarea textarea-bordered w-full"
-							></textarea>
-						{:else}
-							<p><strong>{notes()}:</strong> {relationships[index].Props?.notes}</p>
-						{/if}
-					</div>
+					<!-- Left alone when they are not sent, so that saving cannot wipe them. -->
+					{#if !r.Props?.restricted}
+						<div class="form-control mt-2">
+							{#if editorMode}
+								<label for={`notes-${index}`} class="label">{notes()}</label>
+								<textarea
+									id={`notes-${index}`}
+									bind:value={relationships[index].Props!.notes}
+									class="textarea textarea-bordered w-full"
+								></textarea>
+							{:else}
+								<p><strong>{notes()}:</strong> {relationships[index].Props?.notes}</p>
+							{/if}
+						</div>
+					{/if}
 					<div class="form-control mt-2">
 						{#if editorMode}
 							<label for={`from-${index}`} class="label">{from_time()}</label>
@@ -232,6 +276,16 @@
 		{:else}
 			<!-- Creator mode: only one relationship -->
 			<div class="border-base-300 mt-4 rounded border p-4">
+				{#if isParentChild(relationshiptype)}
+					<div class="form-control">
+						<label for="new-lineage" class="label">{lineage()}</label>
+						<select id="new-lineage" bind:value={newLineage} class="select select-bordered w-full">
+							{#each Object.entries(LINEAGES) as [value, label] (value)}
+								<option {value}>{label()}</option>
+							{/each}
+						</select>
+					</div>
+				{/if}
 				<div class="form-control mt-2">
 					<label for="notes" class="label">{notes()}</label>
 					<textarea

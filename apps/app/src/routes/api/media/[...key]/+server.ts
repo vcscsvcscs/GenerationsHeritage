@@ -39,7 +39,11 @@ export async function GET(event: RequestEvent): Promise<Response> {
 					header: { 'X-User-ID': userId }
 				}
 			});
-			if (!person.response.ok) {
+			// Those who only get the base profile may load nothing but the profile picture.
+			const hidden =
+				person.data?.Restricted &&
+				person.data.Props?.profile_picture !== `/api/media/${event.params.key}`;
+			if (!person.response.ok || hidden) {
 				return new Response(null, { status: 403 });
 			}
 		}

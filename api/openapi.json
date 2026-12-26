@@ -750,6 +750,36 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "description": "Only the person themselves may do this",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Person not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -872,6 +902,13 @@
                                                 "type": "string"
                                             },
                                             "description": "Ids of the life events nobody else took part in"
+                                        },
+                                        "deleted_recipes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            },
+                                            "description": "Ids of the recipes nobody else was connected to"
                                         }
                                     }
                                 }
@@ -895,6 +932,51 @@
                     },
                     "500": {
                         "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only the person themselves may do this",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Person not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The person was not soft deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1790,6 +1872,21 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "Notes and lineage can only be changed by those who may see the profile of both people",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "500": {
                         "description": "Internal server error",
                         "content": {
@@ -2331,7 +2428,7 @@
                         }
                     },
                     "400": {
-                        "description": "Bad request",
+                        "description": "The new admin has no login",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2377,6 +2474,21 @@
                     },
                     "500": {
                         "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not allowed",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2469,6 +2581,36 @@
                     },
                     "500": {
                         "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only the person themselves may remove others once they have a login",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Person not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3078,7 +3220,23 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Relationship with recipe deleted"
+                        "description": "Relationship with recipe deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "description": {
+                                            "type": "string"
+                                        },
+                                        "deleted_recipe": {
+                                            "type": "integer",
+                                            "description": "Id of the recipe, deleted as nobody was connected to it anymore"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "description": "Bad request",
@@ -4950,6 +5108,1143 @@
                     }
                 }
             }
+        },
+        "/settings": {
+            "get": {
+                "summary": "Get the settings of the user",
+                "operationId": "getSettings",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSettings"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "summary": "Change some settings of the user",
+                "operationId": "updateSettings",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserSettingsChanges"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserSettings"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/account": {
+            "delete": {
+                "summary": "Delete the account of the user",
+                "operationId": "deleteAccount",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeletedContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/account/export": {
+            "get": {
+                "summary": "Everything stored about the user",
+                "operationId": "exportAccount",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountExport"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/condition-terms": {
+            "post": {
+                "summary": "Add a term with its first name",
+                "operationId": "createConditionTerm",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConditionTermInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConditionTerm"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConditionTermConflict"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/condition-terms/search": {
+            "post": {
+                "summary": "Search terms by any of their names",
+                "operationId": "searchConditionTerms",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "q"
+                                ],
+                                "properties": {
+                                    "q": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80
+                                    },
+                                    "category": {
+                                        "$ref": "#/components/schemas/ConditionCategory"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConditionTerms"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/condition-terms/{id}/names": {
+            "post": {
+                "summary": "Add another name to a term",
+                "operationId": "addConditionName",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConditionName"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConditionTerm"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConditionTermConflict"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/person/{id}/health-records": {
+            "get": {
+                "summary": "List the health records of a person the user may see",
+                "operationId": "getHealthRecords",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthRecords"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "summary": "Add a health record",
+                "operationId": "createHealthRecord",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HealthRecordInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthRecord"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "description": "consent_required if the user has not consented to health data being stored"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health-record/{id}": {
+            "patch": {
+                "summary": "Change some fields of a health record",
+                "operationId": "updateHealthRecord",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "version",
+                                    "changes"
+                                ],
+                                "properties": {
+                                    "version": {
+                                        "type": "integer"
+                                    },
+                                    "changes": {
+                                        "$ref": "#/components/schemas/HealthRecordChanges"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthRecord"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "description": "consent_required if the user has not consented to health data being stored"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthRecordConflict"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Delete a health record",
+                "operationId": "deleteHealthRecord",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthRecordConflict"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/person/{id}/health-audience": {
+            "get": {
+                "summary": "Who can see the health records of a person, for those who manage them",
+                "operationId": "getHealthAudience",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthAudience"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/family-health": {
+            "get": {
+                "summary": "The health records of the user and their biological relatives that the user may see, grouped by condition",
+                "operationId": "getFamilyHealth",
+                "parameters": [
+                    {
+                        "name": "X-User-ID",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FamilyHealth"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "msg": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -5134,54 +6429,6 @@
                         "type": "string",
                         "nullable": true
                     },
-                    "allergies": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "nullable": true
-                    },
-                    "medications": {
-                        "type": "array",
-                        "nullable": true,
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "name": {
-                                    "type": "string"
-                                },
-                                "description": {
-                                    "type": "string",
-                                    "nullable": true
-                                },
-                                "components": {
-                                    "type": "string",
-                                    "nullable": true
-                                },
-                                "dosage": {
-                                    "type": "string",
-                                    "nullable": true
-                                },
-                                "from": {
-                                    "type": "string",
-                                    "format": "date",
-                                    "nullable": true
-                                },
-                                "to": {
-                                    "type": "string",
-                                    "format": "date",
-                                    "nullable": true
-                                }
-                            }
-                        }
-                    },
-                    "medical_conditions": {
-                        "type": "array",
-                        "items": {
-                            "type": "object"
-                        },
-                        "nullable": true
-                    },
                     "height": {
                         "type": "number",
                         "nullable": true
@@ -5330,12 +6577,32 @@
                     },
                     "Props": {
                         "$ref": "#/components/schemas/PersonProperties"
+                    },
+                    "Restricted": {
+                        "type": "boolean",
+                        "description": "Only the base profile is included, as the viewer is neither close family nor a manager."
                     }
                 }
             },
             "FamilyRelationship": {
                 "type": "object",
                 "properties": {
+                    "lineage": {
+                        "type": "string",
+                        "enum": [
+                            "biological",
+                            "adoptive",
+                            "step",
+                            "unknown"
+                        ],
+                        "nullable": true,
+                        "description": "Only on parent and child links, unset means biological. Only sent with the notes."
+                    },
+                    "restricted": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "Set when notes and lineage are left out, as the viewer may not see the profile of both people."
+                    },
                     "verified": {
                         "type": "boolean",
                         "nullable": true
@@ -5463,6 +6730,9 @@
                     "profile_picture": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "has_login": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -5751,6 +7021,14 @@
                     },
                     "last_name": {
                         "type": "string"
+                    },
+                    "has_login": {
+                        "type": "boolean",
+                        "description": "Only they can add admins or delete the profile. Only set in managed profiles."
+                    },
+                    "has_other_admin": {
+                        "type": "boolean",
+                        "description": "Someone else with a login manages the profile too. Only set in managed profiles."
                     }
                 }
             },
@@ -6459,6 +7737,622 @@
                         }
                     }
                 }
+            },
+            "UserSettingsChanges": {
+                "type": "object",
+                "properties": {
+                    "language": {
+                        "type": "string",
+                        "enum": [
+                            "en",
+                            "hu"
+                        ]
+                    },
+                    "theme": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                    },
+                    "notice_version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                    },
+                    "health_consent": {
+                        "type": "boolean",
+                        "description": "false also deletes the user's own health records"
+                    },
+                    "health_review": {
+                        "type": "boolean",
+                        "description": "Only false, once the records were reviewed"
+                    }
+                }
+            },
+            "UserSettings": {
+                "type": "object",
+                "properties": {
+                    "language": {
+                        "type": "string",
+                        "enum": [
+                            "en",
+                            "hu"
+                        ]
+                    },
+                    "theme": {
+                        "type": "string"
+                    },
+                    "notice_version": {
+                        "type": "string"
+                    },
+                    "notice_accepted_at": {
+                        "type": "integer",
+                        "description": "Unix timestamp in seconds"
+                    },
+                    "health_consent_at": {
+                        "type": "integer",
+                        "description": "Unix timestamp in seconds"
+                    },
+                    "health_review": {
+                        "type": "boolean",
+                        "description": "Set when a claimed profile had health records"
+                    }
+                }
+            },
+            "DeletedContent": {
+                "type": "object",
+                "required": [
+                    "deleted_life_events",
+                    "deleted_recipes"
+                ],
+                "description": "What was deleted along with a person, so that its media can be deleted too.",
+                "properties": {
+                    "deleted_life_events": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Ids of the life events nobody else took part in"
+                    },
+                    "deleted_recipes": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "Ids of the recipes nobody else was connected to"
+                    }
+                }
+            },
+            "AccountExport": {
+                "type": "object",
+                "description": "Everything about the user. Other people appear by name only.",
+                "required": [
+                    "format_version",
+                    "exported_at",
+                    "profile",
+                    "settings",
+                    "relationships",
+                    "life_events",
+                    "comments",
+                    "recipes",
+                    "managed_profiles",
+                    "profile_admins",
+                    "relationship_requests",
+                    "likes",
+                    "event_invites",
+                    "health_records"
+                ],
+                "properties": {
+                    "format_version": {
+                        "type": "integer"
+                    },
+                    "exported_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "profile": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "settings": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "relationships": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "life_events": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "comments": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "recipes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "managed_profiles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "profile_admins": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "relationship_requests": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "likes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "event_invites": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "health_records": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            },
+            "ConditionCategory": {
+                "type": "string",
+                "enum": [
+                    "condition",
+                    "cancer",
+                    "allergy",
+                    "mental_health",
+                    "infection",
+                    "medication"
+                ]
+            },
+            "ConditionNameLanguage": {
+                "type": "string",
+                "enum": [
+                    "en",
+                    "hu"
+                ],
+                "x-enum-varnames": [
+                    "EnglishName",
+                    "HungarianName"
+                ]
+            },
+            "ConditionName": {
+                "type": "object",
+                "required": [
+                    "name",
+                    "language"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 80
+                    },
+                    "language": {
+                        "$ref": "#/components/schemas/ConditionNameLanguage"
+                    }
+                }
+            },
+            "ConditionTerm": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "category",
+                    "names"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "$ref": "#/components/schemas/ConditionCategory"
+                    },
+                    "names": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ConditionName"
+                        }
+                    }
+                },
+                "description": "Shared by everyone. It never says who added or uses it."
+            },
+            "ConditionTerms": {
+                "type": "object",
+                "required": [
+                    "terms"
+                ],
+                "properties": {
+                    "terms": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ConditionTerm"
+                        }
+                    }
+                }
+            },
+            "ConditionTermInput": {
+                "type": "object",
+                "required": [
+                    "category",
+                    "name",
+                    "language"
+                ],
+                "properties": {
+                    "category": {
+                        "$ref": "#/components/schemas/ConditionCategory"
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 80
+                    },
+                    "language": {
+                        "$ref": "#/components/schemas/ConditionNameLanguage"
+                    }
+                }
+            },
+            "ConditionTermConflict": {
+                "type": "object",
+                "required": [
+                    "msg"
+                ],
+                "properties": {
+                    "msg": {
+                        "type": "string"
+                    },
+                    "term": {
+                        "$ref": "#/components/schemas/ConditionTerm"
+                    }
+                }
+            },
+            "HealthCertainty": {
+                "type": "string",
+                "enum": [
+                    "diagnosed",
+                    "family_says"
+                ]
+            },
+            "HealthVisibility": {
+                "type": "string",
+                "enum": [
+                    "private",
+                    "close",
+                    "family"
+                ]
+            },
+            "HealthRecordInput": {
+                "type": "object",
+                "required": [
+                    "term_id",
+                    "certainty"
+                ],
+                "properties": {
+                    "term_id": {
+                        "type": "string"
+                    },
+                    "onset_age": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 130,
+                        "nullable": true
+                    },
+                    "date": {
+                        "type": "string",
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD",
+                        "nullable": true
+                    },
+                    "certainty": {
+                        "$ref": "#/components/schemas/HealthCertainty"
+                    },
+                    "cause_of_death": {
+                        "type": "boolean"
+                    },
+                    "visibility": {
+                        "$ref": "#/components/schemas/HealthVisibility"
+                    },
+                    "note": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "nullable": true
+                    },
+                    "event_id": {
+                        "type": "string",
+                        "description": "A life event the person takes part in",
+                        "nullable": true
+                    }
+                },
+                "description": "Visibility is private unless set."
+            },
+            "HealthRecordChanges": {
+                "type": "object",
+                "properties": {
+                    "term_id": {
+                        "type": "string"
+                    },
+                    "onset_age": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 130,
+                        "nullable": true
+                    },
+                    "date": {
+                        "type": "string",
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD",
+                        "nullable": true
+                    },
+                    "certainty": {
+                        "$ref": "#/components/schemas/HealthCertainty"
+                    },
+                    "cause_of_death": {
+                        "type": "boolean"
+                    },
+                    "visibility": {
+                        "$ref": "#/components/schemas/HealthVisibility"
+                    },
+                    "note": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "nullable": true
+                    },
+                    "event_id": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "minProperties": 1,
+                "description": "Only what is sent changes. null removes an optional field."
+            },
+            "HealthRecord": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "term",
+                    "certainty",
+                    "cause_of_death",
+                    "visibility",
+                    "version",
+                    "updated_at"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "term": {
+                        "$ref": "#/components/schemas/ConditionTerm"
+                    },
+                    "onset_age": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 130
+                    },
+                    "date": {
+                        "type": "string",
+                        "description": "YYYY, YYYY-MM or YYYY-MM-DD"
+                    },
+                    "certainty": {
+                        "$ref": "#/components/schemas/HealthCertainty"
+                    },
+                    "cause_of_death": {
+                        "type": "boolean"
+                    },
+                    "visibility": {
+                        "$ref": "#/components/schemas/HealthVisibility"
+                    },
+                    "note": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "event_id": {
+                        "type": "string",
+                        "description": "Only for those who may see the event"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "updated_at": {
+                        "type": "integer",
+                        "description": "Unix timestamp in seconds"
+                    }
+                }
+            },
+            "HealthRecords": {
+                "type": "object",
+                "required": [
+                    "records",
+                    "can_edit"
+                ],
+                "properties": {
+                    "records": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HealthRecord"
+                        }
+                    },
+                    "can_edit": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Only the records the user may see. Nothing tells whether there are others."
+            },
+            "HealthRecordConflict": {
+                "type": "object",
+                "required": [
+                    "msg"
+                ],
+                "properties": {
+                    "msg": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/HealthRecord"
+                    }
+                }
+            },
+            "HealthAudience": {
+                "type": "object",
+                "required": [
+                    "close",
+                    "family"
+                ],
+                "properties": {
+                    "close": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventPerson"
+                        }
+                    },
+                    "family": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventPerson"
+                        }
+                    }
+                },
+                "description": "Those with a login who can open records of each visibility now. family includes close. The person themselves is left out."
+            },
+            "FamilyHealth": {
+                "type": "object",
+                "required": [
+                    "groups"
+                ],
+                "properties": {
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyHealthGroup"
+                        }
+                    }
+                },
+                "description": "Infections and medications are left out."
+            },
+            "FamilyHealthGroup": {
+                "type": "object",
+                "required": [
+                    "term",
+                    "entries"
+                ],
+                "properties": {
+                    "term": {
+                        "$ref": "#/components/schemas/ConditionTerm"
+                    },
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FamilyHealthEntry"
+                        }
+                    }
+                }
+            },
+            "FamilyHealthEntry": {
+                "type": "object",
+                "required": [
+                    "person",
+                    "up",
+                    "down",
+                    "side",
+                    "certainty",
+                    "cause_of_death"
+                ],
+                "properties": {
+                    "person": {
+                        "$ref": "#/components/schemas/FamilyHealthPerson"
+                    },
+                    "up": {
+                        "type": "integer",
+                        "description": "Generations from the user to the closest common ancestor"
+                    },
+                    "down": {
+                        "type": "integer",
+                        "description": "Generations from that ancestor down to the relative"
+                    },
+                    "side": {
+                        "$ref": "#/components/schemas/FamilySide"
+                    },
+                    "onset_age": {
+                        "type": "integer"
+                    },
+                    "certainty": {
+                        "$ref": "#/components/schemas/HealthCertainty"
+                    },
+                    "cause_of_death": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "FamilyHealthPerson": {
+                "type": "object",
+                "required": [
+                    "id"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "first_name": {
+                        "type": "string"
+                    },
+                    "last_name": {
+                        "type": "string"
+                    },
+                    "profile_picture": {
+                        "type": "string"
+                    },
+                    "died": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                }
+            },
+            "FamilySide": {
+                "type": "string",
+                "enum": [
+                    "own",
+                    "maternal",
+                    "paternal",
+                    "both",
+                    "unknown"
+                ],
+                "x-enum-varnames": [
+                    "SideOwn",
+                    "SideMaternal",
+                    "SidePaternal",
+                    "SideBoth",
+                    "SideUnknown"
+                ],
+                "description": "own: the user, their descendants, siblings and those of siblings. Otherwise through which parent of the user, going by the recorded sex of that parent."
             }
         }
     }

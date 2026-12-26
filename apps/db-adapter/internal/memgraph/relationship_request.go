@@ -16,8 +16,10 @@ type RequestSent struct{}
 
 // NewRelationship says that person Id2 is the Type of person Id1.
 type NewRelationship struct {
-	Props    api.FamilyRelationship
-	Type     api.RelationshipType
+	Props api.FamilyRelationship
+	Type  api.RelationshipType
+	// agreed are those known to want this, which also counts for the sibling links that follow from it.
+	agreed   []int
 	Id1, Id2 int
 }
 
@@ -40,9 +42,9 @@ func (r *NewRelationship) create(ctx context.Context, tx neo4j.ManagedTransactio
 
 	switch r.Type {
 	case api.RelationshipTypeChild:
-		return CreateChildParentRelationship(ctx, r.Id2, r.Id1, props)(tx)
+		return CreateChildParentRelationship(ctx, r.Id2, r.Id1, props, r.agreed...)(tx)
 	case api.RelationshipTypeParent:
-		return CreateChildParentRelationship(ctx, r.Id1, r.Id2, props)(tx)
+		return CreateChildParentRelationship(ctx, r.Id1, r.Id2, props, r.agreed...)(tx)
 	case api.RelationshipTypeSibling:
 		return CreateSiblingRelationship(ctx, r.Id1, r.Id2, props)(tx)
 	case api.RelationshipTypeSpouse:
@@ -82,33 +84,50 @@ func AddRelationship(ctx context.Context, userId int, added *NewRelationship) ne
 		}
 
 		if len(awaiting) == 0 {
-			return added.create(ctx, tx)
+			added.agreed = []int{userId}
+			created, createErr := added.create(ctx, tx)
+			if createErr != nil {
+				return nil, createErr
+			}
+
+			// Relationships that existed already are returned as they are stored.
+			relationships, _ := created.([]any)
+
+			return created, viewer.hideDetails(ctx, tx, relationships)
 		}
 
 		if related {
 			return nil, ErrInvalidTransition
 		}
 
-		props := added.Props
-		props.Verified = nil
-		_, err = runSingle(ctx, tx, CreateRelationshipRequestCypherQuery, map[string]any{
-			"id1": added.Id1,
-			"id2": added.Id2,
-			"request": map[string]any{
-				"id":           uuid.NewString(),
-				propType:       string(added.Type),
-				"relationship": StructToMap(props),
-				"awaiting":     awaiting,
-				"requested_by": viewer.id,
-				"requested_at": time.Now().Unix(),
-			},
-		})
-		if err != nil {
+		if err := storeRequest(ctx, tx, added, awaiting, viewer.id); err != nil {
 			return nil, err
 		}
 
 		return RequestSent{}, nil
 	}
+}
+
+// storeRequest keeps the relationship until those awaiting agree to it.
+func storeRequest(
+	ctx context.Context, tx neo4j.ManagedTransaction, added *NewRelationship, awaiting []any, requestedBy int64,
+) error {
+	props := added.Props
+	props.Verified = nil
+	_, err := runSingle(ctx, tx, CreateRelationshipRequestCypherQuery, map[string]any{
+		"id1": added.Id1,
+		"id2": added.Id2,
+		"request": map[string]any{
+			"id":           uuid.NewString(),
+			propType:       string(added.Type),
+			"relationship": StructToMap(props),
+			"awaiting":     awaiting,
+			"requested_by": requestedBy,
+			"requested_at": time.Now().Unix(),
+		},
+	})
+
+	return err
 }
 
 // lockPeople makes concurrent changes between the two people fail and be retried.
@@ -294,7 +313,7 @@ func lockRequest(
 
 func (r *relationshipRequest) update(ctx context.Context, tx neo4j.ManagedTransaction, changes map[string]any) error {
 	_, err := runSingle(ctx, tx, UpdateRelationshipRequestCypherQuery, map[string]any{
-		"id": r.id, "id2": r.Id2, "changes": changes,
+		"id": r.id, "id2": r.Id2, paramChanges: changes,
 	})
 
 	return err
@@ -328,6 +347,8 @@ func AcceptRelationshipRequest(ctx context.Context, id string, userId int) neo4j
 			return nil, deleteErr
 		}
 
+		// Nobody is left to ask, so both ends of the link agreed, also those who did so earlier.
+		request.agreed = []int{userId, int(request.requestedBy), request.Id1, request.Id2}
 		_, err = request.create(ctx, tx)
 
 		return nil, err

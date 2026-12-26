@@ -33,14 +33,19 @@ func (srv *server) DeleteRecipeRelationship(
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	_, err := session.ExecuteWrite(qctx, memgraph.DeleteRecipeRelationship(qctx, params.PersonId, id))
+	deleted, err := session.ExecuteWrite(qctx, memgraph.DeleteRecipeRelationship(qctx, params.PersonId, id))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
 
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"description": "Recipe relationship deleted"})
+	response := gin.H{"description": "Recipe relationship deleted"}
+	if deleted != nil {
+		response["deleted_recipe"] = deleted // so that its media can be deleted too
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 func (srv *server) CreateRecipeRelationship(

@@ -35,6 +35,14 @@ func (srv *server) CreateRelationship(c *gin.Context, params api.CreateRelations
 		return
 	}
 
+	parentChild := *body.Type == api.RelationshipTypeChild || *body.Type == api.RelationshipTypeParent
+	if err := validateLineage(body.Relationship.Lineage, parentChild); err != nil {
+		badRequest(c, err)
+
+		return
+	}
+	body.Relationship.Restricted = nil
+
 	srv.write(c, func(ctx context.Context) neo4j.ManagedTransactionWork {
 		return memgraph.AddRelationship(ctx, params.XUserID, &memgraph.NewRelationship{
 			Id1: *body.Id1, Id2: *body.Id2, Type: *body.Type, Props: *body.Relationship,
@@ -74,6 +82,13 @@ func (srv *server) UpdateRelationship(c *gin.Context, id1, id2 int, params api.U
 		return
 	}
 	relationship.Relationship.Verified = nil // it means that both sides agreed, which nobody can decide alone
+	relationship.Relationship.Restricted = nil
+	// Whether these are parent and child is only known from the stored relationship.
+	if err := validateLineage(relationship.Relationship.Lineage, true); err != nil {
+		badRequest(c, err)
+
+		return
+	}
 
 	session := srv.db.NewSession(c.Request.Context(), neo4j.SessionConfig{})
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
@@ -91,9 +106,11 @@ func (srv *server) UpdateRelationship(c *gin.Context, id1, id2 int, params api.U
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpdateRelationship(qctx, id1, id2, *relationship.Relationship))
+	res, err := session.ExecuteWrite(qctx, memgraph.UpdateRelationshipAs(
+		qctx, params.XUserID, id1, id2, *relationship.Relationship,
+	))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
+		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 
 		return
 	}
@@ -120,6 +137,9 @@ func (srv *server) GetRelationship(c *gin.Context, id1, id2 int, params api.GetR
 	defer qCancel()
 
 	res, err := session.ExecuteRead(qctx, memgraph.GetRelationship(qctx, id1, id2))
+	if err == nil {
+		res, err = session.ExecuteRead(qctx, memgraph.HideRelationshipDetails(qctx, params.XUserID, res))
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"msg": err.Error()})
 

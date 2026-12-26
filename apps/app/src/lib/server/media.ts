@@ -56,6 +56,33 @@ export async function deleteMediaPrefix(
 	return { deleted };
 }
 
+/** Everything stored under `{scope}/{id}/`. */
+export async function mediaObjects(
+	bucket: R2Bucket,
+	scope: MediaScope,
+	id: MediaId
+): Promise<R2Object[]> {
+	const prefix = `${mediaPrefix(scope, id)}/`;
+	const objects: R2Object[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await bucket.list({ prefix, cursor });
+		objects.push(...page.objects);
+		cursor = page.truncated ? page.cursor : undefined;
+	} while (cursor !== undefined);
+	return objects;
+}
+
+/** Adds up the size of everything under `{scope}/{id}/`. */
+export async function mediaUsage(
+	bucket: R2Bucket,
+	scope: MediaScope,
+	id: MediaId
+): Promise<number> {
+	const objects = await mediaObjects(bucket, scope, id);
+	return objects.reduce((bytes, object) => bytes + object.size, 0);
+}
+
 /** Deletes one object and returns the 204 response (or 500 on failure). */
 export async function deleteMediaKey(bucket: R2Bucket, key: string): Promise<Response> {
 	try {

@@ -6,6 +6,8 @@ import {
 	setSessionTokenCookie,
 	deleteSessionTokenCookie
 } from '$lib/server/session';
+import { noticeHandle } from '$lib/server/notice';
+import { noStore } from '$lib/server/proxy';
 import { sequence } from '@sveltejs/kit/hooks';
 
 const handleParaglide: Handle = i18n.handle();
@@ -32,7 +34,12 @@ const authHandle: Handle = async ({ event, resolve }) => {
 	}
 
 	event.locals.session = session;
-	return resolve(event);
+	const response = await resolve(event);
+	// Otherwise Back shows the page again after logging out.
+	if (session !== null && response.headers.get('content-type')?.startsWith('text/html')) {
+		noStore(response);
+	}
+	return response;
 };
 
 const themeHandler: Handle = async ({ event, resolve }) => {
@@ -49,4 +56,4 @@ const themeHandler: Handle = async ({ event, resolve }) => {
 	});
 };
 
-export const handle: Handle = sequence(handleParaglide, authHandle, themeHandler);
+export const handle: Handle = sequence(handleParaglide, authHandle, noticeHandle, themeHandler);

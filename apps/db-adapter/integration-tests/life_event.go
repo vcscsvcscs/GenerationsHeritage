@@ -70,7 +70,7 @@ func (f *family) tag(t *testing.T, id string, userId, wantStatus int, people ...
 func (f *family) edit(t *testing.T, id string, userId, version, wantStatus int, changes map[string]any, result any) {
 	t.Helper()
 
-	f.call(t, http.MethodPatch, "/life-event/"+id, userId, wantStatus, map[string]any{"version": version, "changes": changes}, result)
+	f.call(t, http.MethodPatch, "/life-event/"+id, userId, wantStatus, map[string]any{keyVersion: version, keyChanges: changes}, result)
 }
 
 func (f *family) search(t *testing.T, userId int, people ...int) []api.LifeEvent {
@@ -118,8 +118,34 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"declined relatives":    testDeclinedRelationship,
 			"managed relatives":     testManagedRelationship,
 			"logins":                testLogins,
+			"profile access":        testProfileAccess,
+			"distant profiles":      testDistantProfileAccess,
 			"deleted people":        testDeletedPeople,
 			"relationships in tree": testTreeRelationships,
+			"settings":              testSettings,
+			"deleted settings":      testDeletedSettings,
+			"owner rules":           testOwnerRules,
+			"new admins":            testNewAdmins,
+			"account deletion":      testAccountDeletion,
+			"admin removal":         testAdminRemoval,
+			"export":                testExport,
+			"lineage":               testLineage,
+			"private details":       testRelationshipDetails,
+			"health access":         testHealthAccess,
+			"health audience":       testHealthAudience,
+			"family health":         testFamilyHealth,
+			"health races":          testHealthRaces,
+			"relatives of owners":   testRelativesOfOwner,
+			"automatic siblings":    testAutomaticSiblings,
+			"managed health access": testManagedHealthAccess,
+			"health consent":        testHealthConsent,
+			"health claim":          testHealthClaim,
+			"health removal":        testHealthRemoval,
+			"health export":         testHealthExport,
+			"health editing":        testHealthEditing,
+			"health limit":          testHealthLimit,
+			"health events":         testHealthEvents,
+			"condition terms":       testConditionTerms,
 		} {
 			t.Run(name, func(t *testing.T) {
 				test(t, newFamily(t, uri, client))
@@ -131,6 +157,7 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 			"concurrent tagging": testConcurrentTagging,
 			"concurrent editing": testConcurrentEditing,
 			"double click":       testConcurrentComments,
+			"first settings":     testConcurrentSettings,
 		} {
 			for round := range concurrentRounds {
 				t.Run(fmt.Sprint(name, " ", round), func(t *testing.T) {

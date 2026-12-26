@@ -4,6 +4,8 @@ import { call } from '$lib/api/call';
 import type { LifeEvent } from '$lib/events/model';
 import { EventStore } from '$lib/events/store.svelte';
 import { FamilyStore } from '$lib/family/store.svelte';
+import { Highlight } from '$lib/health/highlight.svelte';
+import { HealthState } from '$lib/health/state.svelte';
 
 type PersonProperties = components['schemas']['PersonProperties'];
 
@@ -11,10 +13,14 @@ type PersonProperties = components['schemas']['PersonProperties'];
 export class AppState {
 	readonly family: FamilyStore;
 	readonly events = new EventStore();
+	readonly health = new HealthState();
+	readonly highlight = new Highlight();
 
 	profile: (PersonProperties & { id: string }) | undefined = $state();
 	/** Whether all of `profile` is there. Until then it must not be edited. */
 	profileLoaded: boolean | 'failed' = $state(false);
+	/** Whether only the base profile of `profile` may be seen. */
+	profileRestricted = $state(false);
 	/** The event whose details are shown. */
 	private eventId: string | undefined = $state();
 	/** An event being edited, or a new one if only the person is set. */
@@ -35,10 +41,14 @@ export class AppState {
 	async openProfile(id: number, known: PersonProperties = {}): Promise<number | null> {
 		this.profile = { ...known, id: String(id) };
 		this.profileLoaded = false;
+		this.profileRestricted = false;
 		const result = await call<components['schemas']['Person']>(`/api/person/${id}`);
 		// Another profile may have been opened, or this one closed, in the meantime.
 		if (this.profile?.id === String(id)) {
-			if (result.ok) this.profile = { ...result.data.Props, id: String(id) };
+			if (result.ok) {
+				this.profile = { ...result.data.Props, id: String(id) };
+				this.profileRestricted = result.data.Restricted === true;
+			}
 			this.profileLoaded = result.ok || 'failed';
 		}
 		return result.ok ? null : result.status;

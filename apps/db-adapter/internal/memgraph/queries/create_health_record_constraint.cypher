@@ -1,0 +1,1 @@
+CREATE CONSTRAINT ON (n:HealthRecord) ASSERT n.id IS UNIQUE;

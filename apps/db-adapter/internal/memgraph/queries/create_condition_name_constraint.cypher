@@ -1,0 +1,1 @@
+CREATE CONSTRAINT ON (n:ConditionName) ASSERT n.key IS UNIQUE;
