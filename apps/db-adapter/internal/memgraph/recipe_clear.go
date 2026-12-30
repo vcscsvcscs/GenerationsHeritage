@@ -33,13 +33,18 @@ func jsonNames(typ reflect.Type) []string {
 // RecipeNullProperties returns, sorted, the RecipeProperties properties that the JSON object body explicitly sets to null.
 // Properties that are absent, set to a value or not part of RecipeProperties are not returned.
 func RecipeNullProperties(body []byte) ([]string, error) {
+	return nullProperties(body, recipePropertyNames())
+}
+
+// nullProperties returns, sorted, those of names that the JSON object body explicitly sets to null.
+func nullProperties(body []byte, names []string) ([]string, error) {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(body, &raw); err != nil {
 		return nil, err
 	}
 
 	var nulls []string
-	for _, name := range recipePropertyNames() {
+	for _, name := range names {
 		if value, ok := raw[name]; ok && strings.TrimSpace(string(value)) == "null" {
 			nulls = append(nulls, name)
 		}

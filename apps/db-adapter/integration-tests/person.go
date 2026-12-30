@@ -131,6 +131,29 @@ func UpdatePersonTest(dbAdapterUri string, client *http.Client) func(t *testing.
 	}
 }
 
+func ClearPersonPropertiesTest(dbAdapterUri string, client *http.Client) func(t *testing.T) {
+	return func(t *testing.T) {
+		body := bytes.NewBufferString(`{"height": null, "first_name": null, "religion": "Buddhist"}`)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPatch, dbAdapterUri+"/person/1", body)
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-User-ID", "1")
+
+		resp, err := client.Do(req)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+
+		var person struct{ Props map[string]any }
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&person))
+
+		require.NotContains(t, person.Props, "height")
+		require.Contains(t, person.Props, "weight", "what was not sent stays")
+		require.Equal(t, "Buddhist", person.Props["religion"])
+		require.Equal(t, "John", person.Props["first_name"], "a required property cannot be removed")
+	}
+}
+
 //go:embed payloads/generate_invite_code.json
 var generate_invite_code []byte
 

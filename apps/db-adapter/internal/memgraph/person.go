@@ -3,6 +3,8 @@ package memgraph
 import (
 	"context"
 	"fmt"
+	"reflect"
+	"slices"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j/dbtype"
@@ -115,10 +117,36 @@ func GetPersonById(ctx context.Context, id int) neo4j.ManagedTransactionWork {
 	}
 }
 
-// UpdatePerson returns ErrForbidden for an invite code on a profile that has a login already:
+// personKeptProperties returns the properties a person cannot be without, and those that decide about access.
+func personKeptProperties() []string {
+	return []string{
+		"first_name", "last_name", "born", "mothers_first_name", "mothers_last_name", // required by the constraints
+		"google_id", "invite_code", "limit",
+	}
+}
+
+// PersonNullProperties returns the properties to remove from a person: those the JSON object body explicitly
+// sets to null. Properties that have to stay are left out, so a null does not change them.
+func PersonNullProperties(body []byte) ([]string, error) {
+	kept := personKeptProperties()
+	removable := slices.DeleteFunc(jsonNames(reflect.TypeFor[api.PersonProperties]()), func(name string) bool {
+		return slices.Contains(kept, name)
+	})
+
+	return nullProperties(body, removable)
+}
+
+// UpdatePerson sets the non nil properties of person and removes the properties named in remove.
+// It returns ErrForbidden for an invite code on a profile that has a login already:
 // whoever used the code would take the profile over.
-func UpdatePerson(ctx context.Context, id int, person *api.PersonProperties) neo4j.ManagedTransactionWork { //nolint:lll // mirrors UpdateRecipe
+func UpdatePerson(
+	ctx context.Context, id int, person *api.PersonProperties, remove []string,
+) neo4j.ManagedTransactionWork {
 	convertedPerson := StructToMap(person)
+	for _, name := range remove {
+		convertedPerson[name] = nil // setting a property to null removes it
+	}
+
 	return func(tx neo4j.ManagedTransaction) (any, error) {
 		if person != nil && person.InviteCode != nil {
 			stored, err := GetPersonById(ctx, id)(tx)

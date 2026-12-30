@@ -112,6 +112,7 @@ func IntegrationTestFlow(dbAdapterURI string) func(t *testing.T) {
 		t.Run("CreatePersonByGoogleIdAndGetById", integration_tests.TestPersonGoogle(dbAdapterURI))
 		t.Run("CreatePerson", integration_tests.CreatePersonTest(dbAdapterURI, client))
 		t.Run("UpdatePerson", integration_tests.UpdatePersonTest(dbAdapterURI, client))
+		t.Run("ClearPersonProperties", integration_tests.ClearPersonPropertiesTest(dbAdapterURI, client))
 		t.Run("AddInviteCodeToPerson", integration_tests.UpdatePersonWithInviteCodeTest(dbAdapterURI, client))
 		t.Run("CreateFamilyTest", integration_tests.CreateAFamilyTest(dbAdapterURI, client))
 		t.Run("CreateRelationships", integration_tests.CreateRelationshipsTest(dbAdapterURI, client))

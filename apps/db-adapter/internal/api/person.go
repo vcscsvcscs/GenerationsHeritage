@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -197,9 +198,16 @@ func (srv *server) SoftDeletePerson(c *gin.Context, id int, params api.SoftDelet
 }
 
 func (srv *server) UpdatePerson(c *gin.Context, id int, params api.UpdatePersonParams) {
+	body, err := c.GetRawData()
+	if err != nil {
+		badRequest(c, err)
+
+		return
+	}
+
 	var person *api.PersonProperties
-	if err := c.ShouldBindJSON(&person); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"msg": err.Error()})
+	if err = json.Unmarshal(body, &person); err != nil {
+		badRequest(c, err)
 
 		return
 	}
@@ -216,12 +224,20 @@ func (srv *server) UpdatePerson(c *gin.Context, id int, params api.UpdatePersonP
 		return
 	}
 
+	// Properties explicitly set to null are removed from the person.
+	remove, err := memgraph.PersonNullProperties(body)
+	if err != nil {
+		badRequest(c, err)
+
+		return
+	}
+
 	session := srv.createSessionWithTimeout(c.Request.Context())
 	defer closeSession(c.Request.Context(), srv.logger, session, srv.dbOpTimeout)
 
 	actx, acancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer acancel()
-	if err := auth.CouldManagePersonUnknownAdmin(actx, session, id, params.XUserID); err != nil {
+	if err = auth.CouldManagePersonUnknownAdmin(actx, session, id, params.XUserID); err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"msg": fmt.Sprint("User does not have access to this person", err.Error())})
 
 		return
@@ -229,7 +245,7 @@ func (srv *server) UpdatePerson(c *gin.Context, id int, params api.UpdatePersonP
 
 	qctx, qCancel := context.WithTimeout(c.Request.Context(), srv.dbOpTimeout)
 	defer qCancel()
-	res, err := session.ExecuteWrite(qctx, memgraph.UpdatePerson(qctx, id, person))
+	res, err := session.ExecuteWrite(qctx, memgraph.UpdatePerson(qctx, id, person, remove))
 	if err != nil {
 		c.JSON(dbErrorStatus(err), gin.H{"msg": err.Error()})
 

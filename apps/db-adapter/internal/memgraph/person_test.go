@@ -218,7 +218,7 @@ func TestUpdatePerson(t *testing.T) {
 			person := &api.PersonProperties{}
 
 			mockTx := tc.mockTxSetup()
-			work := UpdatePerson(ctx, id, person)
+			work := UpdatePerson(ctx, id, person, nil)
 			result, err := work(mockTx)
 
 			if tc.expectedError != nil {
@@ -230,6 +230,39 @@ func TestUpdatePerson(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPersonNullProperties(t *testing.T) {
+	t.Run("only explicit nulls", func(t *testing.T) {
+		got, err := PersonNullProperties([]byte(`{"height": null, "died": null, "religion": "", "weight": 70, "bogus": null}`))
+
+		require.NoError(t, err)
+		require.Equal(t, []string{"died", "height"}, got)
+	})
+
+	t.Run("required and access properties stay", func(t *testing.T) {
+		got, err := PersonNullProperties([]byte(`{
+			"first_name": null, "last_name": null, "born": null, "mothers_first_name": null, "mothers_last_name": null,
+			"google_id": null, "invite_code": null, "limit": null
+		}`))
+
+		require.NoError(t, err)
+		require.Empty(t, got)
+	})
+}
+
+func TestUpdatePersonRemovesNulledProperties(t *testing.T) {
+	phone := "1"
+	mockTx := txRunning(
+		UpdatePersonCypherQuery,
+		map[string]any{"id": 123, "props": map[string]any{"phone": phone, "height": nil}},
+		recordResult([]string{"person"}, "p"),
+	)
+
+	result, err := UpdatePerson(context.Background(), 123, &api.PersonProperties{Phone: &phone}, []string{"height"})(mockTx)
+
+	require.NoError(t, err)
+	require.Equal(t, "p", result)
 }
 
 func TestSoftDeletePerson(t *testing.T) {
