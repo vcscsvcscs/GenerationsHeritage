@@ -119,13 +119,17 @@ const (
 
 // Defines values for TransportMode.
 const (
+	Bicycle   TransportMode = "bicycle"
 	Bus       TransportMode = "bus"
 	Car       TransportMode = "car"
+	Horse     TransportMode = "horse"
 	Motorbike TransportMode = "motorbike"
 	Plane     TransportMode = "plane"
 	Rv        TransportMode = "rv"
 	Ship      TransportMode = "ship"
 	Submarine TransportMode = "submarine"
+	Train     TransportMode = "train"
+	Walking   TransportMode = "walking"
 )
 
 // Defines values for UserSettingsLanguage.
@@ -322,7 +326,7 @@ type EventPerson struct {
 	ProfilePicture *string `json:"profile_picture,omitempty"`
 }
 
-// EventStop An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop.
+// EventStop An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop. Photos are files of the travel event, so they can only be added by changing it.
 type EventStop struct {
 	Description *string `json:"description,omitempty"`
 
@@ -330,6 +334,7 @@ type EventStop struct {
 	From       *string              `json:"from"`
 	Importance *LifeEventImportance `json:"importance,omitempty"`
 	Location   *EventLocation       `json:"location,omitempty"`
+	Photos     *[]Media             `json:"photos,omitempty"`
 
 	// To YYYY, YYYY-MM or YYYY-MM-DD
 	To        *string        `json:"to"`

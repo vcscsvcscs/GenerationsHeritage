@@ -26,6 +26,13 @@ func TestValidateLifeEvent(t *testing.T) {
 		"travel": {Type: ptr(api.Travel), Stops: stops(
 			api.EventStop{}, api.EventStop{Transport: ptr(api.Submarine), Type: ptr(api.Holiday)},
 		)},
+		"travel by land": {Type: ptr(api.Travel), Stops: stops(
+			api.EventStop{Transport: ptr(api.Train)}, api.EventStop{Transport: ptr(api.Bicycle)},
+			api.EventStop{Transport: ptr(api.Walking)}, api.EventStop{Transport: ptr(api.Horse)},
+		)},
+		"own photo of a stop": {Type: ptr(api.Travel), Stops: stops(
+			api.EventStop{Photos: &[]api.Media{{Url: ptr("/api/media/events/e1/x.jpg")}}},
+		)},
 		"own media":                     {Photos: &[]api.Media{{Url: ptr("/api/media/events/e1/x.jpg")}}},
 		"empty stops on a normal event": {Type: ptr(api.Personal), Stops: stops()},
 	}
@@ -36,7 +43,13 @@ func TestValidateLifeEvent(t *testing.T) {
 	}
 
 	invalid := map[string]api.LifeEventInput{
-		"media of another event":   {Photos: &[]api.Media{{Url: ptr("/api/media/events/e2/x.jpg")}}},
+		"media of another event": {Photos: &[]api.Media{{Url: ptr("/api/media/events/e2/x.jpg")}}},
+		"stop photo of another event": {Type: ptr(api.Travel), Stops: stops(
+			api.EventStop{Photos: &[]api.Media{{Url: ptr("/api/media/events/e2/x.jpg")}}},
+		)},
+		"too many stop photos": {Type: ptr(api.Travel), Stops: stops(
+			api.EventStop{Photos: ptr(make([]api.Media, maxMedia+1))},
+		)},
 		"media elsewhere":          {Videos: &[]api.Media{{Url: ptr("https://example.com/x.mp4")}}},
 		"media without url":        {Audios: &[]api.Media{{}}},
 		"too much media":           {Photos: ptr(make([]api.Media, maxMedia+1))},
@@ -52,7 +65,7 @@ func TestValidateLifeEvent(t *testing.T) {
 		"stops without travel":     {Type: ptr(api.Holiday), Stops: stops(api.EventStop{})},
 		"stops without type":       {Stops: stops(api.EventStop{})},
 		"nested travel":            {Type: ptr(api.Travel), Stops: stops(api.EventStop{Type: ptr(api.Travel)})},
-		"unknown transport":        {Type: ptr(api.Travel), Stops: stops(api.EventStop{Transport: ptr(api.TransportMode("horse"))})},
+		"unknown transport":        {Type: ptr(api.Travel), Stops: stops(api.EventStop{Transport: ptr(api.TransportMode("rocket"))})},
 		"invalid stop coordinates": {Type: ptr(api.Travel), Stops: stops(api.EventStop{Location: &api.EventLocation{Lat: 91}})},
 		"too many stops":           {Type: ptr(api.Travel), Stops: ptr(make([]api.EventStop, maxStops+1))},
 	}
@@ -128,6 +141,7 @@ func TestCreateRejectsMediaAndIncompleteLocations(t *testing.T) {
 		`{"location": {"description": "home"}}`,
 		`{"location": {"lat": 47.5}}`,
 		`{"photos": [{"url": "/api/media/events//x.jpg"}]}`,
+		`{"type": "travel", "stops": [{"photos": [{"url": "/api/media/events//x.jpg"}]}]}`,
 	} {
 		c, w := requestWithBody(http.MethodPost, "/person/1/life-events", `{"event": `+event+`}`)
 		mockServer(nil, nil).CreateLifeEvent(c, 1, api.CreateLifeEventParams{XUserID: 1})
