@@ -1012,7 +1012,7 @@ export interface components {
         /** @enum {string} */
         LifeEventImportance: "very_important" | "important" | "medium" | "small";
         /** @enum {string} */
-        TransportMode: "car" | "plane" | "submarine" | "ship" | "motorbike" | "bus" | "rv";
+        TransportMode: "car" | "plane" | "submarine" | "ship" | "motorbike" | "bus" | "rv" | "train" | "bicycle" | "walking" | "horse";
         /** @enum {string} */
         ParticipantStatus: "pending" | "accepted" | "declined";
         EventLocation: {
@@ -1022,7 +1022,7 @@ export interface components {
             lng: number;
             description?: string;
         };
-        /** @description An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop. */
+        /** @description An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop. Photos are files of the travel event, so they can only be added by changing it. */
         EventStop: {
             /** @description YYYY, YYYY-MM or YYYY-MM-DD */
             from?: string | null;
@@ -1033,6 +1033,7 @@ export interface components {
             importance?: components["schemas"]["LifeEventImportance"];
             location?: components["schemas"]["EventLocation"];
             transport?: components["schemas"]["TransportMode"];
+            photos?: components["schemas"]["Media"][];
         };
         /** @description Stops are only allowed on travel events and are kept in the given order. Files are uploaded for an existing event, so photos, videos and audios can only be added by changing it. */
         LifeEventInput: {

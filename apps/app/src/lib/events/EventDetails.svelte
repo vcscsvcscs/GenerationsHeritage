@@ -170,6 +170,7 @@
 						<p class="break-words whitespace-pre-wrap">{stop.description}</p>
 					{/if}
 					{@render facts(stop)}
+					<MediaGallery photos={stop.photos} photosOnly />
 				</li>
 			{/each}
 		</ol>

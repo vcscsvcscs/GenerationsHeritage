@@ -49,7 +49,7 @@ func validateLifeEvent(id string, event *api.LifeEventInput) error {
 	}
 
 	for i := range *event.Stops {
-		if err := validateStop(&(*event.Stops)[i]); err != nil {
+		if err := validateStop(id, &(*event.Stops)[i]); err != nil {
 			return fmt.Errorf("stop %d: %w", i+1, err)
 		}
 	}
@@ -87,17 +87,22 @@ func validateMedia(eventId string, media *[]api.Media) error {
 	return nil
 }
 
-func validateStop(stop *api.EventStop) error {
+func validateStop(eventId string, stop *api.EventStop) error {
 	if stop.Type != nil && *stop.Type == api.Travel {
 		return errors.New("a stop cannot be a travel event")
 	}
 
 	if stop.Transport != nil {
 		switch *stop.Transport {
-		case api.Car, api.Plane, api.Submarine, api.Ship, api.Motorbike, api.Bus, api.Rv:
+		case api.Car, api.Plane, api.Submarine, api.Ship, api.Motorbike, api.Bus, api.Rv,
+			api.Train, api.Bicycle, api.Walking, api.Horse:
 		default:
 			return fmt.Errorf("unknown transport %q", *stop.Transport)
 		}
+	}
+
+	if err := validateMedia(eventId, stop.Photos); err != nil {
+		return err
 	}
 
 	return validateEventFields(stop.From, stop.To, stop.Description, stop.Type, stop.Importance, stop.Location)

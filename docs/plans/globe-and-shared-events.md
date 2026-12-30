@@ -19,6 +19,8 @@ Where the text below disagrees with this list, this list is right.
   family query follows, until everybody else accepted. A declined request blocks asking again.
   `verified` on a relationship is set by the server and means that both sides agreed.
 - Events have photos, videos and audios, stored under `events/{event id}/`. Files need an existing event.
+  Stops have photos too, stored in the folder of their event.
+- Train, bicycle, walking and horse were added as transport modes.
 - OpenFreeMap is accepted as the source of the map images. The app says that it sees the IP address and the area.
 - The map library is MapLibre GL JS 6. Its worker file has to be served as it is, minifying it again breaks it.
 - Not done: an automated browser test in CI. The flows were tried by script in Chromium only.

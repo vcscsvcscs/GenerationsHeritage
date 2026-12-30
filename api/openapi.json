@@ -7198,7 +7198,11 @@
                     "ship",
                     "motorbike",
                     "bus",
-                    "rv"
+                    "rv",
+                    "train",
+                    "bicycle",
+                    "walking",
+                    "horse"
                 ]
             },
             "ParticipantStatus": {
@@ -7262,9 +7266,16 @@
                     },
                     "transport": {
                         "$ref": "#/components/schemas/TransportMode"
+                    },
+                    "photos": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Media"
+                        },
+                        "maxItems": 100
                     }
                 },
-                "description": "An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop."
+                "description": "An event inside a travel event. transport is how the traveller got here; it is ignored on the first stop. Photos are files of the travel event, so they can only be added by changing it."
             },
             "LifeEventInput": {
                 "type": "object",

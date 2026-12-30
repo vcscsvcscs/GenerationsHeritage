@@ -142,6 +142,21 @@ func testEventMedia(t *testing.T, f *family) {
 	require.Len(t, *f.getEvent(t, event.Id, f.me).Photos, 1)
 	f.edit(t, event.Id, f.me, 3, http.StatusOK, map[string]any{keyPhotos: nil}, nil)
 	require.Nil(t, f.getEvent(t, event.Id, f.me).Photos)
+
+	travel := func(photo map[string]any) map[string]any {
+		return map[string]any{keyType: "travel", keyStops: []any{
+			map[string]any{keyDescription: "Station"},
+			map[string]any{"transport": "train", keyPhotos: []any{photo}},
+		}}
+	}
+	f.edit(t, event.Id, f.me, 4, http.StatusBadRequest, travel(elsewhere), nil)
+	f.edit(t, event.Id, f.me, 4, http.StatusOK, travel(photo), nil)
+
+	stops := *f.getEvent(t, event.Id, f.me).Stops
+	require.Nil(t, stops[0].Photos)
+	require.Equal(t, api.Train, *stops[1].Transport)
+	require.Equal(t, "Lake", *(*stops[1].Photos)[0].Name)
+	require.Equal(t, "1987-07-01", (*stops[1].Photos)[0].Date.String())
 }
 
 // testHiddenParticipants checks that the answer does not depend on whether someone was invited.
