@@ -145,7 +145,7 @@
 	"terms_and_conditions": "Felhasználási feltételek",
 	"theme": "Téma",
 	"title": "Generációk Öröksége {page}",
-	"titles": "Címek",
+	"titles": "Titulusok",
 	"tree": "Fa",
 	"unselect_all": "Összes kiválasztásának megszüntetése",
 	"unknown": "Ismeretlen",
@@ -486,5 +486,16 @@
 	"family_relation_great_aunt_uncle": "Nagyszülő testvére",
 	"family_relation_cousin": "Unokatestvér",
 	"family_relation_distant": "Távolabbi rokon",
-	"family_health_none_in_tree": "Egyikük sem látható a családfádon."
+	"family_health_none_in_tree": "Egyikük sem látható a családfádon.",
+	"address_line_2": "Emelet, ajtó",
+	"aliases": "Becenevek, álnevek",
+	"eye_colour": "Szemszín",
+	"hobbies": "Hobbik",
+	"ideologies": "Világnézet",
+	"interests": "Érdeklődési körök",
+	"language_level": "Szint",
+	"languages": "Nyelvek",
+	"occupations": "Foglalkozások",
+	"sports": "Sportok",
+	"sensitive_field_hint": "Érzékeny adat, kitöltése nem kötelező. Mindenki látja, aki a részletes profilt láthatja. Élő rokonról csak a beleegyezésével add meg."
 }

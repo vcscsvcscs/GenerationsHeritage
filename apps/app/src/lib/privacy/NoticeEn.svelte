@@ -23,9 +23,13 @@
 	</li>
 	<li>
 		Your profile: what you or the people who manage it enter, such as names, dates and places,
-		contact details, biography and notes. The profile also has fields for things like religion and
-		ideology. The app has no form for adding them. Please do not write such sensitive information
-		about yourself or others into free text, and write about health only in health records.
+		contact details, occupations, interests, physical features, blood type, biography and notes. The
+		profile also has fields for religion and worldview. These are sensitive: filling them in is
+		optional, and everyone who can see the detailed profile sees them. They are there for you to
+		show to your family, and as the provider we use them for nothing else. Only enter them about a
+		living relative with their agreement. You can delete them at any time by emptying the field.
+		Please do not write such information into other, free text fields, and write about illnesses
+		only in health records.
 	</li>
 	<li>
 		Your family tree: relationships between people, requests to add them, and who manages which

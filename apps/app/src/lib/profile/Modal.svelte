@@ -19,6 +19,7 @@
 		restricted_profile,
 		unsaved_changes
 	} from '$lib/paraglide/messages';
+	import { cleanDraft } from './fields';
 	import { savePerson } from './savePerson';
 
 	let {
@@ -123,15 +124,15 @@
 		if (working) return;
 		saving = true;
 		try {
-			console.debug('Saving person data:', draftPerson);
-			const failure = await savePerson(person.id, draftPerson);
+			const draft = cleanDraft(draftPerson);
+			const failure = await savePerson(person.id, draft);
 			if (failure) {
 				console.error(failure);
 				alert(failure);
 				return;
 			}
 
-			person = { ...person, ...draftPerson };
+			person = { ...person, ...draft };
 			draftPerson = {};
 			onSaved(person);
 			await mediaSession.commit(personMediaUrls(person));

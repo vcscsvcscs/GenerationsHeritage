@@ -23,10 +23,13 @@
 	</li>
 	<li>
 		A profilodat: amit te vagy a profil kezelői beírtok, például neveket, dátumokat és helyeket,
-		elérhetőségeket, életrajzot és jegyzeteket. A profilban vannak mezők például a vallásnak és a
-		világnézetnek is. Ezek megadásához az alkalmazásban nincs űrlap. Kérjük, ne írj ilyen érzékeny
-		adatot magadról vagy másról szabad szöveges mezőkbe, az egészségről pedig csak egészségügyi
-		bejegyzésbe írj.
+		elérhetőségeket, foglalkozásokat, érdeklődési köröket, külső jellemzőket, vércsoportot,
+		életrajzot és jegyzeteket. A profilban külön mezője van a vallásnak és a világnézetnek is. Ezek
+		érzékeny adatok: a kitöltésük nem kötelező, és mindenki látja őket, aki a részletes profilt
+		láthatja. Arra szolgálnak, hogy a családodnak megmutasd őket, szolgáltatóként semmi másra nem
+		használjuk. Élő rokonról csak a beleegyezésével add meg őket. A mező kiürítésével bármikor
+		törölheted őket. Kérjük, ilyen adatot más, szabad szöveges mezőbe ne írj, a betegségekről pedig
+		csak egészségügyi bejegyzésbe írj.
 	</li>
 	<li>
 		A családfát: a személyek közötti kapcsolatokat, a kapcsolatfelvételi kéréseket, és hogy ki
