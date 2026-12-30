@@ -5,7 +5,9 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "generations-heritage",
-	"compatibility_flags": ["nodejs_compat"],
+	// global_fetch_strictly_public: MCP clients name the address that describes them, and it must not
+	// lead to anything internal.
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"compatibility_date": "2025-02-14",
 	"pages_build_output_dir": ".svelte-kit/cloudflare",
 	/**

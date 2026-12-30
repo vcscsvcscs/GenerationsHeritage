@@ -6,6 +6,8 @@ import {
 	setSessionTokenCookie,
 	deleteSessionTokenCookie
 } from '$lib/server/session';
+import { mcpHandle } from '$lib/server/mcp/handle';
+import { originHandle } from '$lib/server/mcp/origin';
 import { noticeHandle } from '$lib/server/notice';
 import { noStore } from '$lib/server/proxy';
 import { sequence } from '@sveltejs/kit/hooks';
@@ -56,4 +58,11 @@ const themeHandler: Handle = async ({ event, resolve }) => {
 	});
 };
 
-export const handle: Handle = sequence(handleParaglide, authHandle, noticeHandle, themeHandler);
+export const handle: Handle = sequence(
+	originHandle,
+	mcpHandle,
+	handleParaglide,
+	authHandle,
+	noticeHandle,
+	themeHandler
+);

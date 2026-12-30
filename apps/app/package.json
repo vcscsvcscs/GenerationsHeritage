@@ -59,15 +59,18 @@
 		"wrangler": "^4.13.2"
 	},
 	"dependencies": {
+		"@cloudflare/workers-oauth-provider": "^1.5.0",
 		"@dagrejs/dagre": "^1.1.4",
 		"@inlang/paraglide-sveltekit": "^0.15.0",
 		"@mdi/js": "^7.4.47",
+		"@modelcontextprotocol/server": "^2.6.0",
 		"@pilcrowjs/object-parser": "^0.0.4",
 		"@xyflow/svelte": "^1.0.0-next.11",
 		"arctic": "^3.3.0",
 		"maplibre-gl": "^6.23.1",
 		"neo4j-driver": "^5.28.1",
 		"openapi-fetch": "^0.13.5",
-		"uuid": "^11.1.0"
+		"uuid": "^11.1.0",
+		"zod": "^4.6.7"
 	}
 }
