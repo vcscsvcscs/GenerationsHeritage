@@ -17,6 +17,8 @@
 	export let editorMode = false;
 	/** Only handle photos: hides the video and audio lists and upload buttons. */
 	export let photosOnly = false;
+	/** The limit shown when uploading. */
+	export let maxSizeLabel = photosOnly ? MAX_IMAGE_SIZE_LABEL : MAX_UPLOAD_SIZE_LABEL;
 	/** Called with the field name and its full new item list after an add or remove. */
 	export let onChange: (field: MediaField, items: MediaItem[]) => void = () => {};
 	export let onRemoveMedia: (url: string) => void = () => {};
@@ -140,7 +142,7 @@
 		}}
 		{mediaType}
 		{upload}
-		maxSizeLabel={photosOnly ? MAX_IMAGE_SIZE_LABEL : MAX_UPLOAD_SIZE_LABEL}
+		{maxSizeLabel}
 		onCreation={addItem}
 	/>
 {/if}

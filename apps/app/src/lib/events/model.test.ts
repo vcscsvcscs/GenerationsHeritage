@@ -4,6 +4,8 @@ import {
 	draftInput,
 	eventDraft,
 	hasPerson,
+	mediaUrls,
+	mergeDraft,
 	mergeMedia,
 	move,
 	stopDraft,
@@ -28,7 +30,8 @@ describe('drafts', () => {
 					to: null,
 					type: 'holiday' as const,
 					importance: 'medium' as const,
-					transport: 'plane' as const
+					transport: 'train' as const,
+					photos: [{ url: 'station' }]
 				}
 			]
 		};
@@ -98,6 +101,40 @@ describe('media', () => {
 		expect(mergeMedia([a, b], [b, c], [a, b, d])).toEqual([b, d, c]);
 		expect(mergeMedia([a], [a], [])).toEqual([]);
 		expect(mergeMedia([a], [a, c], [a, c])).toEqual([a, c]);
+	});
+
+	it('of the stops belongs to the event', () => {
+		expect(mediaUrls({ photos: [a], stops: [{}, { photos: [b, c] }], audios: [d] })).toEqual([
+			'a',
+			'd',
+			'b',
+			'c'
+		]);
+	});
+
+	describe('of stops, when someone else saved meanwhile', () => {
+		const travel = (...stops: { url: string }[][]) => ({
+			type: 'travel' as const,
+			stops: stops.map((photos) => ({ photos }))
+		});
+		const original = draftInput(eventDraft(travel([a, b])));
+
+		it('leaves out what they deleted and keeps what they added', () => {
+			const merged = mergeDraft(original, eventDraft(travel([a, b, c])), travel([b, d]));
+			expect(merged.stops.map((stop) => stop.photos)).toEqual([[b, c]]);
+			expect(merged.photos).toEqual([d]);
+		});
+
+		it('does not repeat what was already saved', () => {
+			const mine = eventDraft(travel([a, b, c]));
+			expect(mergeDraft(original, mine, travel([a, b, c]))).toEqual(mine);
+		});
+
+		it('does not touch stops that were not changed', () => {
+			const draft = { ...eventDraft(travel([a, b])), description: 'Mine' };
+			const merged = mergeDraft(original, draft, travel([d]));
+			expect(changesBetween(original, draftInput(merged))).toEqual({ description: 'Mine' });
+		});
 	});
 
 	it('is only sent when it changed', () => {

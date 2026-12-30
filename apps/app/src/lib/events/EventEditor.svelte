@@ -8,6 +8,7 @@
 	import PersonPicker from '$lib/family/PersonPicker.svelte';
 	import Icon from '$lib/Icon.svelte';
 	import MediaGallery from '$lib/media/MediaGallery.svelte';
+	import { MAX_UPLOAD_SIZE_LABEL } from '$lib/media/mediaLimits';
 	import { createMediaSession } from '$lib/media/mediaSession';
 	import { uploadMedia, type UploadFn } from '$lib/media/uploadMedia';
 	import {
@@ -28,6 +29,7 @@
 		save,
 		save_and_add_media,
 		stop_number,
+		stop_photos_after_save,
 		stops as stopsLabel,
 		tag_warning,
 		transport_unknown,
@@ -41,14 +43,13 @@
 	import EventFields from './EventFields.svelte';
 	import {
 		EVENT_TYPES,
-		MEDIA_FIELDS,
 		TRANSPORTS,
 		changesBetween,
 		draftInput,
 		eventDraft,
 		keys,
 		mediaUrls,
-		mergeMedia,
+		mergeDraft,
 		move,
 		participantName,
 		stopDraft,
@@ -175,6 +176,8 @@
 		const input = draftInput(draft);
 		const changes = changesBetween(original, input);
 		if (stored && Object.keys(changes).length === 0) return onClose();
+		// Files can also go with their stop. Those that are still used after saving are kept.
+		mediaUrls(original).forEach(media.markRemoved);
 		saving = true;
 		error = null;
 		const result = stored
@@ -207,12 +210,7 @@
 	function keepMine() {
 		if (!conflict) return;
 		version = conflict.version;
-		const theirs = conflict;
-		const merged = MEDIA_FIELDS.map((field) => [
-			field,
-			mergeMedia(original[field] ?? [], draft[field], theirs[field] ?? [])
-		]);
-		draft = { ...draft, ...Object.fromEntries(merged) };
+		draft = mergeDraft(original, draft, conflict);
 		conflict = undefined;
 		void submit();
 	}
@@ -248,6 +246,9 @@
 				<h4 class="font-semibold">{stopsLabel()}</h4>
 				{#if locatedStops < 2}
 					<p class="text-sm opacity-70">{travel_needs_stops()}</p>
+				{/if}
+				{#if !stored}
+					<p class="text-sm opacity-70">{stop_photos_after_save()}</p>
 				{/if}
 				{#each draft.stops as stop, index (stop.key)}
 					<fieldset class="border-base-300 rounded-box flex min-w-0 flex-col gap-3 border p-3">
@@ -305,6 +306,16 @@
 							onChange={(changes) => setStop(stop.key, changes)}
 							onValidLocation={(isValid) => setValid(stop.key, isValid)}
 						/>
+						{#if stored}
+							<MediaGallery
+								photos={stop.photos}
+								photosOnly
+								maxSizeLabel={MAX_UPLOAD_SIZE_LABEL}
+								editorMode
+								onChange={(_, photos) => setStop(stop.key, { photos })}
+								{upload}
+							/>
+						{/if}
 					</fieldset>
 				{/each}
 				<button
@@ -326,7 +337,6 @@
 				audios={draft.audios}
 				editorMode
 				onChange={(field, items) => (draft = { ...draft, [field]: items })}
-				onRemoveMedia={media.markRemoved}
 				{upload}
 			/>
 		{:else}

@@ -2,14 +2,18 @@ import {
 	mdiAccountHeart,
 	mdiAirplane,
 	mdiBeach,
+	mdiBicycle,
 	mdiBriefcase,
 	mdiBus,
 	mdiCar,
 	mdiFerry,
+	mdiHorse,
 	mdiMapMarkerPath,
 	mdiMotorbike,
 	mdiRvTruck,
-	mdiSubmarine
+	mdiSubmarine,
+	mdiTrain,
+	mdiWalk
 } from '@mdi/js';
 import type { components } from '$lib/api/api.gen';
 import type { MediaField, MediaItem } from '$lib/media/types';
@@ -47,7 +51,7 @@ export const IMPORTANCES: Record<Importance, { label: () => string; size: number
 	small: { label: m.importance_small, size: 9 }
 };
 
-/** Each mode has its own colour, dash and icon, as seven dash patterns alone cannot be told apart. */
+/** Each mode has its own colour, dash and icon, as dash patterns alone cannot be told apart. */
 export const TRANSPORTS: Record<
 	Transport,
 	Option & { color: string; width: number; dash?: number[] }
@@ -70,7 +74,17 @@ export const TRANSPORTS: Record<
 		color: '#9c36b5',
 		width: 3,
 		dash: [4, 1.5, 1, 1.5]
-	}
+	},
+	train: { label: m.transport_train, icon: mdiTrain, color: '#d6336c', width: 4, dash: [3, 0.75] },
+	bicycle: { label: m.transport_bicycle, icon: mdiBicycle, color: '#5c940d', width: 1.5 },
+	walking: {
+		label: m.transport_walking,
+		icon: mdiWalk,
+		color: '#b8860b',
+		width: 2.5,
+		dash: [1, 1.5]
+	},
+	horse: { label: m.transport_horse, icon: mdiHorse, color: '#8d5a2b', width: 2.5, dash: [2, 1] }
 };
 
 export const keys = <K extends string>(record: Record<K, unknown>): K[] =>
@@ -101,10 +115,11 @@ export type StopDraft = {
 	importance: Importance;
 	location: EventLocation | null;
 	transport: Transport | null;
+	photos: MediaItem[];
 };
 
 /** What an event and its stops have in common. */
-export type ContentDraft = Omit<StopDraft, 'key' | 'transport'>;
+export type ContentDraft = Omit<StopDraft, 'key' | 'transport' | 'photos'>;
 
 export type EventDraft = ContentDraft & { stops: StopDraft[] } & Record<MediaField, MediaItem[]>;
 
@@ -122,7 +137,8 @@ const contentDraft = (content: Content | undefined) => ({
 export const stopDraft = (stop?: EventStop): StopDraft => ({
 	...contentDraft(stop),
 	key: crypto.randomUUID(),
-	transport: stop?.transport ?? null
+	transport: stop?.transport ?? null,
+	photos: stop?.photos ?? []
 });
 
 export const eventDraft = (event?: LifeEventInput): EventDraft => ({
@@ -164,9 +180,10 @@ export function draftInput(draft: EventDraft): LifeEventInput {
 	return {
 		...input,
 		location: undefined,
-		stops: draft.stops.map(({ transport, ...stop }, index) => ({
+		stops: draft.stops.map(({ transport, photos, ...stop }, index) => ({
 			...contentInput(stop),
-			...(index > 0 && transport && { transport })
+			...(index > 0 && transport && { transport }),
+			...(photos.length > 0 && { photos })
 		}))
 	};
 }
@@ -182,8 +199,16 @@ export function changesBetween(before: LifeEventInput, after: LifeEventInput): L
 
 export const MEDIA_FIELDS: MediaField[] = ['photos', 'videos', 'audios'];
 
-export const mediaUrls = (event: Partial<Pick<LifeEvent, MediaField>>) =>
-	MEDIA_FIELDS.flatMap((field) => (event[field] ?? []).map(({ url }) => url));
+const stopPhotos = (stops: Pick<EventStop, 'photos'>[] | undefined): MediaItem[] =>
+	(stops ?? []).flatMap((stop) => stop.photos ?? []);
+
+/** Every file of the event, with those of its stops. */
+export const mediaUrls = (event: Pick<LifeEventInput, MediaField | 'stops'>): string[] =>
+	[...MEDIA_FIELDS.flatMap((field) => event[field] ?? []), ...stopPhotos(event.stops)].flatMap(
+		({ url }) => url ?? []
+	);
+
+const has = (items: MediaItem[], item: MediaItem) => items.some(({ url }) => url === item.url);
 
 /** Repeats what was added to and removed from `before` on the list someone else saved meanwhile. */
 export function mergeMedia(
@@ -191,11 +216,40 @@ export function mergeMedia(
 	mine: MediaItem[],
 	theirs: MediaItem[]
 ): MediaItem[] {
-	const has = (items: MediaItem[], item: MediaItem) => items.some(({ url }) => url === item.url);
 	return [
 		...theirs.filter((item) => !has(before, item) || has(mine, item)),
 		...mine.filter((item) => !has(before, item) && !has(theirs, item))
 	];
+}
+
+/**
+ * The draft to save over what someone else stored meanwhile, without losing their files.
+ * Changed stops replace theirs as a whole and cannot be matched to them, so photos they added
+ * to a stop are kept on the event itself.
+ */
+export function mergeDraft(
+	original: LifeEventInput,
+	draft: EventDraft,
+	theirs: LifeEventInput
+): EventDraft {
+	const merged = { ...draft };
+	for (const field of MEDIA_FIELDS) {
+		merged[field] = mergeMedia(original[field] ?? [], draft[field], theirs[field] ?? []);
+	}
+	if (!('stops' in changesBetween(original, draftInput(draft)))) return merged;
+
+	const before = stopPhotos(original.stops);
+	const stored = stopPhotos(theirs.stops);
+	const mine = [...merged.photos, ...stopPhotos(draft.stops)];
+	merged.photos = [
+		...merged.photos,
+		...stored.filter((photo) => !has(before, photo) && !has(mine, photo))
+	];
+	merged.stops = draft.stops.map((stop) => ({
+		...stop,
+		photos: stop.photos.filter((photo) => !has(before, photo) || has(stored, photo))
+	}));
+	return merged;
 }
 
 /** Changes the type. A place that was already picked becomes the first stop of a travel event. */
