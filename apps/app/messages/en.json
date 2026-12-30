@@ -483,5 +483,16 @@
 	"family_relation_great_aunt_uncle": "Great-aunt or great-uncle",
 	"family_relation_cousin": "Cousin",
 	"family_relation_distant": "Distant relative",
-	"family_health_none_in_tree": "None of them are shown in your tree."
+	"family_health_none_in_tree": "None of them are shown in your tree.",
+	"address_line_2": "Floor, door",
+	"aliases": "Nicknames, aliases",
+	"eye_colour": "Eye Colour",
+	"hobbies": "Hobbies",
+	"ideologies": "Worldview",
+	"interests": "Interests",
+	"language_level": "Level",
+	"languages": "Languages",
+	"occupations": "Occupations",
+	"sports": "Sports",
+	"sensitive_field_hint": "Sensitive and optional. Everyone who can see the detailed profile sees it. Only enter it about a living relative with their agreement."
 }

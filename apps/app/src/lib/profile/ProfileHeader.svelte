@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { toIsoDate } from '$lib/date';
 	import type { components } from '$lib/api/api.gen';
 	import { v4 as uuidv4 } from 'uuid';
 	import {
@@ -8,6 +6,7 @@
 		female,
 		intersex,
 		other,
+		unknown,
 		biological_sex,
 		born,
 		died,
@@ -42,41 +41,6 @@
 	/** Uploads a profile picture and resolves with its url. */
 	export let uploadPicture: UploadFn;
 	let new_invite_code: string | undefined;
-
-	let birth_date: HTMLInputElement;
-	let death_date: HTMLInputElement;
-	onMount(() => {
-		if (birth_date) {
-			import('pikaday').then(({ default: Pikaday }) => {
-				const picker = new Pikaday({
-					format: 'YYYY-MM-DD',
-					minDate: new Date(1900, 0, 1),
-					field: birth_date,
-					onSelect: function (date) {
-						birth_date.value = toIsoDate(date);
-						onChange('born', toIsoDate(date));
-					}
-				});
-				// Clean up when component unmounts
-				return () => picker.destroy();
-			});
-		}
-		if (death_date) {
-			import('pikaday').then(({ default: Pikaday }) => {
-				const picker = new Pikaday({
-					format: 'YYYY-MM-DD',
-					minDate: new Date(1900, 0, 1),
-					field: death_date,
-					onSelect: function (date) {
-						death_date.value = toIsoDate(date);
-						onChange('died', toIsoDate(date));
-					}
-				});
-				// Clean up when component unmounts
-				return () => picker.destroy();
-			});
-		}
-	});
 </script>
 
 <div class="flex flex-col gap-6 md:flex-row">
@@ -123,12 +87,19 @@
 			<p>
 				<strong>{born()}: </strong>
 				{#if editorMode}<input
-						type="text"
-						class="pika-single w-full"
+						type="date"
+						max="9999-12-31"
+						class="input input-sm input-bordered w-full"
 						id="birth_date"
-						bind:this={birth_date}
-						placeholder={person.born}
-						onchange={() => onChange('born', birth_date.value)}
+						aria-label={born()}
+						value={person.born ?? ''}
+						onchange={(e) => {
+							// The date of birth cannot be removed, only changed.
+							if (e.currentTarget.value) onChange('born', e.currentTarget.value);
+						}}
+						onblur={(e) => {
+							if (!e.currentTarget.value) e.currentTarget.value = person.born ?? '';
+						}}
 					/>
 				{:else}{person.born ?? '-'}{/if}
 			</p>
@@ -136,12 +107,13 @@
 				<p>
 					<strong>{died()}: </strong>
 					{#if editorMode}<input
-							type="text"
-							class="pika-single w-full"
+							type="date"
+							max="9999-12-31"
+							class="input input-sm input-bordered w-full"
 							id="death_date"
-							placeholder={person.died ?? died()}
-							bind:this={death_date}
-							onchange={() => onChange('died', death_date.value)}
+							aria-label={died()}
+							value={person.died ?? ''}
+							onchange={(e) => onChange('died', e.currentTarget.value || null)}
 						/>{:else}{person.died ?? '-'}{/if}
 				</p>
 			{/if}
@@ -164,6 +136,7 @@
 						<option value="female">{female()} </option>
 						<option value="intersex">{intersex()} </option>
 						<option value="other">{other()} </option>
+						<option value="unknown">{unknown()} </option>
 					</select>
 				{:else}{person.biological_sex
 						? callMessageFunction(person.biological_sex as MessageKeys)
