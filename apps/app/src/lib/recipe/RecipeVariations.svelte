@@ -73,7 +73,7 @@
 	<div class="flex items-center justify-between">
 		<h4 class="text-base font-bold">{variationsLabel()}</h4>
 		{#if !showForm}
-			<button class="btn btn-accent btn-xs" onclick={openForm}>{new_variation()}</button>
+			<button class="btn btn-sm" onclick={openForm}>{new_variation()}</button>
 		{/if}
 	</div>
 
@@ -89,7 +89,7 @@
 			</div>
 			<RecipeFields bind:draft />
 			<div class="flex justify-end gap-2">
-				<button class="btn btn-ghost btn-sm" onclick={() => (showForm = false)}>
+				<button class="btn btn-ghost btn-sm" type="button" onclick={() => (showForm = false)}>
 					{cancel()}
 				</button>
 				<button

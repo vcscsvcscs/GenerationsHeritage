@@ -6,6 +6,7 @@ import { EventStore } from '$lib/events/store.svelte';
 import { FamilyStore } from '$lib/family/store.svelte';
 import { Highlight } from '$lib/health/highlight.svelte';
 import { HealthState } from '$lib/health/state.svelte';
+import { RecipeStore } from '$lib/recipe/store.svelte';
 
 type PersonProperties = components['schemas']['PersonProperties'];
 
@@ -13,6 +14,7 @@ type PersonProperties = components['schemas']['PersonProperties'];
 export class AppState {
 	readonly family: FamilyStore;
 	readonly events = new EventStore();
+	readonly recipes = new RecipeStore();
 	readonly health = new HealthState();
 	readonly highlight = new Highlight();
 

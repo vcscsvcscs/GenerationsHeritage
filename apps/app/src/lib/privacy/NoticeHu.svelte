@@ -187,10 +187,6 @@
 		megnézett területet.
 	</li>
 	<li>
-		A profilkép nélküli személyeknél megjelenő kép a Flaticon szerveréről
-		(cdn-icons-png.flaticon.com) töltődik be, amely látja az IP-címedet.
-	</li>
-	<li>
 		A tartózkodási helyedet csak akkor kérjük le a böngészőtől, ha megnyomod az erre szolgáló
 		gombot, és csak akkor tároljuk, ha elmented egy eseményben.
 	</li>

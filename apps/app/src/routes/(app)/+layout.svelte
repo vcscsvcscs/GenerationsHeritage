@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { mdiBell, mdiCog, mdiEarth, mdiFamilyTree } from '@mdi/js';
+	import { mdiBell, mdiCog, mdiEarth, mdiFamilyTree, mdiSilverwareForkKnife } from '@mdi/js';
 	import { page } from '$app/state';
 	import { setApp, AppState } from '$lib/app/state.svelte';
 	import EventDetails from '$lib/events/EventDetails.svelte';
@@ -14,10 +14,14 @@
 		invites,
 		map as mapLabel,
 		navigation,
+		own_profile,
+		recipes,
 		settings
 	} from '$lib/paraglide/messages';
+	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
 	import PersonModal from '$lib/profile/Modal.svelte';
 	import { applyStoredSettings } from '$lib/settings/applyStored';
+	import logo from '../login/highresolution_icon_no_background_croped.png';
 
 	let { data, children } = $props();
 
@@ -32,8 +36,12 @@
 	const tabs = [
 		{ href: '/', label: family_tree, icon: mdiFamilyTree },
 		{ href: '/map', label: mapLabel, icon: mdiEarth },
+		{ href: '/recipes', label: recipes, icon: mdiSilverwareForkKnife },
 		{ href: '/settings', label: settings, icon: mdiCog }
 	];
+
+	const isCurrent = (href: string) =>
+		path === href || (href !== '/' && path.startsWith(`${href}/`));
 
 	onMount(() => {
 		// Later than the invalidation paraglide starts on mount, which would cancel a language switch.
@@ -44,7 +52,50 @@
 	});
 </script>
 
-<div class="bg-base-200 flex h-dvh flex-col overflow-hidden">
+{#snippet bell()}
+	<span class="indicator">
+		{#if waiting > 0}
+			<span class="indicator-item badge badge-error badge-xs">{waiting}</span>
+		{/if}
+		<Icon path={mdiBell} />
+	</span>
+{/snippet}
+
+<div class="bg-base-200 flex h-dvh flex-col overflow-hidden print:h-auto print:overflow-visible">
+	<header
+		class="navbar bg-base-100 border-base-300 z-10 hidden min-h-14 gap-6 border-b px-4 py-0 lg:flex print:hidden"
+	>
+		<a href="/" class="flex items-center gap-2 font-semibold">
+			<img src={logo} alt="" class="h-9 w-9 rounded-full bg-white object-contain p-0.5" />
+			Generations Heritage
+		</a>
+		<nav aria-label={navigation()} class="flex flex-1 gap-1">
+			{#each tabs as { href, label, icon } (href)}
+				<a
+					{href}
+					aria-current={isCurrent(href) ? 'page' : undefined}
+					class={['btn btn-sm h-9', isCurrent(href) ? 'btn-soft btn-primary' : 'btn-ghost']}
+				>
+					<Icon path={icon} />
+					{label()}
+				</a>
+			{/each}
+		</nav>
+		<button type="button" class="btn btn-ghost btn-sm h-9" onclick={() => (app.showInvites = true)}>
+			{@render bell()}
+			{invites()}
+		</button>
+		<button
+			type="button"
+			class="btn btn-ghost btn-circle btn-sm h-9 w-9"
+			aria-label={own_profile()}
+			title={own_profile()}
+			onclick={() => void app.openProfile(app.userId)}
+		>
+			<PersonAvatar person={app.family.person(app.userId)} size="h-8 w-8 text-xs" />
+		</button>
+	</header>
+
 	<main class="relative min-h-0 flex-1">
 		{#key app.family.revision}
 			{@render children()}
@@ -53,33 +104,21 @@
 
 	<nav
 		aria-label={navigation()}
-		class="bg-base-100 border-base-300 xl:rounded-box z-10 flex justify-around border-t pb-[env(safe-area-inset-bottom)] xl:absolute xl:top-2 xl:left-1/2 xl:-translate-x-1/2 xl:gap-1 xl:border-0 xl:p-1 xl:shadow"
+		class="dock border-base-300 static! z-10 h-auto! shrink-0 border-t pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
 	>
 		{#each tabs as { href, label, icon } (href)}
 			<a
 				{href}
-				aria-current={path === href ? 'page' : undefined}
-				class="xl:rounded-field flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-4 text-xs whitespace-nowrap xl:min-h-9 xl:flex-row xl:gap-2 xl:px-3 xl:text-sm {path ===
-				href
-					? 'text-primary xl:bg-primary xl:text-primary-content font-bold'
-					: 'hover:bg-base-200'}"
+				aria-current={isCurrent(href) ? 'page' : undefined}
+				class={['min-h-14', isCurrent(href) && 'dock-active text-primary font-semibold']}
 			>
 				<Icon path={icon} />
-				{label()}
+				<span class="dock-label">{label()}</span>
 			</a>
 		{/each}
-		<button
-			type="button"
-			class="hover:bg-base-200 xl:rounded-field flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-4 text-xs whitespace-nowrap xl:min-h-9 xl:flex-row xl:gap-2 xl:px-3 xl:text-sm"
-			onclick={() => (app.showInvites = true)}
-		>
-			<span class="indicator">
-				{#if waiting > 0}
-					<span class="indicator-item badge badge-error badge-xs">{waiting}</span>
-				{/if}
-				<Icon path={mdiBell} />
-			</span>
-			{invites()}
+		<button type="button" class="min-h-14" onclick={() => (app.showInvites = true)}>
+			{@render bell()}
+			<span class="dock-label">{invites()}</span>
 		</button>
 	</nav>
 </div>

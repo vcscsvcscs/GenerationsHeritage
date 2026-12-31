@@ -18,7 +18,11 @@ export const createRecipe = (
 	personId: number,
 	recipe: RecipeProperties,
 	relationship?: Schemas['LikesProperties']
-) => call<unknown>(`/api/recipe/person/${personId}`, json('POST', { recipe, relationship }));
+) =>
+	call<{ recipe?: Schemas['Recipe'] }>(
+		`/api/recipe/person/${personId}`,
+		json('POST', { recipe, relationship })
+	);
 
 export const updateRecipe = (id: number, recipe: RecipeProperties) =>
 	call<unknown>(`/api/recipe/${id}`, json('PATCH', recipe));
@@ -32,8 +36,17 @@ export const likeRecipe = (id: number) =>
 		json('POST', { relationship: { like_it: true } })
 	);
 
+/** Only what is sent changes. Rating a recipe also likes it, as the rating is stored on the like. */
+export const rateRecipe = (id: number, rating: number) =>
+	call<Schemas['Likes']>(
+		`/api/recipe/${id}/relationship`,
+		json('POST', { relationship: { like_it: true, rating } })
+	);
+
 export const unlikeRecipe = (id: number) =>
-	call<unknown>(`/api/recipe/${id}/relationship?personId=me`, { method: 'DELETE' });
+	call<{ deleted_recipe?: number }>(`/api/recipe/${id}/relationship?personId=me`, {
+		method: 'DELETE'
+	});
 
 export const getComments = (recipeId: number) =>
 	call<Schemas['RecipeComments']>(`/api/recipe/${recipeId}/comment`);

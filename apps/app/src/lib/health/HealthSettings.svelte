@@ -47,7 +47,7 @@
 	}
 </script>
 
-<section class="card bg-base-100 shadow-sm">
+<section class="card card-border border-base-300 bg-base-100">
 	<div class="card-body gap-3 p-4">
 		<h2 class="card-title text-base">{health()}</h2>
 		{#if app.health.known && app.health.consentAt !== undefined}

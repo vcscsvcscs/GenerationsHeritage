@@ -62,7 +62,7 @@
 				/>
 				{#if editorMode}
 					<button
-						class="btn btn-circle btn-error btn-xs absolute top-1 right-1"
+						class="btn btn-circle btn-neutral btn-xs absolute top-1 right-1"
 						aria-label={remove()}
 						on:click={() => removeItem('photos', index)}>✕</button
 					>
@@ -76,7 +76,7 @@
 				</video>
 				{#if editorMode}
 					<button
-						class="btn btn-circle btn-error btn-xs absolute top-1 right-1"
+						class="btn btn-circle btn-neutral btn-xs absolute top-1 right-1"
 						aria-label={remove()}
 						on:click={() => removeItem('videos', index)}>✕</button
 					>
@@ -90,7 +90,7 @@
 				</audio>
 				{#if editorMode}
 					<button
-						class="btn btn-circle btn-error btn-xs absolute top-1 right-1"
+						class="btn btn-circle btn-neutral btn-xs absolute top-1 right-1"
 						aria-label={remove()}
 						on:click={() => removeItem('audios', index)}>✕</button
 					>
@@ -104,7 +104,7 @@
 	<div class="divider">{uploadLabel()}</div>
 	<div class="grid gap-4" class:grid-cols-3={!photosOnly} class:grid-cols-1={photosOnly}>
 		<button
-			class="btn btn-soft btn-xs"
+			class="btn btn-sm"
 			on:click={() => {
 				uploadModal = true;
 				mediaType = 'photo';
@@ -114,7 +114,7 @@
 		</button>
 		{#if !photosOnly}
 			<button
-				class="btn btn-soft btn-xs"
+				class="btn btn-sm"
 				on:click={() => {
 					uploadModal = true;
 					mediaType = 'video';
@@ -123,7 +123,7 @@
 				{'+ ' + video()}
 			</button>
 			<button
-				class="btn btn-soft btn-xs"
+				class="btn btn-sm"
 				on:click={() => {
 					uploadModal = true;
 					mediaType = 'audio';

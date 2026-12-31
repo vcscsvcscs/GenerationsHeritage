@@ -9,6 +9,7 @@
 		welcome,
 		privacy_policy
 	} from '$lib/paraglide/messages.js';
+	import AuthLayout from './AuthLayout.svelte';
 	import FamilyTree from './highresolution_icon_no_background_croped.png';
 </script>
 
@@ -16,21 +17,22 @@
 	<title>{title({ page: sign_in() })}</title>
 </svelte:head>
 
-<div class="hero bg-base-200 min-h-screen">
-	<div class="hero-content flex flex-col items-center justify-center text-center">
-		<div class="max-w-lg">
+<AuthLayout>
+	<div class="card card-border border-base-300 bg-base-100 mx-auto w-full max-w-md shadow-sm">
+		<div class="card-body items-center gap-4 p-8 text-center">
 			{#if page.url.searchParams.has('deleted')}
-				<div class="alert alert-success alert-soft mt-10" role="status">{account_deleted()}</div>
+				<div class="alert alert-success alert-soft w-full" role="status">{account_deleted()}</div>
 			{/if}
-			<figure class="top-margin-10 px-10 pt-10">
-				<img src={FamilyTree} alt={family_tree()} class="rounded-xl" />
-			</figure>
-			<h1 class="text-3xl font-bold">{welcome()}</h1>
-			<p class="py-6">
-				{site_intro()}
-			</p>
-			<a href="/login/google" class="btn rounded-full border-[#e5e5e5] bg-white text-black">
-				<!-- Google -->
+			<img
+				src={FamilyTree}
+				alt={family_tree()}
+				class="rounded-box h-40 w-auto bg-white p-1 lg:hidden"
+			/>
+			<h1 class="text-2xl font-bold text-balance">
+				<span class="lg:hidden">{welcome()}</span><span class="max-lg:hidden">{sign_in()}</span>
+			</h1>
+			<p class="text-base-content/75 text-pretty lg:hidden">{site_intro()}</p>
+			<a href="/login/google" class="btn btn-lg btn-block bg-base-100 mt-2 text-base">
 				<svg
 					aria-label="Google logo"
 					width="16"
@@ -49,7 +51,9 @@
 				>
 				Google {sign_in()}
 			</a>
-			<p class="mt-6 text-sm"><a class="link" href="/privacy">{privacy_policy()}</a></p>
 		</div>
 	</div>
-</div>
+	<p class="mt-6 text-center text-sm">
+		<a class="link link-hover" href="/privacy">{privacy_policy()}</a>
+	</p>
+</AuthLayout>

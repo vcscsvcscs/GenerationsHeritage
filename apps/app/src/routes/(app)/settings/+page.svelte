@@ -69,18 +69,18 @@
 </svelte:head>
 
 <div class="h-full overflow-y-auto">
-	<div class="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-32 xl:pt-20">
+	<div class="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-32 lg:pt-8">
 		<h1 class="text-2xl font-bold">{settings()}</h1>
 
 		{#if failed}
 			<div class="alert alert-error alert-soft" role="alert">{error_generic()}</div>
 		{/if}
 
-		<section class="card bg-base-100 shadow-sm">
+		<section class="card card-border border-base-300 bg-base-100">
 			<div class="card-body gap-3 p-4">
 				<label class="flex items-center justify-between gap-4">
 					<span class="font-semibold">{language()}</span>
-					<select class="select w-40" value={languageTag()} onchange={changeLanguage}>
+					<select class="select select-sm w-40" value={languageTag()} onchange={changeLanguage}>
 						{#each availableLanguageTags as tag (tag)}
 							<option value={tag} lang={tag}>{languageNames[tag]}</option>
 						{/each}
@@ -93,10 +93,10 @@
 			</div>
 		</section>
 
-		<section class="card bg-base-100 shadow-sm">
+		<section class="card card-border border-base-300 bg-base-100">
 			<div class="card-body gap-3 p-4">
 				<h2 class="card-title text-base">{account()}</h2>
-				<button type="button" class="btn btn-primary" onclick={() => openProfile(app.userId)}>
+				<button type="button" class="btn" onclick={() => openProfile(app.userId)}>
 					{own_profile()}
 				</button>
 				<a class="link" href="/privacy">{privacy_policy()}</a>
@@ -108,7 +108,7 @@
 			</div>
 		</section>
 
-		<section class="card bg-base-100 shadow-sm">
+		<section class="card card-border border-base-300 bg-base-100">
 			<div class="card-body gap-3 p-4">
 				<Admins />
 				<button type="button" class="btn" onclick={() => (showManaged = true)}>
@@ -119,7 +119,7 @@
 
 		<HealthSettings />
 
-		<section class="card bg-base-100 shadow-sm">
+		<section class="card card-border border-base-300 bg-base-100">
 			<div class="card-body gap-2 p-4">
 				<h2 class="card-title text-base">{storage()}</h2>
 				{#if data.storage === null}
@@ -143,14 +143,14 @@
 			</div>
 		</section>
 
-		<section class="card bg-base-100 shadow-sm">
+		<section class="card card-border border-base-300 bg-base-100">
 			<div class="card-body gap-3 p-4">
 				<!-- Preloading would log out already on hover. -->
 				<a class="btn" href="/logout" data-sveltekit-preload-data="off" data-sveltekit-reload>
 					{logout()}
 				</a>
 				<form method="POST" action="?/logoutEverywhere">
-					<button class="btn btn-error w-full">{log_out_everywhere()}</button>
+					<button class="btn btn-outline btn-error w-full">{log_out_everywhere()}</button>
 				</form>
 				<p class="text-sm opacity-70">{log_out_everywhere_note()}</p>
 			</div>
@@ -159,7 +159,7 @@
 		<section class="card bg-base-100 border-error border shadow-sm">
 			<div class="card-body gap-3 p-4">
 				<h2 class="card-title text-base">{danger_zone()}</h2>
-				<button type="button" class="btn btn-error" onclick={() => (deleting = true)}>
+				<button type="button" class="btn btn-outline btn-error" onclick={() => (deleting = true)}>
 					{delete_account()}
 				</button>
 			</div>

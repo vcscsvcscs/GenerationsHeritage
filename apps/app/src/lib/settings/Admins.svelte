@@ -47,7 +47,7 @@
 				<span class="min-w-0 truncate">{personName(admin)}</span>
 				<button
 					type="button"
-					class="btn btn-sm btn-error"
+					class="btn btn-sm btn-ghost text-error"
 					aria-label="{remove()}: {personName(admin)}"
 					onclick={() => drop(admin)}
 				>

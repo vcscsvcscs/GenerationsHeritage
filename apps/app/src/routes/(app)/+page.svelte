@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { mdiAccountGroup, mdiHeartPulse } from '@mdi/js';
+	import { goto } from '$app/navigation';
+	import { localized } from '$lib/localized';
+	import Icon from '$lib/Icon.svelte';
 	import CreateRelationship from '$lib/relationship/Modal.svelte';
 	import { nodeTypes, edgeTypes } from '$lib/graph/model';
 	import { title, family_tree } from '$lib/paraglide/messages.js';
@@ -15,9 +19,12 @@
 
 	import type { components } from '$lib/api/api.gen';
 	import type { NodeMenu } from '$lib/graph/model';
-	import RecipeListModal from '$lib/recipe/RecipeListModal.svelte';
-	import CookbookModal from '$lib/recipe/CookbookModal.svelte';
-	import { cookbook, liked_recipes, relative_needs_owner } from '$lib/paraglide/messages.js';
+	import {
+		managed_profiles,
+		relative_needs_owner,
+		tree_names,
+		tree_names_hint
+	} from '$lib/paraglide/messages.js';
 
 	import { errorMessage } from '$lib/recipe/errors';
 	import { handleNodeClick } from '$lib/graph/node_click';
@@ -25,9 +32,9 @@
 	import { FamilyTree } from '$lib/graph/layout';
 	import { tailwindClassToPixels } from '$lib/tailwindSizeToPx';
 	import { parseFamilyTree } from '$lib/graph/parse_family_tree';
+	import { nameDisplay, restoreNameDisplay, showNamesBelow } from '$lib/graph/nameDisplay.svelte';
 	import { getApp } from '$lib/app/state.svelte';
 	import type { FamilyPerson } from '$lib/family/store.svelte';
-	import HamburgerIcon from '$lib/sidebar/hamburgerIcon.svelte';
 	import FamilyHealthDialog from '$lib/health/FamilyHealthDialog.svelte';
 	import FitHighlight from '$lib/health/FitHighlight.svelte';
 	import HighlightBar from '$lib/health/HighlightBar.svelte';
@@ -35,14 +42,11 @@
 
 	const app = getApp();
 	const { family } = app;
+	onMount(restoreNameDisplay);
 	let selectedRelationship: Edge | undefined = $state(undefined);
 	let openPersonMenu: NodeMenu | undefined = $state(undefined);
 	let createRelationship = $state(false);
 	let adminMenu = $state(false);
-	let recipePersonId: number | null = $state(null);
-	let recipePersonName = $state('');
-	let showCookbook = $state(false);
-	let showLikedRecipes = $state(false);
 	let showFamilyHealth = $state(false);
 
 	let familyTreeDAG = new FamilyTree();
@@ -168,9 +172,8 @@
 				openPersonMenu = undefined;
 			},
 			addRecipe: () => {
-				recipePersonId = Number(node.data.id);
-				recipePersonName = [node.data.first_name, node.data.last_name].filter(Boolean).join(' ');
 				openPersonMenu = undefined;
+				void goto(`${localized('/recipes')}?person=${Number(node.data.id)}`);
 			},
 			id: String(node.data.id),
 			hasLogin: node.data.has_login === true,
@@ -236,6 +239,12 @@
 		openPersonMenu = undefined;
 	};
 
+	/**
+	 * The dialog creates the relationship. Without this the library adds a link of its own, which has
+	 * no type and breaks the layout. Only `false` stops it, although its types do not say so.
+	 */
+	const addNoLink = () => false as unknown as void;
+
 	const handleConnectEnd: OnConnectEnd = (event, connectionState) => {
 		event.preventDefault();
 		const sourceNodeId = connectionState.fromNode?.data.id;
@@ -264,6 +273,7 @@
 		<SvelteFlow
 			bind:nodes
 			bind:edges
+			onbeforeconnect={addNoLink}
 			onconnectend={handleConnectEnd}
 			onedgeclick={({ edge }: { edge: Edge }) => {
 				selectedRelationship = edge;
@@ -286,8 +296,10 @@
 			fitView={savedViewport === undefined}
 			fitViewOptions={{ padding: 0.15 }}
 		>
-			<MiniMap class="!bg-base-300 max-md:hidden" />
-			<Controls class="!bg-base-300" />
+			<MiniMap
+				class="!bg-base-100 border-base-300 rounded-box overflow-hidden border max-md:hidden"
+			/>
+			<Controls class="tree-controls border-base-300 rounded-field overflow-hidden border" />
 			<RememberViewport onLeave={(viewport) => (family.viewport = viewport)} />
 			<FitHighlight />
 			{#if openPersonMenu !== undefined}
@@ -320,9 +332,11 @@
 			createRelationship = false;
 			selectedRelationship = undefined;
 			relationshipStart = null;
+			// The family is loaded again after adding a relationship, so this shows the new one.
+			const current = parseFamilyTree(family);
 			layout = familyTreeDAG.getLayoutedElements(
-				nodes,
-				edges,
+				current.Nodes,
+				current.Edges,
 				tailwindClassToPixels('w-40') || 160,
 				tailwindClassToPixels('h-40') || 160,
 				'TB'
@@ -334,35 +348,6 @@
 		endNode={String(selectedRelationship.target)}
 	/>
 {/if}
-{#if recipePersonId !== null}
-	<RecipeListModal
-		personId={recipePersonId}
-		currentUserId={app.userId}
-		personName={recipePersonName}
-		closeModal={() => {
-			recipePersonId = null;
-			recipePersonName = '';
-		}}
-	/>
-{/if}
-{#if showCookbook}
-	<CookbookModal
-		currentUserId={app.userId}
-		closeModal={() => {
-			showCookbook = false;
-		}}
-	/>
-{/if}
-{#if showLikedRecipes}
-	<RecipeListModal
-		personId={-1}
-		currentUserId={app.userId}
-		useMyRecipes={true}
-		closeModal={() => {
-			showLikedRecipes = false;
-		}}
-	/>
-{/if}
 {#if showFamilyHealth}
 	<FamilyHealthDialog onClose={() => (showFamilyHealth = false)} />
 {/if}
@@ -371,18 +356,6 @@
 		createProfile={() => {
 			createPerson = true;
 			relationshipStart = null;
-		}}
-		createRelationshipAndProfile={(id: number) => {
-			createPerson = true;
-			relationshipStart = id;
-		}}
-		addRelationship={(id: number) => {
-			createRelationship = true;
-			selectedRelationship = {
-				id: 'relationship' + id,
-				source: String(id),
-				target: String(id)
-			};
 		}}
 		closeModal={() => {
 			adminMenu = false;
@@ -393,39 +366,35 @@
 {/if}
 
 <!-- Only the buttons take clicks, the tree behind the gaps stays usable. -->
-<!-- From xl on the tab bar is at the top too, in the middle. -->
-<div
-	class="pointer-events-none absolute top-2 right-2 left-2 flex flex-col items-start gap-2 xl:right-[calc(50%+15rem)]"
->
+<div class="pointer-events-none absolute top-3 right-3 left-3 flex flex-col items-start gap-2">
 	<div class="flex flex-wrap items-center gap-2 *:pointer-events-auto">
-		<HamburgerIcon
-			open_admin_panel={() => {
-				adminMenu = !adminMenu;
-			}}
-		/>
 		<button
-			class="btn btn-sm btn-primary"
-			onclick={() => {
-				showCookbook = !showCookbook;
-			}}
+			class="btn btn-sm bg-base-100 border-base-300 shadow-sm"
+			onclick={() => (adminMenu = true)}
 		>
-			{cookbook()}
-		</button>
-		<button
-			class="btn btn-sm btn-primary"
-			onclick={() => {
-				showLikedRecipes = !showLikedRecipes;
-			}}
-		>
-			{liked_recipes()}
+			<Icon path={mdiAccountGroup} />
+			{managed_profiles()}
 		</button>
 		<button
 			bind:this={familyHealthButton}
-			class="btn btn-sm btn-primary"
+			class="btn btn-sm bg-base-100 border-base-300 shadow-sm"
 			onclick={() => (showFamilyHealth = true)}
 		>
+			<Icon path={mdiHeartPulse} />
 			{family_health()}
 		</button>
+		<label
+			class="btn btn-sm bg-base-100 border-base-300 shadow-sm [@media(hover:none)]:hidden"
+			title={tree_names_hint()}
+		>
+			<input
+				type="checkbox"
+				class="toggle toggle-xs toggle-primary"
+				checked={nameDisplay.below}
+				onchange={(event) => showNamesBelow(event.currentTarget.checked)}
+			/>
+			{tree_names()}
+		</label>
 	</div>
 	<HighlightBar onClear={() => familyHealthButton?.focus()} />
 </div>

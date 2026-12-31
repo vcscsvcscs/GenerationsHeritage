@@ -6,7 +6,9 @@
 	import { mdiCheck } from '@mdi/js';
 	import { getApp } from '$lib/app/state.svelte';
 	import Icon from '$lib/Icon.svelte';
+	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
 	import { family_health_marked } from '$lib/paraglide/messages';
+	import { nameDisplay } from './nameDisplay.svelte';
 	import { isValidConnection } from './connection.js';
 
 	let { data }: { data: NodeProps['data'] & components['schemas']['PersonProperties'] } = $props();
@@ -14,27 +16,39 @@
 	const { highlight } = getApp();
 	const mark = $derived(highlight.of(Number(data.id)));
 
-	const COLORS: Record<string, string> = {
-		female: ' bg-secondary text-secondary-content',
-		male: ' bg-primary text-primary-content',
-		intersex: ' bg-accent text-accent-content'
+	const RINGS: Record<string, string> = {
+		female: 'border-secondary',
+		male: 'border-primary',
+		intersex: 'border-accent'
 	};
-	const nodeColor = $derived(
-		COLORS[String(data.biological_sex)] ?? ' bg-neutral text-neutral-content'
-	);
+	const ring = $derived(RINGS[String(data.biological_sex)] ?? 'border-neutral');
+	const born = $derived(data.born?.slice(0, 4) ?? '');
+	const died = $derived(data.died?.slice(0, 4));
 </script>
+
+{#snippet name()}
+	<h2 class="wrap-anywhere line-clamp-2 leading-tight font-semibold">
+		{data.first_name}
+		{data.middle_name ? data.middle_name : ''}
+		{data.last_name}
+	</h2>
+	<p class="text-sm leading-tight opacity-80">{died ? `${born} – ${died}` : born}</p>
+{/snippet}
 
 <div
 	class={[
-		'card card-compact flex h-40 w-40 flex-col items-center justify-center rounded-full shadow-lg',
-		nodeColor,
+		'group bg-base-100 text-base-content relative h-40 w-40 rounded-full border-4 shadow-md transition-shadow hover:shadow-lg',
+		ring,
 		mark === 'marked' && 'outline-base-content outline-4 outline-offset-4 outline-solid',
 		mark === 'dimmed' && 'opacity-30'
 	]}
 >
+	<div class={['absolute inset-0', !nameDisplay.below && 'group-hover:grayscale']}>
+		<PersonAvatar person={data} size="h-full w-full text-5xl" />
+	</div>
 	{#if mark === 'marked'}
 		<span
-			class="bg-base-content text-base-100 border-base-100 absolute top-0 right-0 z-3 rounded-full border-2 p-1"
+			class="bg-base-content text-base-100 border-base-100 absolute top-0 right-0 z-4 rounded-full border-2 p-1"
 		>
 			<Icon path={mdiCheck} />
 			<span class="sr-only">{family_health_marked()}</span>
@@ -126,28 +140,30 @@
 		isConnectableStart={false}
 	/>
 
-	<div class="avatar mb-2" style="z-index: 2; cursor: pointer;">
-		<div class={'w-24 rounded-full border-0 ring-offset-1' + nodeColor}>
-			<img
-				src={data.profile_picture || 'https://cdn-icons-png.flaticon.com/512/10628/10628885.png'}
-				alt="Picture of {data.last_name} {data.first_name}"
-			/>
-		</div>
-	</div>
+	<!-- Opens the profile. Around it the edge of the picture stays free to draw a relationship from. -->
+	<div class="absolute inset-5 z-2 cursor-pointer rounded-full"></div>
 
-	<div class="px-2 text-center" style="z-index: 2; cursor: pointer;">
-		<h2 class="text-sm leading-tight font-semibold">
-			{data.first_name}
-			{data.middle_name ? data.middle_name : ''}
-			{data.last_name}
-		</h2>
-		<h3 class="text-xs opacity-70">
-			{data.born}{data.death ? ' - ' + data.death : ''}
-		</h3>
-	</div>
+	{#if nameDisplay.below}
+		<!-- On the link to the children, which starts right below the picture. -->
+		<div
+			class="bg-base-100 border-base-300 rounded-field absolute top-[calc(100%-1.25rem)] left-1/2 z-3 w-max max-w-44 -translate-x-1/2 cursor-pointer border px-2.5 py-0.5 text-center shadow-sm"
+		>
+			{@render name()}
+		</div>
+	{:else}
+		<div
+			class="name-overlay pointer-events-none absolute inset-0 z-3 flex flex-col items-center justify-center rounded-full bg-black/50 p-4 text-center text-white opacity-0 transition-opacity group-hover:opacity-100"
+		>
+			{@render name()}
+		</div>
+	{/if}
 </div>
 
 <style>
+	/* The flow puts the keyboard focus on its own element around this one. */
+	:global(.svelte-flow__node:focus-visible) .name-overlay {
+		opacity: 1;
+	}
 	:global(div.customHandle) {
 		width: 100%;
 		height: 100%;
