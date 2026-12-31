@@ -171,7 +171,7 @@ func LifeEventsTest(uri string, client *http.Client) func(t *testing.T) {
 
 func testTravelRoundTrip(t *testing.T, f *family) {
 	event := map[string]any{
-		keyType: "travel", "importance": "very_important", keyFrom: "1987-07", keyTo: "1987-08-02",
+		keyType: travelType, "importance": "very_important", keyFrom: "1987-07", keyTo: "1987-08-02",
 		keyDescription: "Around the world", keyLocation: map[string]any{keyLat: 47.4979123, keyLng: 179.123456789, keyDescription: "Home"},
 		keyStops: []any{
 			map[string]any{keyDescription: "Rome", keyLocation: map[string]any{keyLat: 41.9, keyLng: 12.5}},
@@ -223,7 +223,7 @@ func testEditing(t *testing.T, f *family) {
 
 	stops := []any{map[string]any{keyDescription: "First"}}
 	f.edit(t, event.Id, f.me, 3, http.StatusBadRequest, map[string]any{keyStops: stops}, nil)
-	f.edit(t, event.Id, f.me, 3, http.StatusOK, map[string]any{keyType: "travel", keyStops: stops}, &edited)
+	f.edit(t, event.Id, f.me, 3, http.StatusOK, map[string]any{keyType: travelType, keyStops: stops}, &edited)
 	f.edit(t, event.Id, f.me, edited.Version, http.StatusBadRequest, map[string]any{keyType: holiday}, nil)
 	f.edit(t, event.Id, f.me, edited.Version, http.StatusOK, map[string]any{keyType: holiday, keyStops: nil}, nil)
 	require.Nil(t, f.getEvent(t, event.Id, f.me).Stops)

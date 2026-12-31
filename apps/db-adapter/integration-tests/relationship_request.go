@@ -144,13 +144,14 @@ func testEventMedia(t *testing.T, f *family) {
 	require.Nil(t, f.getEvent(t, event.Id, f.me).Photos)
 
 	travel := func(photo map[string]any) map[string]any {
-		return map[string]any{keyType: "travel", keyStops: []any{
+		return map[string]any{keyType: travelType, keyStops: []any{
 			map[string]any{keyDescription: "Station"},
 			map[string]any{"transport": "train", keyPhotos: []any{photo}},
 		}}
 	}
-	f.edit(t, event.Id, f.me, 4, http.StatusBadRequest, travel(elsewhere), nil)
-	f.edit(t, event.Id, f.me, 4, http.StatusOK, travel(photo), nil)
+	version := f.getEvent(t, event.Id, f.me).Version
+	f.edit(t, event.Id, f.me, version, http.StatusBadRequest, travel(elsewhere), nil)
+	f.edit(t, event.Id, f.me, version, http.StatusOK, travel(photo), nil)
 
 	stops := *f.getEvent(t, event.Id, f.me).Stops
 	require.Nil(t, stops[0].Photos)
