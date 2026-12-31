@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { upstream, sessions } = vi.hoisted(() => ({
+const { upstream, sessions, endAllConnections } = vi.hoisted(() => ({
 	upstream: vi.fn(),
+	endAllConnections: vi.fn(),
 	sessions: {
 		invalidateSession: vi.fn(),
 		invalidateUserSessions: vi.fn(),
@@ -10,6 +11,7 @@ const { upstream, sessions } = vi.hoisted(() => ({
 }));
 vi.mock('$lib/api/client', () => ({ client: { DELETE: upstream } }));
 vi.mock('$lib/server/session', () => sessions);
+vi.mock('$lib/server/mcp/connections', () => ({ endAllConnections }));
 
 import { DELETE } from './+server';
 
@@ -53,11 +55,24 @@ describe('DELETE /api/account', () => {
 		expect(del).toHaveBeenCalledTimes(3);
 		expect(sessions.invalidateSession).toHaveBeenCalledWith('7:a', 'kv');
 		expect(sessions.invalidateUserSessions).toHaveBeenCalledWith(7, 'kv');
+		expect(endAllConnections).toHaveBeenCalledWith(expect.anything(), 7);
 		expect(sessions.deleteSessionTokenCookie).toHaveBeenCalled();
 		const order = [upstream, sessions.invalidateUserSessions, list].map(
 			(mock) => mock.mock.invocationCallOrder[0]
 		);
 		expect(order).toEqual([...order].sort((a, b) => a - b));
+	});
+
+	it('disconnects the apps even when the sessions cannot be ended, and the other way round', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		deleted();
+		sessions.invalidateUserSessions.mockRejectedValueOnce(new Error('kv down'));
+		expect((await run()).status).toBe(204);
+		expect(endAllConnections).toHaveBeenCalledTimes(1);
+
+		endAllConnections.mockRejectedValueOnce(new Error('kv down'));
+		expect((await run()).status).toBe(204);
+		expect(sessions.deleteSessionTokenCookie).toHaveBeenCalledTimes(2);
 	});
 
 	it('still logs out when the media or the sessions cannot be cleaned up', async () => {

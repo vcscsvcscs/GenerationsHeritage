@@ -9,6 +9,7 @@ const { GET } = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock('$lib/api/client', () => ({ client: { GET } }));
 vi.mock('cloudflare:workers', () => ({ WorkerEntrypoint: class {} }));
 
+import { endAllConnections, endConnection, listConnections } from '$lib/server/mcp/connections';
 import { mcpHandle } from '$lib/server/mcp/handle';
 import { actions, load } from './+page.server';
 
@@ -89,13 +90,14 @@ const open = (browser: Browser, path = consentPath()) =>
 	load(pageEvent(browser, path) as never) as Promise<Page>;
 
 /** What was thrown, a redirect, or returned, a failure. */
-const answer = (browser: Browser, page: Page, decision: string) =>
+const answer = (browser: Browser, page: Page, decision: string, more = {}) =>
 	Promise.resolve(
 		actions.default(
 			pageEvent(browser, consentPath(), {
 				handle: page.handle,
 				user: String(page.me.id),
-				decision
+				decision,
+				...more
 			}) as never
 		)
 	).then(
@@ -246,5 +248,85 @@ describe('answering', () => {
 		expect(await answer({ ...browser, userId: null }, page, 'allow')).toMatchObject({
 			location: '/en/login'
 		});
+	});
+});
+
+describe('a connection', () => {
+	async function connect(userId: number, more: object = {}) {
+		const browser = makeBrowser(userId);
+		const { location } = await answer(browser, await open(browser), 'allow', more);
+		const token = await call('/oauth/token', {
+			body: new URLSearchParams({
+				grant_type: 'authorization_code',
+				code: new URL(location).searchParams.get('code')!,
+				redirect_uri: CALLBACK,
+				client_id: clientId,
+				code_verifier: verifier
+			})
+		});
+		return (await token.json()) as { access_token: string; refresh_token: string; scope: string };
+	}
+	const rpc = (access_token: string, method = 'tools/list', params = {}) =>
+		call(
+			'/mcp',
+			json({ jsonrpc: '2.0', id: 1, method, params }, { Authorization: `Bearer ${access_token}` })
+		);
+	const list = (userId: number) => listConnections(platform as never, userId);
+
+	it('may only change things if the box was ticked', async () => {
+		const reading = await connect(7);
+		expect(reading.scope).toBe('family:read');
+		expect(await (await rpc(reading.access_token)).text()).not.toContain('add_relative');
+
+		const writing = await connect(7, { write: 'on' });
+		expect(writing.scope).toBe('family:read family:write');
+		expect(await (await rpc(writing.access_token)).text()).toContain('add_relative');
+	});
+
+	it('is listed for its own user only', async () => {
+		await connect(7);
+		await connect(8, { write: 'on' });
+		expect(await list(7)).toEqual([
+			{
+				id: expect.any(String),
+				name: 'Test app',
+				domain: null,
+				onThisDevice: false,
+				connectedAt: expect.any(Number),
+				endsAt: expect.any(Number),
+				canWrite: false
+			}
+		]);
+		const [{ connectedAt, endsAt }] = (await list(7))!;
+		expect((endsAt! - connectedAt) / 86400).toBeCloseTo(30, 1);
+		expect(await list(8)).toMatchObject([{ canWrite: true }]);
+	});
+
+	it('ends when it is disconnected, for new and old tokens, but not by someone else', async () => {
+		const { access_token, refresh_token } = await connect(7);
+		const [{ id }] = (await list(7))!;
+
+		await endConnection(platform as never, 8, id);
+		expect((await rpc(access_token)).status).toBe(200);
+
+		await endConnection(platform as never, 7, id);
+		expect((await rpc(access_token)).status).toBe(401);
+		const refreshed = await call('/oauth/token', {
+			body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token, client_id: clientId })
+		});
+		expect(refreshed.status).toBe(400);
+		expect(await list(7)).toEqual([]);
+	});
+
+	it('ends with all others of the user, also while the MCP server is turned off', async () => {
+		const mine = await connect(7);
+		const other = await connect(8);
+		const { env } = platform as { env: Record<string, unknown> };
+		env.MCP_ENABLED = 'false';
+		expect(await list(7)).toBeNull();
+		await endAllConnections(platform as never, 7);
+		env.MCP_ENABLED = 'true';
+		expect((await rpc(mine.access_token)).status).toBe(401);
+		expect((await rpc(other.access_token)).status).toBe(200);
 	});
 });

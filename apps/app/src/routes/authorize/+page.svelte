@@ -3,6 +3,8 @@
 		connect_account,
 		connect_allow,
 		connect_can_read,
+		connect_can_write,
+		connect_can_write_note,
 		connect_cannot,
 		connect_destination,
 		connect_ends,
@@ -65,6 +67,13 @@
 				<form method="POST" class="flex flex-col gap-2">
 					<input type="hidden" name="handle" value={data.handle} />
 					<input type="hidden" name="user" value={data.me.id} />
+					<label class="border-base-300 rounded-box flex gap-3 border p-3 text-sm">
+						<input type="checkbox" name="write" class="checkbox checkbox-sm" autocomplete="off" />
+						<span>
+							<span class="font-semibold">{connect_can_write()}</span><br />
+							{connect_can_write_note()}
+						</span>
+					</label>
 					<button class="btn btn-primary" name="decision" value="allow">{connect_allow()}</button>
 					<button class="btn" name="decision" value="deny">{deny()}</button>
 				</form>

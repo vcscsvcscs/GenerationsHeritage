@@ -9,9 +9,9 @@ Branch: `feature/mcp-server`, from `origin/main` (`dafbad6`).
 | 0. Spike | Done | Connected from Claude on the web, with made-up data. The new flag can only be checked in production, in phase 4. See section 12 |
 | 1. Connecting an account | Done, except the namespaces | Tried locally. The two `OAUTH_KV` namespaces are still missing (section 8). Without them everything stays off. See section 13 |
 | 2. Reading | Done | Tried with two made-up accounts and a stand-in for the db-adapter, not yet with a real one. See section 14 |
-| 3. Settings and privacy notice | Not started | |
-| 4. Release of the read-only version | Not started | |
-| 5. Writing | Not started | |
+| 3. Settings and privacy notice | Done, except the owner's review | Notice `2027-01-01` asks everyone again. See section 15 |
+| 4. Release | Prepared | The registration gap is closed, and production is set up in `wrangler.jsonc` and `deploy/README.md`. It stays off until the owner adds `OAUTH_KV` (section 8), and then has to be tried in production |
+| 5. Writing | Done, not tried with a real client | Released together with reading, but only for those who tick the box. See section 16 |
 
 One or more commits per phase. Each phase is reviewed before the next one starts.
 Where the text below disagrees with the notes in this table, the table is right.
@@ -145,8 +145,9 @@ Rules for all of them:
 - **Limits.** A Cloudflare rate limit on `/mcp` and `/oauth/*`. A tool makes a handful of backend calls at most: the
   free plan allows 50 outgoing requests for each incoming one, and KV may count too.
 - **Logs** hold the name of the tool, the user id, status and duration. Never arguments or results.
-- **Known gap:** registration trusts the Google id sent by the form (see `health-records.md`). It is older than this
-  plan, but connecting clients makes an account worth more. Fix it before phase 4.
+- **Registration** used to trust the Google id sent by the form (see `health-records.md`). It now takes it from the
+  login with Google, kept on the server for 30 minutes.
+- **After restoring a backup** the `OAUTH_KV` namespace has to be cleared like `GH_SESSIONS`, as ids can change owners.
 
 ## 7. Phases
 
@@ -217,6 +218,8 @@ Done when: "add my grandfather's brother, born 1931" works from Claude, and appe
   `npx wrangler kv namespace create OAUTH_KV`, once for preview and once for production.
 - Add the rate limit in the Cloudflare dashboard.
 - Read the changed privacy notice, ideally with someone who knows data protection law.
+- After deploying, go through the checks in `deploy/README.md`, log in with Google as someone new and as someone known,
+  and try Claude on the web, on a phone, and Claude Code.
 
 No change is needed in the Google console for production: Google still only sees the app's own login. A preview
 deployment has another address, so logging in there needs that address added to the Google client.
@@ -294,3 +297,26 @@ Also seen:
   questions were asked by hand with the tools, not by another model, so wrong choices of a tool can still turn up.
 - **Still open:** the same with the real db-adapter and Memgraph. Docker did not start on the computer used. The stand-in
   follows `visible_people.cypher` and `get_close_family_member.cypher`, but it is a copy of the rules, not the rules.
+
+## 15. Findings of phase 3 and 4
+
+- The store lists a new connection only after up to a minute, and shows an ended one for as long. The settings page
+  hides an ended one at once and explains the rest.
+- "Log out everywhere" ends the connections first, and logs nobody out if that fails. Otherwise a connection could
+  survive without anyone noticing. After deleting an account a leftover connection reads nothing, as every tool first
+  asks for the settings of the account, which are gone.
+- Connections can also be ended while the MCP server is turned off, so that none comes back with it.
+- `vars` and namespaces of previews are not set: each preview has another address.
+
+## 16. Findings of phase 5
+
+- Clients only ask for `family:read`, as that is what the server tells them to. The box for writing is offered to all of
+  them, and the token gets what was ticked. Without the box the writing tools do not exist for a client.
+- `update_life_event` leaves places, stops and files to the app. The tools round coordinates and leave out photos, so
+  writing them back would lose something. For the same reason a text that was cut when reading it is refused.
+- People and recipes have no version, unlike life events. Two changes at the same moment can overwrite each other, as in
+  the app. The answer always holds the values before.
+- `add_relative` needs a full date of birth, as the app does. The tool tells the model to ask, not to make one up.
+- After an unexpected failure the answer says that it is not known whether it was saved, so that nothing is added twice.
+- **Still open:** what clients do with a comment that tells the model to change something. The tools and instructions
+  tell it to ignore such texts, but only trying a real client shows whether it does.

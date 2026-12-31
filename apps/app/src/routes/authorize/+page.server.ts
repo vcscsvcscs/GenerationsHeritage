@@ -11,6 +11,8 @@ import { languageTag } from '$lib/paraglide/runtime';
 import { mcpEnv } from '$lib/server/mcp/paths';
 import { userHeader } from '$lib/server/proxy';
 import { rememberConsentPage } from '$lib/server/returnTo';
+import type { ConsentDescription } from '@cloudflare/workers-oauth-provider';
+import type { ClientInfo } from '$lib/server/mcp/connections';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -20,6 +22,12 @@ export const csr = false;
 /** Apps choose their name themselves, and a long one could look like a text of this page. */
 const MAX_NAME_LENGTH = 60;
 
+const clientInfo = (app: ConsentDescription): ClientInfo => ({
+	name: app.clientName.slice(0, MAX_NAME_LENGTH),
+	domain: app.clientDomain ?? null,
+	onThisDevice: app.redirectIsLoopback
+});
+
 async function start(event: RequestEvent) {
 	const env = mcpEnv(event.platform);
 	if (!env) error(404, 'Not Found');
@@ -27,10 +35,11 @@ async function start(event: RequestEvent) {
 		rememberConsentPage(event);
 		redirect(303, i18n.resolveRoute('/login', languageTag()));
 	}
-	const { oauthServers, READ_SCOPE } = await import('$lib/server/mcp/oauth');
+	const { oauthServers, READ_SCOPE, WRITE_SCOPE } = await import('$lib/server/mcp/oauth');
 	return {
 		oauth: oauthServers(env.APP_ORIGIN).authorization.getOAuthApi(env),
-		scope: [READ_SCOPE],
+		READ_SCOPE,
+		WRITE_SCOPE,
 		userId: event.locals.session.userId
 	};
 }
@@ -91,12 +100,7 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		handle: consent.handle,
-		app: {
-			name: app.clientName.slice(0, MAX_NAME_LENGTH),
-			domain: app.clientDomain ?? null,
-			redirectHost: app.redirectHost,
-			onThisDevice: app.redirectIsLoopback
-		},
+		app: { ...clientInfo(app), redirectHost: app.redirectHost },
 		me: {
 			id: userId,
 			first_name: me.data?.Props?.first_name,
@@ -107,7 +111,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	default: async (event) => {
-		const { oauth, scope, userId } = await start(event);
+		const { oauth, READ_SCOPE, WRITE_SCOPE, userId } = await start(event);
 		const form = await event.request.formData();
 		const handle = String(form.get('handle'));
 		// Someone else may have logged in since the page was opened.
@@ -116,11 +120,12 @@ export const actions: Actions = {
 		const answered = await explainErrors(async () => {
 			if (form.get('decision') !== 'allow') return oauth.denyConsent(event.request, handle);
 
+			const scope = form.get('write') === 'on' ? [READ_SCOPE, WRITE_SCOPE] : [READ_SCOPE];
 			const { request, headers } = await oauth.approveConsent(event.request, handle, { scope });
 			const { redirectTo } = await oauth.completeAuthorization({
 				request,
 				userId: String(userId),
-				metadata: {},
+				metadata: clientInfo(await oauth.describeConsent(request)),
 				scope: request.scope,
 				props: { userId }
 			});

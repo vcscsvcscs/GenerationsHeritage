@@ -1,4 +1,5 @@
 import { client } from '$lib/api/client';
+import { endAllConnections } from '$lib/server/mcp/connections';
 import { cleanupMediaAfterHardDelete } from '$lib/server/media';
 import { jsonResponse, toResponse, userHeader, withSession } from '$lib/server/proxy';
 import {
@@ -8,7 +9,7 @@ import {
 } from '$lib/server/session';
 import type { RequestEvent } from './$types';
 
-/** Deletes the account, logs out everywhere, then deletes the media. */
+/** Deletes the account, logs out everywhere, disconnects the apps, then deletes the media. */
 export const DELETE = withSession<RequestEvent>(async (event, userId) => {
 	const sessions = event.platform?.env?.GH_SESSIONS;
 	if (!sessions) return jsonResponse({ msg: 'Server configuration error' }, 500);
@@ -28,6 +29,12 @@ export const DELETE = withSession<RequestEvent>(async (event, userId) => {
 	} catch (error) {
 		// The account is gone either way.
 		console.error('Could not end the sessions of a deleted account', error);
+	}
+	try {
+		await endAllConnections(event.platform, userId);
+	} catch (error) {
+		// They read nothing without the account, and end on their own.
+		console.error('Could not end the connections of a deleted account', error);
 	}
 	deleteSessionTokenCookie(event);
 

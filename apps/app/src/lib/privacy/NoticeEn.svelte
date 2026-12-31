@@ -162,6 +162,43 @@
 	</li>
 </ul>
 
+<h2>Connecting AI apps</h2>
+<p>
+	You can connect an app such as Claude to your account, so that it can answer questions about your
+	family. This is voluntary: nothing is sent to such an app unless someone connects one.
+</p>
+<ul>
+	<li>
+		<strong>What it gets:</strong> what it looks up while you use it, out of what you can see in the
+		app. That includes data about your relatives, who are not asked: names, dates and places, relationships,
+		occupations and interests, notes, life events, recipes and comments. In the same way, relatives who
+		can see your data can let their own app read it.
+	</li>
+	<li>
+		<strong>What it never gets:</strong> health records, email addresses, phone numbers, street addresses,
+		the fields for religion, baptism, worldview, blood type, height, weight and skin colour, and the
+		files themselves (only how many there are). What someone wrote about these into a free text can still
+		reach it.
+	</li>
+	<li>
+		<strong>Where it goes:</strong> to the provider of the app you connect, which may be outside the
+		EU. From then on its own terms and privacy notice apply, and we cannot get the data back from there.
+		Please consider your relatives before connecting one.
+	</li>
+	<li>
+		<strong>Changing things:</strong> only if you allow it separately when connecting. The app can then
+		add and change relatives, life events, recipes and comments in your name, wherever you could do so.
+		It can delete nothing.
+	</li>
+	<li>
+		<strong>How long:</strong> a connection ends after 30 days, or when you disconnect it in the settings,
+		log out everywhere or delete your account. This can take about a minute. Until then Cloudflare stores
+		the name of the app, when you connected it and what it may do, and its access keys in a form that
+		cannot be read back. The logs hold which kind of question was asked for which account, but not its
+		content.
+	</li>
+</ul>
+
 <h2>Where it is stored and who else is involved</h2>
 <ul>
 	<li>The database runs on a server we operate. It is reached through a Cloudflare tunnel.</li>
@@ -223,6 +260,14 @@
 	<li>
 		<code>google_oauth_state</code>, <code>google_code_verifier</code> and
 		<code>already_loaded</code>: used while signing in, for 10 minutes.
+	</li>
+	<li>
+		<code>registration</code>: connects the registration form with your Google login, for 30
+		minutes.
+	</li>
+	<li>
+		<code>return_to</code> (30 minutes) and one starting with <code>__Host-oauth-</code> (10 minutes):
+		used while you connect an app.
 	</li>
 	<li>
 		The browser's own storage keeps your theme, that you closed the cookie note and, until you close
