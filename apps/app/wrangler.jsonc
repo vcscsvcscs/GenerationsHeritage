@@ -39,13 +39,13 @@
 	 * Environment Variables
 	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
 	 */
-	// The settings above are for previews and local use. Production does not inherit any of them.
+	// The settings above are for previews and local use. Production only inherits the
+	// compatibility settings and the placement.
 	// GOOGLE_*, DB_ADAPTER and CF_ACCESS_* are not listed, the build puts them into the app ($env/static/private).
 	"env": {
 		"production": {
-			// The MCP server stays off without a namespace with the binding OAUTH_KV in the list below. Remove
-			// compatibility_flags when adding it, so that the ones above apply. See deploy/README.md.
-			"compatibility_flags": ["nodejs_compat"],
+			// The MCP server needs these, the OAUTH_KV namespace and the compatibility_flags above.
+			// See deploy/README.md.
 			"vars": {
 				"MCP_ENABLED": "true",
 				"APP_ORIGIN": "https://csalad.varghacsongor.hu"
@@ -54,6 +54,10 @@
 				{
 					"id": "4cedee65c36d49d7afc654bcc798d169",
 					"binding": "GH_SESSIONS"
+				},
+				{
+					"id": "88e2f0592b9049f598b3b932110a1447",
+					"binding": "OAUTH_KV"
 				}
 			],
 			"r2_buckets": [
