@@ -55,6 +55,44 @@ An older `compose.yaml` used `ON_DISK_TRANSACTIONAL`, where new people could rep
 The database now starts empty in `/data/memgraph/lib/memgraph/in-memory`. The old files stay next to it, but their
 content is not carried over.
 
+## Connecting AI apps (MCP)
+
+The web app has an MCP server at `/mcp`, so that people can ask Claude about their family. It runs on Cloudflare with
+the rest of the app, and nothing on this server changes for it. It stays off until its store exists.
+
+**Turning it on**, from `apps/app`:
+
+1. Read the section "Connecting AI apps" of the privacy notice. Everyone has to accept the changed notice once.
+2. Create the store:
+
+   ```bash
+   npx wrangler kv namespace create OAUTH_KV
+   ```
+
+3. Add it to `kv_namespaces` under `env.production` in `wrangler.jsonc`, with the id the command printed:
+
+   ```jsonc
+   { "id": "<id>", "binding": "OAUTH_KV" }
+   ```
+
+   `APP_ORIGIN` there has to be the address people use, without a slash at the end.
+4. In the Cloudflare dashboard, under Security > WAF > Rate limiting rules, limit `/mcp` and paths starting with
+   `/oauth/` by IP address. Many people share the addresses of Claude, so start generously, such as 300 requests in a
+   minute for each address.
+5. Deploy, then check:
+   - The family tree still loads. If it does not, remove `global_fetch_strictly_public` from `wrangler.jsonc`.
+   - `https://<address>/.well-known/oauth-authorization-server` answers with JSON. If Cloudflare shows a challenge
+     instead, make an exception from bot protection for `/mcp`, `/oauth/*` and `/.well-known/*`.
+   - Connecting from Claude works: Settings > Connectors > Add custom connector, with `https://<address>/mcp`.
+
+**Turning it off:** set `MCP_ENABLED` to `"false"` and deploy. Connections made before work again when it is turned
+back on, unless they are ended too.
+
+**Ending every connection:** delete the keys of the `OAUTH_KV` namespace. Everyone has to connect again. It can take a
+minute until the last one stops working.
+
+Previews keep it off, as each has another address.
+
 ## Backup
 
 Memgraph writes a full snapshot every day. `memgraph-backup` copies the newest one to R2 once per ISO week, so a
@@ -85,7 +123,7 @@ docker compose up -d
 ```
 
 People registered after the backup was made lose their ids to whoever registers next, so clear the `GH_SESSIONS`
-KV namespace after a restore, or their sessions would open someone else's account.
+and `OAUTH_KV` KV namespaces after a restore, or their sessions and connected apps would open someone else's account.
 
 The ids of people stay the same, which matters because the photos are stored under them. That is also why the
 backup is a snapshot: importing a `DUMP DATABASE` export gives everyone a new id.
