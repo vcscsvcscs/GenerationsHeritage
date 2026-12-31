@@ -169,12 +169,7 @@
 				? () => Promise.reject(new Error('missing person id'))
 				: (file, onProgress, signal) => uploadFile(file, 'profile_picture', onProgress, signal)}
 		/>
-		<OtherDetails
-			person={view}
-			{editorMode}
-			showEmpty={loaded === true && !restricted}
-			onChange={handleDraftPersonChange}
-		/>
+		<OtherDetails person={view} {editorMode} onChange={handleDraftPersonChange} />
 		<MediaGallery
 			photos={view.photos}
 			videos={view.videos}

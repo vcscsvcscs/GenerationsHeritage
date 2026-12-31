@@ -175,10 +175,6 @@
 		you look at.
 	</li>
 	<li>
-		The picture shown for people without a profile picture is loaded from Flaticon
-		(cdn-icons-png.flaticon.com), which sees your IP address.
-	</li>
-	<li>
 		Your location is asked from the browser only when you press the button for it, and is stored
 		only if you save it in an event.
 	</li>

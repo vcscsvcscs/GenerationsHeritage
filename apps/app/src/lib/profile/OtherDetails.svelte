@@ -27,8 +27,6 @@
 	export let person: Person;
 	export let editorMode = false;
 	export let onChange: OnChange;
-	/** Also lists what is not filled in. Not for a profile that did not come as a whole. */
-	export let showEmpty = false;
 
 	const isGroupFilled = (group: Group, person: Person) =>
 		FIELDS.some((field) => field.group === group && fieldText(field, person)) ||
@@ -36,7 +34,7 @@
 		(group === 'places' && !!residenceText(person.residence)) ||
 		(group === 'work' && !!languagesText(person.languages));
 	$: groups = (Object.entries(GROUPS) as [Group, () => string][]).filter(
-		([group]) => editorMode || showEmpty || isGroupFilled(group, person)
+		([group]) => editorMode || isGroupFilled(group, person)
 	);
 
 	/** Notes are edited immutably: the objects are shared with the stored person. */
@@ -49,10 +47,10 @@
 </script>
 
 {#snippet value(label: string, text: string)}
-	{#if text || showEmpty}
+	{#if text}
 		<div>
 			<dt class="text-base-content/70 text-sm">{label}</dt>
-			<dd class={['wrap-anywhere', !text && 'text-base-content/60']}>{text || '–'}</dd>
+			<dd class="wrap-anywhere">{text}</dd>
 		</div>
 	{/if}
 {/snippet}
