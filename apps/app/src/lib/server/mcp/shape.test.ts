@@ -167,7 +167,7 @@ describe('nothing but the listed fields leaves the app', () => {
 		).toEqual(
 			under(
 				'events.',
-				`id type importance from to description comment_count
+				`id version type importance from to description comment_count
 				location.lat location.lng location.description
 				stops.type stops.importance stops.from stops.to stops.description stops.transport
 				stops.location.lat stops.location.lng stops.location.description

@@ -98,7 +98,7 @@ const place = (location: Schemas['EventLocation'] | undefined) =>
 
 export function lifeEvent(event: Schemas['LifeEvent']) {
 	return known({
-		...pick(event, ['id', 'type', 'importance', 'from', 'to', 'description']),
+		...pick(event, ['id', 'version', 'type', 'importance', 'from', 'to', 'description']),
 		place: place(event.location),
 		stops: event.stops?.map((stop) =>
 			known({

@@ -5,11 +5,7 @@ import { byDate, overlaps } from '$lib/events/dates';
 import { userHeader } from '$lib/server/proxy';
 import { lifeEvent } from '../shape';
 import { addReadingTool, page, read, type Viewer } from '../tool';
-import { offset, personId } from './inputs';
-
-const date = z
-	.string()
-	.regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, 'YYYY, YYYY-MM or YYYY-MM-DD');
+import { eventDate, offset, personId } from './inputs';
 
 export function addEventTools(server: McpServer, viewer: Viewer): void {
 	const { userId } = viewer;
@@ -25,10 +21,12 @@ export function addEventTools(server: McpServer, viewer: Viewer): void {
 			input: z.object({
 				person_ids: z.array(personId).min(1).max(20).describe('Ids from whoami or find_people.'),
 				types: z.array(z.enum(['work_study', 'holiday', 'personal', 'travel'])).optional(),
-				from: date
+				from: eventDate
 					.optional()
 					.describe('Only events at or after this: YYYY, YYYY-MM or YYYY-MM-DD.'),
-				to: date.optional().describe('Only events at or before this: YYYY, YYYY-MM or YYYY-MM-DD.'),
+				to: eventDate
+					.optional()
+					.describe('Only events at or before this: YYYY, YYYY-MM or YYYY-MM-DD.'),
 				offset
 			})
 		},

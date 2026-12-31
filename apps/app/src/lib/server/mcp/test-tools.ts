@@ -15,12 +15,15 @@ const respond = (method: string) => async (path: string, request: Request) => {
 	const answer = answers[endpoint];
 	if (answer instanceof Error) throw answer;
 	return typeof answer === 'number'
-		? { error: { msg: 'internal detail' }, response: new Response(null, { status: answer }) }
+		? {
+				error: { msg: `internal detail ${answer}` },
+				response: new Response(null, { status: answer })
+			}
 		: { data: answer, response: new Response(null, { status: answer === undefined ? 500 : 200 }) };
 };
 
 /** Stands in for $lib/api/client. */
-export const client = { GET: respond('GET'), POST: respond('POST') };
+export const client = { GET: respond('GET'), POST: respond('POST'), PATCH: respond('PATCH') };
 
 export function resetAnswers(): void {
 	for (const key of Object.keys(answers)) delete answers[key];
@@ -30,7 +33,7 @@ export function resetAnswers(): void {
 
 const USER = 7;
 
-async function rpc(method: string, params: object) {
+async function rpc(method: string, params: object, canWrite: boolean) {
 	const { serveMcp } = await import('./server');
 	const response = await serveMcp(
 		new Request('https://app.example/mcp', {
@@ -41,17 +44,17 @@ async function rpc(method: string, params: object) {
 			},
 			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
 		}),
-		{ userId: USER, origin: 'https://app.example' },
+		{ userId: USER, origin: 'https://app.example', canWrite },
 		{ token: 't', scope: ['family:read'] } as never
 	);
 	const text = await response.text();
 	return JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text).result;
 }
 
-export const listTools = async () => (await rpc('tools/list', {})).tools;
+export const listTools = async (canWrite = false) => (await rpc('tools/list', {}, canWrite)).tools;
 
 /** Runs a tool the way a client does. An error comes back as its text. */
-export async function use(name: string, input: object = {}) {
-	const { content, isError } = await rpc('tools/call', { name, arguments: input });
+export async function use(name: string, input: object = {}, canWrite = false) {
+	const { content, isError } = await rpc('tools/call', { name, arguments: input }, canWrite);
 	return isError ? { error: content[0].text as string } : JSON.parse(content[0].text);
 }

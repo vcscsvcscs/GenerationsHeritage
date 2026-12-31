@@ -5,12 +5,14 @@ import { NOTICE_VERSION } from '$lib/privacy/version';
 import { userHeader } from '$lib/server/proxy';
 
 /** Whose account is connected. Only ever taken from the token, never from what a tool is asked. */
-export type Viewer = { userId: number; origin: string };
+export type Viewer = { userId: number; origin: string; canWrite: boolean };
 
 /** A sentence for the model, which it can act on. Anything else that is thrown is not told. */
 export class ToolError extends Error {}
 
 const UNAVAILABLE = 'The family tree could not be read right now. Try again later.';
+const UNCERTAIN =
+	'This failed, and it is not known whether it was saved. Look it up before trying again.';
 
 /** The answer of the db-adapter, which decides what the user may see. */
 export async function read<T>(
@@ -21,6 +23,28 @@ export async function read<T>(
 	// The db-adapter does not always tell these apart, so neither do we.
 	if ([401, 403, 404].includes(response.status)) {
 		throw new ToolError(`${what} does not exist, or the user may not see it.`);
+	}
+	if (!response.ok || data === undefined) throw new Error(`db-adapter answered ${response.status}`);
+	return data;
+}
+
+/** The answer to a change. The db-adapter checks who may do it, and what is wrong with it. */
+export async function write<T>(
+	what: string,
+	request: Promise<{ data?: T; error?: unknown; response: Response }>
+): Promise<T> {
+	const { data, error, response } = await request;
+	if (response.status === 400) {
+		const reason = (error as { msg?: unknown } | undefined)?.msg;
+		throw new ToolError(`Not saved: ${String(reason ?? 'something is not valid').slice(0, 300)}`);
+	}
+	if (response.status === 409) {
+		throw new ToolError(
+			'Not saved, as it was changed meanwhile. Read it again, and ask the user if the change still makes sense.'
+		);
+	}
+	if ([401, 403, 404].includes(response.status)) {
+		throw new ToolError(`Not saved: ${what} does not exist, or the user may not change it.`);
 	}
 	if (!response.ok || data === undefined) throw new Error(`db-adapter answered ${response.status}`);
 	return data;
@@ -42,12 +66,23 @@ async function requireNotice({ userId, origin }: Viewer): Promise<void> {
 const MAX_TEXT = 8_000;
 const MAX_PAGE = 30_000;
 
+const CUT = '[cut, the rest is in the app]';
+
 const toText = (result: object) =>
 	JSON.stringify(result, (_key, value) =>
 		typeof value === 'string' && value.length > MAX_TEXT
-			? `${value.slice(0, MAX_TEXT)} [cut, the rest is in the app]`
+			? `${value.slice(0, MAX_TEXT)} ${CUT}`
 			: value
 	);
+
+/** Otherwise a text that was only read in part would replace the whole one. */
+function refuseCutTexts(input: object): void {
+	if (JSON.stringify(input).includes(CUT)) {
+		throw new ToolError(
+			'Not saved: this holds a text that was cut when reading it, and the rest would be lost. The user can change it in the app.'
+		);
+	}
+}
 
 /** As many of the items as fit into an answer, and how to get the others. */
 export function page<K extends string>(key: K, items: object[], offset: number) {
@@ -66,14 +101,17 @@ export function page<K extends string>(key: K, items: object[], offset: number) 
 	};
 }
 
-type ReadingTool<S extends z.ZodObject> = { title: string; description: string; input: S };
+type Tool<S extends z.ZodObject> = { title: string; description: string; input: S };
 
-/** Adds a tool that only reads. The log never holds what was asked or answered. */
-export function addReadingTool<S extends z.ZodObject>(
+type Annotations = { readOnlyHint: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
+
+/** The log never holds what was asked or answered. */
+function addTool<S extends z.ZodObject>(
 	server: McpServer,
 	viewer: Viewer,
 	name: string,
-	{ title, description, input }: ReadingTool<S>,
+	{ title, description, input }: Tool<S>,
+	annotations: Annotations,
 	run: (input: z.output<S>) => Promise<object>
 ): void {
 	const answer = async (given: z.output<S>) => {
@@ -86,9 +124,11 @@ export function addReadingTool<S extends z.ZodObject>(
 			const expected = error instanceof ToolError;
 			status = expected ? 'refused' : 'failed';
 			if (!expected) console.error(`MCP tool ${name} failed`, error);
+			const unexpected = annotations.readOnlyHint ? UNAVAILABLE : UNCERTAIN;
+			const text = expected ? error.message : unexpected;
 			return {
 				isError: true,
-				content: [{ type: 'text' as const, text: expected ? error.message : UNAVAILABLE }]
+				content: [{ type: 'text' as const, text }]
 			};
 		} finally {
 			const ms = Date.now() - started;
@@ -101,8 +141,43 @@ export function addReadingTool<S extends z.ZodObject>(
 			title,
 			description,
 			inputSchema: input,
-			annotations: { readOnlyHint: true, openWorldHint: false }
+			annotations: { ...annotations, openWorldHint: false }
 		},
 		answer as never
+	);
+}
+
+export function addReadingTool<S extends z.ZodObject>(
+	server: McpServer,
+	viewer: Viewer,
+	name: string,
+	tool: Tool<S>,
+	run: (input: z.output<S>) => Promise<object>
+): void {
+	addTool(server, viewer, name, tool, { readOnlyHint: true }, run);
+}
+
+/** Adds a tool that adds or changes something, if the person allowed that when connecting. */
+export function addWritingTool<S extends z.ZodObject>(
+	server: McpServer,
+	viewer: Viewer,
+	name: string,
+	{
+		replaces,
+		...tool
+	}: Tool<S> & { /** Whether something that is there can be lost. */ replaces: boolean },
+	run: (input: z.output<S>) => Promise<object>
+): void {
+	if (!viewer.canWrite) return;
+	addTool(
+		server,
+		viewer,
+		name,
+		tool,
+		{ readOnlyHint: false, destructiveHint: replaces, idempotentHint: replaces },
+		async (input) => {
+			refuseCutTexts(input);
+			return run(input);
+		}
 	);
 }

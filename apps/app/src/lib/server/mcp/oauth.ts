@@ -10,6 +10,8 @@ import { serveMcp } from './server';
 // SvelteKit runs the routes in Node while building.
 
 export const READ_SCOPE = 'family:read';
+/** Only given if the person ticked its box. Clients are not told to ask for it. */
+export const WRITE_SCOPE = 'family:write';
 
 /** Stored encrypted with each token. */
 export type TokenProps = { userId: number };
@@ -24,7 +26,7 @@ function create(origin: string) {
 		tokenEndpoint: TOKEN_PATH,
 		clientRegistrationEndpoint: REGISTER_PATH,
 		clientIdMetadataDocumentEnabled: true,
-		scopesSupported: [READ_SCOPE, 'offline_access']
+		scopesSupported: [READ_SCOPE, WRITE_SCOPE, 'offline_access']
 	});
 	const mcp = new OAuthResourceServer<Env, TokenProps>({
 		resourceMetadata: {
@@ -37,7 +39,15 @@ function create(origin: string) {
 		handler: {
 			fetch: async (request, _env, ctx) =>
 				ctx.auth.scope.includes(READ_SCOPE)
-					? serveMcp(request, { userId: ctx.props.userId, origin }, ctx.auth)
+					? serveMcp(
+							request,
+							{
+								userId: ctx.props.userId,
+								origin,
+								canWrite: ctx.auth.scope.includes(WRITE_SCOPE)
+							},
+							ctx.auth
+						)
 					: insufficientScope(ctx.auth, [READ_SCOPE])
 		}
 	});
