@@ -43,7 +43,12 @@
 
 <AuthLayout>
 	<div class="card card-border border-base-300 bg-base-100 w-full shadow-sm">
-		<form method="POST" action="?/register" class="card-body gap-4 p-5 sm:p-6" use:enhance={fullPageRedirect}>
+		<form
+			method="POST"
+			action="?/register"
+			class="card-body gap-4 p-5 sm:p-6"
+			use:enhance={fullPageRedirect}
+		>
 			<header class="flex items-center gap-4">
 				<img
 					src={FamilyTree}
