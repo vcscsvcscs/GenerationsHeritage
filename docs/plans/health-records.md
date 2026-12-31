@@ -8,7 +8,7 @@ Branch: `feature/settings-and-health-records`, from `origin/main` (`d871a1c`).
 |---|---|---|
 | 0. Profile access | Done | Integration suite passes on Memgraph 3.12, CI uses 3.15. The note on restricted profiles moved to phase 1 |
 | 1. Settings and privacy notice | Done | Reviewed. The storage limit is only shown, nothing enforces it yet. A saved language wins over the one in the address |
-| 2. Account data and profile admins | Done | Reviewed. Deleting leaves an empty `DeletedId` node, as Memgraph otherwise gives the id of the newest deleted person to the next one. Nobody can edit a recipe whose author left. Known gap, older than this branch: registration trusts the Google id sent by the form |
+| 2. Account data and profile admins | Done | Reviewed. Deleting leaves an empty `DeletedId` node, as Memgraph otherwise gives the id of the newest deleted person to the next one. Nobody can edit a recipe whose author left. Registration trusted the Google id sent by the form, which was fixed with the MCP server |
 | 3. Lineage on parent links | Done | Reviewed. Sibling links are created whatever the lineage, so phase 6 must not take them as biological |
 | 4. Terms and health records backend | Done | Reviewed twice. A new child is only linked at once to siblings without a login, the others get a request |
 | 5. Health records in the app | Done | Reviewed. Not tried with a screen reader, a real phone or Safari |

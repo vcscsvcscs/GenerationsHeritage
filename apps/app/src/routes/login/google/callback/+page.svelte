@@ -65,7 +65,6 @@
 				<div role="alert" class="alert alert-error alert-soft">{form.message}</div>
 			{/if}
 
-			<input type="hidden" name="google_id" value={data.props?.google_id} />
 			<div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
 				<div class="fieldset py-0">
 					<label class="label" for="first_name">{first_name()}</label>

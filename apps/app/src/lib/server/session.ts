@@ -11,6 +11,8 @@ export async function validateSessionToken(
 	token: string,
 	sessions: KVNamespace
 ): Promise<SessionValidationResult> {
+	// The store also holds unfinished registrations.
+	if (!/^\d+:/.test(token)) return null;
 	const session: Session | null = await sessions.get(token, { type: 'json' });
 	if (!session) {
 		return null;
