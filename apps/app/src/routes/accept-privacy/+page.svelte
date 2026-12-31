@@ -9,6 +9,7 @@
 		notice_changed_title,
 		title
 	} from '$lib/paraglide/messages';
+	import { fullPageRedirect } from '$lib/fullPageRedirect';
 	import AcceptNotice from '$lib/privacy/AcceptNotice.svelte';
 	import DeleteAccount from '$lib/settings/DeleteAccount.svelte';
 
@@ -28,7 +29,7 @@
 			{#if form?.message}
 				<div class="alert alert-error alert-soft" role="alert">{form.message}</div>
 			{/if}
-			<form method="POST" class="flex flex-col gap-4" use:enhance>
+			<form method="POST" class="flex flex-col gap-4" use:enhance={fullPageRedirect}>
 				<AcceptNotice />
 				<button class="btn btn-primary">{accept_and_continue()}</button>
 			</form>

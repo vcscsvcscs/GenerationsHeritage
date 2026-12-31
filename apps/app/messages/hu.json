@@ -540,5 +540,20 @@
 	"profile_group_work": "Munka és nyelvek",
 	"profile_group_beliefs": "Vallás és világnézet",
 	"profile_group_body": "Test és megjelenés",
-	"profile_group_interests": "Szabadidő"
+	"profile_group_interests": "Szabadidő",
+	"connect_title": "Alkalmazás csatlakoztatása",
+	"connect_intro": "Ez az alkalmazás olvasni szeretné a családfádat:",
+	"connect_publisher": "Közzétevő",
+	"connect_publisher_unknown": "Ismeretlen, az alkalmazás neve nincs ellenőrizve",
+	"connect_destination": "A hozzáférést megkapja",
+	"connect_account": "A fiókod",
+	"connect_on_this_device": "Ez egy program ezen az eszközön. Csak akkor engedélyezd, ha most te magad kezdted el csatlakoztatni.",
+	"connect_can_read": "Azt olvashatja, amit te is látsz az alkalmazásban, a rokonaidról is.",
+	"connect_cannot": "Egészségügyi adatokat sosem kap, és semmit sem módosíthat.",
+	"connect_provider": "Amit olvas, az az alkalmazás szolgáltatójához kerül, az ő feltételei szerint.",
+	"connect_ends": "A kapcsolat 30 nap után megszűnik.",
+	"connect_allow": "Engedélyezés",
+	"connect_choose_again": "Ez az oldal már nem volt aktuális. Nézd át, és válassz újra.",
+	"connect_not_valid": "Ez a csatlakozási kérés érvénytelen vagy lejárt. Kezdd újra a csatlakoztatást abban az alkalmazásban, amelyet csatlakoztatni szeretnél.",
+	"connect_not_verified": "A csatlakozni kívánó alkalmazást nem sikerült ellenőrizni. Próbáld újra később."
 }

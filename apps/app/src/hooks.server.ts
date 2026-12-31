@@ -1,18 +1,17 @@
 import type { Handle } from '@sveltejs/kit';
 import { themes } from '$lib/themes';
-import { i18n } from '$lib/i18n';
 import {
 	validateSessionToken,
 	setSessionTokenCookie,
 	deleteSessionTokenCookie
 } from '$lib/server/session';
+import { languageHandle } from '$lib/server/language';
 import { mcpHandle } from '$lib/server/mcp/handle';
+import { consentLanguageHandle } from '$lib/server/mcp/language';
 import { originHandle } from '$lib/server/mcp/origin';
 import { noticeHandle } from '$lib/server/notice';
 import { noStore } from '$lib/server/proxy';
 import { sequence } from '@sveltejs/kit/hooks';
-
-const handleParaglide: Handle = i18n.handle();
 
 const authHandle: Handle = async ({ event, resolve }) => {
 	const token = event.cookies.get('session') ?? null;
@@ -61,8 +60,9 @@ const themeHandler: Handle = async ({ event, resolve }) => {
 export const handle: Handle = sequence(
 	originHandle,
 	mcpHandle,
-	handleParaglide,
+	languageHandle,
 	authHandle,
+	consentLanguageHandle,
 	noticeHandle,
 	themeHandler
 );

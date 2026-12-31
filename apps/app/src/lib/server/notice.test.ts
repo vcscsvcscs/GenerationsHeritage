@@ -10,15 +10,23 @@ vi.mock('$lib/i18n', () => ({
 vi.mock('$lib/paraglide/runtime', () => ({ languageTag: () => 'hu' }));
 
 import { noticeHandle } from './notice';
+import { makeCookies } from './test-event';
 
 const resolved = new Response('page');
 const resolve = vi.fn(async () => resolved);
 
-const run = (route: string | null, session: object | null = { userId: 7 }) =>
+const run = (
+	route: string | null,
+	session: object | null = { userId: 7 },
+	cookies = makeCookies(),
+	path = '/'
+) =>
 	noticeHandle({
 		event: {
 			locals: { session },
 			route: { id: route },
+			url: new URL(path, 'http://x'),
+			cookies,
 			platform: { env: { GH_SESSIONS: {} } }
 		} as never,
 		resolve
@@ -44,6 +52,18 @@ describe('noticeHandle', () => {
 	it('asks again for an older version, in the saved language', async () => {
 		settings({ notice_version: '2000-01-01', language: 'en' });
 		await expect(run('/(app)')).rejects.toMatchObject({ location: '/en/accept-privacy' });
+	});
+
+	it('remembers the consent page of an MCP client, and no other page', async () => {
+		const cookies = makeCookies();
+		await expect(run('/(app)/map', undefined, cookies, '/map?x=1')).rejects.toBeDefined();
+		expect(cookies.jar.size).toBe(0);
+
+		const consent = '/authorize?client_id=a&state=b%20c';
+		await expect(run('/authorize', undefined, cookies, consent)).rejects.toMatchObject({
+			location: '/accept-privacy'
+		});
+		expect([...cookies.jar.values()]).toEqual([consent]);
 	});
 
 	it('refuses api requests', async () => {

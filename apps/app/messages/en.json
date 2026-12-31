@@ -542,5 +542,20 @@
 	"profile_group_work": "Work and languages",
 	"profile_group_beliefs": "Religion and worldview",
 	"profile_group_body": "Body and appearance",
-	"profile_group_interests": "Free time"
+	"profile_group_interests": "Free time",
+	"connect_title": "Connect an app",
+	"connect_intro": "This app wants to read your family tree:",
+	"connect_publisher": "Publisher",
+	"connect_publisher_unknown": "Unknown, the name of the app is not verified",
+	"connect_destination": "Access goes to",
+	"connect_account": "Your account",
+	"connect_on_this_device": "This is a program on this device. Only allow it if you have just started connecting it yourself.",
+	"connect_can_read": "It can read what you see in the app, also about your relatives.",
+	"connect_cannot": "It never gets health records, and it cannot change anything.",
+	"connect_provider": "What it reads goes to the provider of the app, under the provider's terms.",
+	"connect_ends": "The connection ends after 30 days.",
+	"connect_allow": "Allow",
+	"connect_choose_again": "This page was out of date. Please check it and choose again.",
+	"connect_not_valid": "This connection request is not valid or has expired. Start connecting again in the app you want to connect.",
+	"connect_not_verified": "The app that wants to connect could not be verified. Try again later."
 }

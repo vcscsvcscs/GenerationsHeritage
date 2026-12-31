@@ -7,7 +7,7 @@ Branch: `feature/mcp-server`, from `origin/main` (`ed8a1f7`).
 | Phase | Status | Notes |
 |---|---|---|
 | 0. Spike | Done | Connected from Claude on the web, with made-up data. The new flag can only be checked in production, in phase 4. See section 12 |
-| 1. Connecting an account | Not started | |
+| 1. Connecting an account | Done, except the namespaces | Tried locally. The two `OAUTH_KV` namespaces are still missing (section 8). Without them everything stays off. See section 13 |
 | 2. Reading | Not started | |
 | 3. Settings and privacy notice | Not started | |
 | 4. Release of the read-only version | Not started | |
@@ -266,5 +266,17 @@ Also seen:
 - Using a sign-in code twice ends the connection that was made with it. That is intended by the library.
 - The server says that its list of tools can change while connected, which never happens. Because of that Claude opens a
   stream (`subscriptions/listen`) after using a tool. Turn `listChanged` off in phase 2.
-- The consent page sets its own cookies and headers, which a SvelteKit page cannot simply pass on. Plan for it in phase 1.
-- The bare consent page of the spike asks people to log in and start again. Returning to it is part of phase 1.
+
+## 13. Findings of phase 1
+
+- `/authorize` has to be loaded by the browser itself. In-app navigation asks for another address, which the OAuth
+  library refuses. So the forms for registering and for accepting the notice end with a full page load
+  (`fullPageRedirect.ts`), and the consent page runs no scripts.
+- The language of a page only depends on its address, and one without `/en` is Hungarian. The consent page takes it from
+  the account, and before logging in from the last page of the browser (`mcp/language.ts`).
+- `i18n.handle()` may only be called once. A second one made every English page Hungarian after the first visit to the
+  consent page. It is now in `server/language.ts`, with a test.
+- The page shows whose account is connected. If someone else logged in meanwhile, it is shown again instead of accepted.
+- The page already promises what phase 2 has to keep: no health records, no changes, 30 days.
+- Logging in through Google is only covered by unit tests, as Google does not know the local address. Registering and
+  accepting the notice were tried in the built app. Try the login in phase 4.

@@ -18,6 +18,7 @@ import {
 } from '$lib/paraglide/messages';
 import { NOTICE_VERSION } from '$lib/privacy/version';
 import { userHeader } from '$lib/server/proxy';
+import { takeReturnTarget } from '$lib/server/returnTo';
 
 import type { PageServerLoad, Actions, RequestEvent } from './$types';
 import type { OAuth2Tokens } from 'arctic';
@@ -107,7 +108,7 @@ export const load: PageServerLoad = async (event: RequestEvent) => {
 
 			setSessionTokenCookie(event, sessionToken, session.expiresAt);
 
-			return redirect(302, '/');
+			return redirect(302, takeReturnTarget(event.cookies) ?? '/');
 		}
 	}
 
@@ -386,5 +387,5 @@ async function register(event: RequestEvent) {
 		maxAge: 0,
 		secure: import.meta.env.PROD
 	});
-	return redirect(302, '/');
+	return redirect(302, takeReturnTarget(event.cookies) ?? '/');
 }
