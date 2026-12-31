@@ -26,7 +26,7 @@
 	<aside
 		bind:offsetHeight={height}
 		class="bg-base-100 border-base-300 rounded-box fixed right-2 left-2 z-20 flex items-center gap-3 border p-3 text-sm shadow-lg sm:left-auto sm:max-w-md {aboveTabs
-			? 'bottom-[calc(4rem+env(safe-area-inset-bottom))] xl:bottom-2'
+			? 'bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-2'
 			: 'bottom-2'}"
 	>
 		<p class="flex-1">

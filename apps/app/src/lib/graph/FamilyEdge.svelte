@@ -29,7 +29,7 @@
 
 	// Determine edge styling and positioning based on relationship type and handles
 	if (edgeType === 'spouse') {
-		edgeColor = 'stroke: red;';
+		edgeColor = 'stroke: var(--color-secondary);';
 		// Use handle-based positioning for spouses
 		if (sourceHandleId === 'spouse-right') {
 			srcPos = Position.Right;
@@ -58,7 +58,7 @@
 		srcPos = Position.Top;
 		tgtPos = Position.Bottom;
 	} else if (edgeType === 'sibling') {
-		edgeColor = 'stroke: orange;';
+		edgeColor = 'stroke: var(--color-accent);';
 		// Use handle-based positioning for siblings
 		if (sourceHandleId === 'spouse-right') {
 			srcPos = Position.Right;

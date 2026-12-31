@@ -1,90 +1,199 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { mdiArrowDown, mdiArrowUp, mdiClose, mdiPlus } from '@mdi/js';
+	import Icon from '$lib/Icon.svelte';
 	import {
-		recipe,
-		description,
-		origin,
+		add_ingredient,
+		add_step,
 		category,
+		description,
 		ingredients,
+		ingredients_hint,
 		instructions,
+		move_down,
+		move_up,
 		notes,
-		add
+		origin,
+		recipe_category_hint,
+		recipe_name,
+		recipe_origin_hint,
+		remove,
+		step_number
 	} from '$lib/paraglide/messages';
+	import { insertItems, moveItem, splitList } from './library';
 	import type { RecipeDraft } from './model';
 
-	let { draft = $bindable() }: { draft: RecipeDraft } = $props();
+	let {
+		draft = $bindable(),
+		categories = []
+	}: {
+		draft: RecipeDraft;
+		/** Offered while typing, so that the same category is not written in different ways. */
+		categories?: string[];
+	} = $props();
+
+	type List = 'ingredients' | 'instructions';
+	const uid = $props.id();
+
+	async function focusRow(list: List, index: number) {
+		await tick();
+		document.getElementById(`${uid}-${list}-${index}`)?.focus();
+	}
+
+	function addRow(list: List, after = draft[list].length - 1) {
+		draft[list] = [...draft[list].slice(0, after + 1), '', ...draft[list].slice(after + 1)];
+		void focusRow(list, after + 1);
+	}
+
+	function removeRow(list: List, index: number) {
+		draft[list] = draft[list].filter((_, i) => i !== index);
+	}
+
+	function pasteList(event: ClipboardEvent, list: List, index: number) {
+		const items = splitList(event.clipboardData?.getData('text/plain') ?? '');
+		if (items.length < 2) return;
+		event.preventDefault();
+		const last = index + items.length - (draft[list][index].trim() ? 0 : 1);
+		draft[list] = insertItems(draft[list], index, items);
+		void focusRow(list, last);
+	}
 </script>
 
-<div class="flex flex-col gap-3">
-	<div>
-		<span class="label font-semibold">{recipe()}</span>
-		<input type="text" class="input input-bordered w-full" bind:value={draft.name} />
-	</div>
-	<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-		<div>
-			<span class="label font-semibold">{origin()}</span>
-			<input type="text" class="input input-bordered w-full" bind:value={draft.origin} />
+<div class="flex flex-col gap-5">
+	<div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+		<div class="fieldset py-0 sm:col-span-2">
+			<label class="label" for="{uid}-name">{recipe_name()} *</label>
+			<input
+				id="{uid}-name"
+				type="text"
+				class="input w-full"
+				required
+				maxlength="200"
+				bind:value={draft.name}
+			/>
 		</div>
-		<div>
-			<span class="label font-semibold">{category()}</span>
-			<input type="text" class="input input-bordered w-full" bind:value={draft.category} />
+		<div class="fieldset py-0">
+			<label class="label" for="{uid}-category">{category()}</label>
+			<input
+				id="{uid}-category"
+				type="text"
+				class="input w-full"
+				list="{uid}-categories"
+				placeholder={recipe_category_hint()}
+				bind:value={draft.category}
+			/>
+			<datalist id="{uid}-categories">
+				{#each categories as name (name)}<option value={name}></option>{/each}
+			</datalist>
+		</div>
+		<div class="fieldset py-0">
+			<label class="label" for="{uid}-origin">{origin()}</label>
+			<input
+				id="{uid}-origin"
+				type="text"
+				class="input w-full"
+				placeholder={recipe_origin_hint()}
+				bind:value={draft.origin}
+			/>
+		</div>
+		<div class="fieldset py-0 sm:col-span-2">
+			<label class="label" for="{uid}-description">{description()}</label>
+			<textarea
+				id="{uid}-description"
+				class="textarea w-full"
+				rows="2"
+				bind:value={draft.description}
+			></textarea>
 		</div>
 	</div>
-	<div>
-		<span class="label font-semibold">{description()}</span>
-		<textarea class="textarea textarea-bordered w-full" rows="2" bind:value={draft.description}
-		></textarea>
-	</div>
-	<div>
-		<span class="label font-semibold">{ingredients()}</span>
+
+	<fieldset class="flex flex-col gap-2">
+		<legend class="font-semibold">{ingredients()}</legend>
+		<p class="text-base-content/70 text-sm">{ingredients_hint()}</p>
 		{#each draft.ingredients as _, i}
-			<div class="mb-1 flex items-center gap-2">
+			<div class="flex items-center gap-1">
 				<input
+					id="{uid}-ingredients-{i}"
 					type="text"
-					class="input input-bordered input-sm flex-1"
+					class="input min-w-0 flex-1"
+					aria-label="{ingredients()} {i + 1}"
 					bind:value={draft.ingredients[i]}
+					onpaste={(event) => pasteList(event, 'ingredients', i)}
+					onkeydown={(event) => {
+						if (event.key !== 'Enter' || event.isComposing) return;
+						event.preventDefault();
+						addRow('ingredients', i);
+					}}
 				/>
 				<button
-					class="btn btn-xs btn-ghost text-error"
-					onclick={() => (draft.ingredients = draft.ingredients.filter((_, idx) => idx !== i))}
+					type="button"
+					class="btn btn-ghost btn-square"
+					aria-label="{remove()}: {draft.ingredients[i] || i + 1}"
+					onclick={() => removeRow('ingredients', i)}
 				>
-					&#10005;
+					<Icon path={mdiClose} />
 				</button>
 			</div>
 		{/each}
-		<button
-			class="btn btn-accent btn-xs mt-1"
-			onclick={() => (draft.ingredients = [...draft.ingredients, ''])}
-		>
-			{add()}
+		<button type="button" class="btn btn-sm self-start" onclick={() => addRow('ingredients')}>
+			<Icon path={mdiPlus} />
+			{add_ingredient()}
 		</button>
-	</div>
-	<div>
-		<span class="label font-semibold">{instructions()}</span>
+	</fieldset>
+
+	<fieldset class="flex flex-col gap-2">
+		<legend class="mb-2 font-semibold">{instructions()}</legend>
 		{#each draft.instructions as __, i}
-			<div class="mb-1 flex items-center gap-2">
-				<span class="w-6 font-mono text-sm">{i + 1}.</span>
-				<textarea
-					class="textarea textarea-bordered textarea-sm flex-1"
-					bind:value={draft.instructions[i]}
-				></textarea>
-				<button
-					class="btn btn-xs btn-ghost text-error"
-					onclick={() => (draft.instructions = draft.instructions.filter((_, idx) => idx !== i))}
+			<div class="flex items-start gap-1">
+				<span class="text-base-content/70 w-6 pt-2 text-sm font-semibold tabular-nums"
+					>{i + 1}.</span
 				>
-					&#10005;
-				</button>
+				<textarea
+					id="{uid}-instructions-{i}"
+					class="textarea min-w-0 flex-1"
+					rows="2"
+					aria-label={step_number({ number: i + 1 })}
+					bind:value={draft.instructions[i]}
+					onpaste={(event) => pasteList(event, 'instructions', i)}
+				></textarea>
+				<div class="flex flex-col sm:flex-row">
+					<button
+						type="button"
+						class="btn btn-ghost btn-sm btn-square"
+						aria-label="{move_up()}: {step_number({ number: i + 1 })}"
+						disabled={i === 0}
+						onclick={() => (draft.instructions = moveItem(draft.instructions, i, i - 1))}
+					>
+						<Icon path={mdiArrowUp} />
+					</button>
+					<button
+						type="button"
+						class="btn btn-ghost btn-sm btn-square"
+						aria-label="{move_down()}: {step_number({ number: i + 1 })}"
+						disabled={i === draft.instructions.length - 1}
+						onclick={() => (draft.instructions = moveItem(draft.instructions, i, i + 1))}
+					>
+						<Icon path={mdiArrowDown} />
+					</button>
+					<button
+						type="button"
+						class="btn btn-ghost btn-sm btn-square"
+						aria-label="{remove()}: {step_number({ number: i + 1 })}"
+						onclick={() => removeRow('instructions', i)}
+					>
+						<Icon path={mdiClose} />
+					</button>
+				</div>
 			</div>
 		{/each}
-		<button
-			class="btn btn-accent btn-xs mt-1"
-			onclick={() => (draft.instructions = [...draft.instructions, ''])}
-		>
-			{add()}
+		<button type="button" class="btn btn-sm self-start" onclick={() => addRow('instructions')}>
+			<Icon path={mdiPlus} />
+			{add_step()}
 		</button>
-	</div>
-	<div>
-		<span class="label font-semibold">{notes()}</span>
-		<textarea class="textarea textarea-bordered w-full" rows="2" bind:value={draft.notes}
-		></textarea>
+	</fieldset>
+
+	<div class="fieldset py-0">
+		<label class="label" for="{uid}-notes">{notes()}</label>
+		<textarea id="{uid}-notes" class="textarea w-full" rows="2" bind:value={draft.notes}></textarea>
 	</div>
 </div>

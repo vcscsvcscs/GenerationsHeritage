@@ -1,5 +1,11 @@
 <script lang="ts">
 	import {
+		add_relationship,
+		back,
+		cancel,
+		close,
+		edit,
+		save as saveLabel,
 		child,
 		from_time,
 		id,
@@ -19,7 +25,7 @@
 	import { getApp } from '$lib/app/state.svelte';
 	import { errorMessage } from '$lib/recipe/errors';
 	import { isParentChild, LINEAGES, type Lineage } from '$lib/relationship/lineage';
-	import ModalButtons from '$lib/relationship/ModalButtons.svelte';
+	import Dialog from '$lib/Dialog.svelte';
 	import type { components } from '$lib/api/api.gen';
 
 	let {
@@ -151,168 +157,172 @@
 	}
 </script>
 
-<div class="modal modal-open">
-	<div class="modal-box w-full max-w-xl gap-4">
-		<div class="bg-base-100 sticky top-0 z-7">
-			<ModalButtons
-				{editorMode}
-				createMode={createRelationship}
-				onCreate={createNewRelationship}
-				onClose={closeModal}
-				onSave={save}
-				onToggleEdit={() => {
-					editorMode = !editorMode;
-				}}
-			/>
-			<div class="divider"></div>
+<Dialog title={relation()} onClose={closeModal}>
+	{#if error}
+		<div class="alert alert-error alert-soft" role="alert">{error}</div>
+	{/if}
+	{#if createRelationship}
+		<!-- Relationship type selector -->
+		<div class="form-control mt-4">
+			<label for="relationshiptype" class="label">{relation_type()}</label>
+			<select
+				id="relationshiptype"
+				bind:value={relationshiptype}
+				class="select select-bordered w-full"
+			>
+				<option value="sibling">{sibling()}</option>
+				<option value="child">{child()}</option>
+				<option value="parent">{parent()}</option>
+				<option value="spouse">{spouse()}</option>
+			</select>
 		</div>
-		{#if error}
-			<div class="alert alert-error alert-soft" role="alert">{error}</div>
+		<div class="form-control mt-1">
+			<p><strong>{id().toLowerCase()}:</strong>{startNode}</p>
+		</div>
+		<div class="form-control mt-1">
+			<label for="endNode" class="label">{relation() + ' ' + id().toLowerCase()}:</label>
+			<input id="endNode" type="text" bind:value={endNode} class="input input-bordered w-full" />
+		</div>
+	{/if}
+	{#if !createRelationship}
+		<div class="form-control mt-2">
+			<p>
+				<strong>{id()} 1:</strong>
+				{startNode}
+			</p>
+			<p>
+				<strong>{id()} 2:</strong>
+				{endNode}
+			</p>
+		</div>
+		{#if restricted}
+			<p class="mt-2 text-sm opacity-70">{relationship_details_hidden()}</p>
 		{/if}
-		{#if createRelationship}
-			<!-- Relationship type selector -->
-			<div class="form-control mt-4">
-				<label for="relationshiptype" class="label">{relation_type()}</label>
-				<select id="relationshiptype" bind:value={relationshiptype} class="select select-bordered">
-					<option value="sibling">{sibling()}</option>
-					<option value="child">{child()}</option>
-					<option value="parent">{parent()}</option>
-					<option value="spouse">{spouse()}</option>
-				</select>
-			</div>
-			<div class="form-control mt-1">
-				<p><strong>{id().toLowerCase()}:</strong>{startNode}</p>
-			</div>
-			<div class="form-control mt-1">
-				<label for="endNode" class="label">{relation() + ' ' + id().toLowerCase()}:</label>
-				<input id="endNode" type="text" bind:value={endNode} class="input input-bordered w-full" />
-			</div>
-		{/if}
-		{#if !createRelationship}
+		{#if link}
 			<div class="form-control mt-2">
-				<p>
-					<strong>{id()} 1:</strong>
-					{startNode}
-				</p>
-				<p>
-					<strong>{id()} 2:</strong>
-					{endNode}
-				</p>
+				{#if editorMode}
+					<label for="lineage" class="label">{lineage()}</label>
+					<select
+						id="lineage"
+						class="select select-bordered w-full"
+						value={link.Props?.lineage ?? 'biological'}
+						onchange={(event) => setLineage(event.currentTarget.value as Lineage)}
+					>
+						{#each Object.entries(LINEAGES) as [value, label] (value)}
+							<option {value}>{label()}</option>
+						{/each}
+					</select>
+				{:else}
+					<p><strong>{lineage()}:</strong> {LINEAGES[link.Props?.lineage ?? 'biological']()}</p>
+				{/if}
 			</div>
-			{#if restricted}
-				<p class="mt-2 text-sm opacity-70">{relationship_details_hidden()}</p>
-			{/if}
-			{#if link}
-				<div class="form-control mt-2">
-					{#if editorMode}
-						<label for="lineage" class="label">{lineage()}</label>
-						<select
-							id="lineage"
-							class="select select-bordered w-full"
-							value={link.Props?.lineage ?? 'biological'}
-							onchange={(event) => setLineage(event.currentTarget.value as Lineage)}
-						>
-							{#each Object.entries(LINEAGES) as [value, label] (value)}
-								<option {value}>{label()}</option>
-							{/each}
-						</select>
-					{:else}
-						<p><strong>{lineage()}:</strong> {LINEAGES[link.Props?.lineage ?? 'biological']()}</p>
-					{/if}
-				</div>
-			{/if}
-			<!-- Editor mode: show all existing relationships -->
-			{#each relationships as r, index}
-				<div class="border-base-300 mt-4 rounded border p-4">
-					<div class="form-control">
-						<p><strong>{relation_type()}:</strong> {r.Type}</p>
-					</div>
-					<div class="form-control mt-2">
-						<p><strong>{verified()}:</strong> {r.Props?.verified ? '✓' : '–'}</p>
-					</div>
-					<!-- Left alone when they are not sent, so that saving cannot wipe them. -->
-					{#if !r.Props?.restricted}
-						<div class="form-control mt-2">
-							{#if editorMode}
-								<label for={`notes-${index}`} class="label">{notes()}</label>
-								<textarea
-									id={`notes-${index}`}
-									bind:value={relationships[index].Props!.notes}
-									class="textarea textarea-bordered w-full"
-								></textarea>
-							{:else}
-								<p><strong>{notes()}:</strong> {relationships[index].Props?.notes}</p>
-							{/if}
-						</div>
-					{/if}
-					<div class="form-control mt-2">
-						{#if editorMode}
-							<label for={`from-${index}`} class="label">{from_time()}</label>
-							<input
-								id={`from-${index}`}
-								type="date"
-								bind:value={relationships[index].Props!.from}
-								class="input input-bordered w-full"
-							/>
-						{:else}
-							<p><strong>{from_time()}:</strong> {r.Props?.from}</p>
-						{/if}
-					</div>
-					<div class="form-control mt-2">
-						{#if editorMode}
-							<label for={`to-${index}`} class="label">{until()}</label>
-							<input
-								id={`to-${index}`}
-								type="date"
-								bind:value={relationships[index].Props!.to}
-								class="input input-bordered w-full"
-							/>
-						{:else}
-							<p><strong>{until()}:</strong> {r.Props?.to}</p>
-						{/if}
-					</div>
-				</div>
-			{/each}
-		{:else}
-			<!-- Creator mode: only one relationship -->
+		{/if}
+		<!-- Editor mode: show all existing relationships -->
+		{#each relationships as r, index}
 			<div class="border-base-300 mt-4 rounded border p-4">
-				{#if isParentChild(relationshiptype)}
-					<div class="form-control">
-						<label for="new-lineage" class="label">{lineage()}</label>
-						<select id="new-lineage" bind:value={newLineage} class="select select-bordered w-full">
-							{#each Object.entries(LINEAGES) as [value, label] (value)}
-								<option {value}>{label()}</option>
-							{/each}
-						</select>
+				<div class="form-control">
+					<p><strong>{relation_type()}:</strong> {r.Type}</p>
+				</div>
+				<div class="form-control mt-2">
+					<p><strong>{verified()}:</strong> {r.Props?.verified ? '✓' : '–'}</p>
+				</div>
+				<!-- Left alone when they are not sent, so that saving cannot wipe them. -->
+				{#if !r.Props?.restricted}
+					<div class="form-control mt-2">
+						{#if editorMode}
+							<label for={`notes-${index}`} class="label">{notes()}</label>
+							<textarea
+								id={`notes-${index}`}
+								bind:value={relationships[index].Props!.notes}
+								class="textarea textarea-bordered w-full"
+							></textarea>
+						{:else}
+							<p><strong>{notes()}:</strong> {relationships[index].Props?.notes}</p>
+						{/if}
 					</div>
 				{/if}
 				<div class="form-control mt-2">
-					<label for="notes" class="label">{notes()}</label>
-					<textarea
-						id="notes"
-						bind:value={newRelationship.notes}
-						class="textarea textarea-bordered w-full"
-					></textarea>
+					{#if editorMode}
+						<label for={`from-${index}`} class="label">{from_time()}</label>
+						<input
+							id={`from-${index}`}
+							type="date"
+							bind:value={relationships[index].Props!.from}
+							class="input input-bordered w-full"
+						/>
+					{:else}
+						<p><strong>{from_time()}:</strong> {r.Props?.from}</p>
+					{/if}
 				</div>
 				<div class="form-control mt-2">
-					<label for="from" class="label">{from_time()}</label>
-					<input
-						id="from"
-						type="date"
-						bind:value={newRelationship.from}
-						class="input input-bordered w-full"
-					/>
-				</div>
-				<div class="form-control mt-2">
-					<label for="to" class="label">{until()}</label>
-					<input
-						id="to"
-						type="date"
-						bind:value={newRelationship.to}
-						class="input input-bordered w-full"
-					/>
+					{#if editorMode}
+						<label for={`to-${index}`} class="label">{until()}</label>
+						<input
+							id={`to-${index}`}
+							type="date"
+							bind:value={relationships[index].Props!.to}
+							class="input input-bordered w-full"
+						/>
+					{:else}
+						<p><strong>{until()}:</strong> {r.Props?.to}</p>
+					{/if}
 				</div>
 			</div>
+		{/each}
+	{:else}
+		<!-- Creator mode: only one relationship -->
+		<div class="border-base-300 mt-4 rounded border p-4">
+			{#if isParentChild(relationshiptype)}
+				<div class="form-control">
+					<label for="new-lineage" class="label">{lineage()}</label>
+					<select id="new-lineage" bind:value={newLineage} class="select select-bordered w-full">
+						{#each Object.entries(LINEAGES) as [value, label] (value)}
+							<option {value}>{label()}</option>
+						{/each}
+					</select>
+				</div>
+			{/if}
+			<div class="form-control mt-2">
+				<label for="notes" class="label">{notes()}</label>
+				<textarea
+					id="notes"
+					bind:value={newRelationship.notes}
+					class="textarea textarea-bordered w-full"
+				></textarea>
+			</div>
+			<div class="form-control mt-2">
+				<label for="from" class="label">{from_time()}</label>
+				<input
+					id="from"
+					type="date"
+					bind:value={newRelationship.from}
+					class="input input-bordered w-full"
+				/>
+			</div>
+			<div class="form-control mt-2">
+				<label for="to" class="label">{until()}</label>
+				<input
+					id="to"
+					type="date"
+					bind:value={newRelationship.to}
+					class="input input-bordered w-full"
+				/>
+			</div>
+		</div>
+	{/if}
+
+	{#snippet actions()}
+		{#if createRelationship}
+			<button class="btn btn-ghost" onclick={closeModal}>{cancel()}</button>
+			<button class="btn btn-primary" onclick={createNewRelationship} disabled={busy}>
+				{add_relationship()}
+			</button>
+		{:else if editorMode}
+			<button class="btn btn-ghost" onclick={() => (editorMode = false)}>{back()}</button>
+			<button class="btn btn-primary" onclick={save}>{saveLabel()}</button>
+		{:else}
+			<button class="btn btn-ghost" onclick={closeModal}>{close()}</button>
+			<button class="btn btn-primary" onclick={() => (editorMode = true)}>{edit()}</button>
 		{/if}
-	</div>
-</div>
+	{/snippet}
+</Dialog>

@@ -5,6 +5,8 @@
 		unsupported_file_type,
 		upload_failed
 	} from '$lib/paraglide/messages';
+	import { mdiAccount } from '@mdi/js';
+	import Icon from '$lib/Icon.svelte';
 	import { ACCEPT_IMAGE } from './mediaTypes';
 	import type { UploadFn } from './uploadMedia';
 
@@ -12,7 +14,6 @@
 		value = null,
 		editorMode = false,
 		alt = '',
-		fallback = 'https://cdn-icons-png.flaticon.com/512/10628/10628885.png',
 		buttonLabel = change_profile_picture(),
 		upload,
 		onChange,
@@ -22,8 +23,6 @@
 		value?: string | null;
 		editorMode?: boolean;
 		alt?: string;
-		/** Image shown while there is no value. */
-		fallback?: string;
 		buttonLabel?: string;
 		/** Uploads the picked image and resolves with its stored media url. */
 		upload: UploadFn;
@@ -66,19 +65,23 @@
 	}
 </script>
 
-<img
-	src={preview || value || fallback}
-	{alt}
-	class="h-48 w-48 rounded-lg object-cover shadow-md"
-	class:opacity-50={uploading}
-/>
+{#if preview || value}
+	<img
+		src={preview || value}
+		{alt}
+		class="rounded-box h-48 w-48 object-cover"
+		class:opacity-50={uploading}
+	/>
+{:else}
+	<div
+		class="bg-base-200 text-base-content/30 rounded-box flex h-48 w-48 items-center justify-center"
+	>
+		<Icon path={mdiAccount} class="h-28 w-28" />
+	</div>
+{/if}
 {#if editorMode}
 	<input bind:this={input} type="file" accept={ACCEPT_IMAGE} class="hidden" onchange={change} />
-	<button
-		class="btn btn-neutral btn-soft btn-xs"
-		disabled={uploading}
-		onclick={() => input?.click()}
-	>
+	<button class="btn btn-sm" disabled={uploading} onclick={() => input?.click()}>
 		{#if uploading}
 			<span class="loading loading-spinner loading-xs"></span>
 			{loading()}

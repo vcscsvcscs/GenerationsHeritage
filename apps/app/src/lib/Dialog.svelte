@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { mdiClose } from '@mdi/js';
+	import Icon from '$lib/Icon.svelte';
 	import { close as closeLabel } from '$lib/paraglide/messages';
 
 	let {
@@ -7,7 +9,8 @@
 		onClose,
 		children,
 		actions,
-		wide = false
+		wide = false,
+		size = wide ? 'lg' : 'md'
 	}: {
 		title: string;
 		onClose: () => void;
@@ -15,7 +18,10 @@
 		/** Buttons that stay visible below the content. */
 		actions?: Snippet;
 		wide?: boolean;
+		size?: keyof typeof WIDTHS;
 	} = $props();
+
+	const WIDTHS = { md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' };
 
 	const titleId = $props.id();
 
@@ -60,16 +66,16 @@
 		onClose();
 	}}
 >
-	<div class="modal-box flex max-h-[92dvh] flex-col p-0 {wide ? 'sm:max-w-3xl' : 'sm:max-w-xl'}">
+	<div class="modal-box flex max-h-[92dvh] flex-col p-0 {WIDTHS[size]}">
 		<header class="border-base-300 flex items-center gap-2 border-b px-4 py-3">
 			<h3 id={titleId} class="min-w-0 flex-1 truncate text-lg font-bold">{title}</h3>
 			<button
 				type="button"
-				class="btn btn-ghost btn-circle"
+				class="btn btn-ghost btn-sm btn-circle"
 				aria-label={closeLabel()}
 				onclick={onClose}
 			>
-				&#10005;
+				<Icon path={mdiClose} />
 			</button>
 		</header>
 		<div class="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">

@@ -185,7 +185,7 @@
 			{#if editorMode && (person.google_id === undefined || person.google_id === null || person.google_id === '')}
 				{#if new_invite_code === undefined}
 					<button
-						class="btn btn-soft btn-accent btn-m"
+						class="btn btn-sm self-start"
 						onclick={() => {
 							new_invite_code = uuidv4();
 							onChange('invite_code', new_invite_code);

@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { fade } from 'svelte/transition';
+	import { mdiPencil } from '@mdi/js';
 
-	import ModalButtons from './ModalButtons.svelte';
+	import Dialog from '$lib/Dialog.svelte';
+	import Icon from '$lib/Icon.svelte';
+	import { personName } from '$lib/recipe/model';
 	import ProfileHeader from './ProfileHeader.svelte';
 	import MediaGallery from '$lib/media/MediaGallery.svelte';
 	import LifeEventsTimeline from './LifeEventsTimeline.svelte';
@@ -14,6 +16,10 @@
 	import Comments from '$lib/comments/Comments.svelte';
 	import { profileComments } from '$lib/comments/api';
 	import {
+		cancel,
+		close as closeLabel,
+		edit,
+		save as saveLabel,
 		profile_comments,
 		profile_incomplete,
 		restricted_profile,
@@ -145,19 +151,8 @@
 	}
 </script>
 
-<div class="modal modal-open" transition:fade>
-	<div class="modal-box max-h-dvh w-full max-w-5xl overflow-y-auto">
-		<div class="bg-base-100 sticky top-0 z-7">
-			<ModalButtons
-				{editorMode}
-				{working}
-				readOnly={loaded !== true || restricted}
-				onClose={close}
-				onSave={save}
-				onToggleEdit={toggleEdit}
-			/>
-			<div class="divider"></div>
-		</div>
+<Dialog title={personName(view)} onClose={close} size="xl">
+	<div>
 		{#if loaded === 'failed'}
 			<div class="alert alert-error alert-soft mb-4" role="alert">{profile_incomplete()}</div>
 		{/if}
@@ -197,4 +192,24 @@
 			<Comments source={profileComments(person.id)} title={profile_comments()} />
 		{/if}
 	</div>
-</div>
+
+	{#snippet actions()}
+		{#if editorMode}
+			<button class="btn btn-ghost" onclick={toggleEdit} disabled={working}>{cancel()}</button>
+			<button class="btn btn-primary" onclick={save} disabled={working}>
+				{#if saving}<span class="loading loading-spinner loading-sm"></span>{/if}
+				{saveLabel()}
+			</button>
+		{:else}
+			<button class="btn btn-ghost" onclick={close} disabled={working}>{closeLabel()}</button>
+			<button
+				class="btn btn-primary"
+				onclick={toggleEdit}
+				disabled={working || loaded !== true || restricted}
+			>
+				<Icon path={mdiPencil} />
+				{edit()}
+			</button>
+		{/if}
+	{/snippet}
+</Dialog>

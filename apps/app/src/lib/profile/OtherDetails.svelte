@@ -75,7 +75,7 @@
 	{/each}
 	{#if editorMode}
 		<button
-			class="btn btn-accent btn-sm w-auto self-start"
+			class="btn btn-sm w-auto self-start"
 			onclick={() => {
 				const now = new Date();
 				const formattedDate =

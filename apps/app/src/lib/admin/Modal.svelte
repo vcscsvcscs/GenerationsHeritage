@@ -4,26 +4,26 @@
 		managed_profiles,
 		delete_profile,
 		edit,
-		from_time,
-		admin,
-		create_relationship_and_person,
-		add_relationship
+		close,
+		create_person,
+		id as idLabel,
+		no_data
 	} from '$lib/paraglide/messages';
-	import ModalButtons from './ModalButtons.svelte';
+	import { mdiAccountPlus } from '@mdi/js';
+	import Dialog from '$lib/Dialog.svelte';
+	import Icon from '$lib/Icon.svelte';
+	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
+	import { personName } from '$lib/recipe/model';
 	import type { components, operations } from '$lib/api/api.gen';
 
 	let {
 		closeModal,
 		editProfile = () => {},
 		removePersonFromGraph = () => {},
-		addRelationship = () => {},
-		createProfile,
-		createRelationshipAndProfile = () => {}
+		createProfile
 	} = $props<{
 		closeModal: () => void;
 		removePersonFromGraph?: (id: number) => void;
-		addRelationship?: (id: number) => void;
-		createRelationshipAndProfile?: (id: number) => void;
 		editProfile?: (id: number) => void;
 		createProfile?: () => void;
 	}>();
@@ -102,81 +102,57 @@
 	}
 </script>
 
-<div class="modal modal-open">
-	<div class="modal-box w-full max-w-xl gap-4">
-		<div class="bg-base-100 sticky top-0 z-5">
-			<ModalButtons
-				onClose={closeModal}
-				createProfile={createProfile &&
-					(() => {
-						createProfile();
-						closeModal();
-					})}
-			/>
-			<div class="divider"></div>
-		</div>
-		<ul class="list bg-base-100 rounded-box shadow-md">
-			<li class="p-4 pb-2 text-xs tracking-wide opacity-60">{managed_profiles()}</li>
-			{#each managed_profiles_list as profile}
-				<li class="flex flex-wrap items-center gap-2 p-4">
-					<div class="text-xs font-semibold uppercase opacity-60">{profile.id}</div>
-					<div class="min-w-32 flex-1">{profile.first_name + ' ' + profile.last_name}</div>
-					{#if false}
-						<div>
-							<div class="text-xs font-semibold uppercase opacity-60">
-								{admin() + ' ' + from_time().toLowerCase() + ': ' + profile.adminSince}
-							</div>
-							<div class="text-xs font-semibold uppercase opacity-60">{profile.label![0]}</div>
-						</div>
+<Dialog title={managed_profiles()} onClose={closeModal}>
+	{#if managed_profiles_list.length === 0}
+		<p class="text-base-content/70 py-6 text-center">{no_data()}</p>
+	{/if}
+	<ul class="divide-base-300 -my-2 flex flex-col divide-y">
+		{#each managed_profiles_list as profile (profile.id)}
+			{@const deleted = profile.label?.includes('DeletedPerson')}
+			<li class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2">
+				<PersonAvatar person={profile} size="h-9 w-9 text-sm" />
+				<div class="min-w-32 flex-1">
+					<div class={['font-medium', deleted && 'line-through opacity-60']}>
+						{personName(profile)}
+					</div>
+					<div class="text-base-content/70 text-xs">{idLabel()} {profile.id}</div>
+				</div>
+				<!-- Someone with a login decides alone about deleting their profile. -->
+				{#if deleted && !profile.has_login}
+					<button
+						class="btn btn-ghost btn-sm text-error"
+						onclick={() => hardDeleteProfile(profile.id!)}
+					>
+						{hard_delete()}
+					</button>
+				{:else if !deleted}
+					<button class="btn btn-sm" onclick={() => editProfile(profile.id!)}>{edit()}</button>
+					{#if !profile.has_login}
 						<button
-							class="btn btn-success btn-soft"
-							onclick={() => {
-								addRelationship(profile.id!);
-							}}
+							class="btn btn-ghost btn-sm text-error"
+							onclick={() => deleteProfile(profile.id!)}
 						>
-							{add_relationship()}
-						</button>
-						<button
-							class="btn btn-success btn-soft"
-							onclick={() => {
-								createRelationshipAndProfile(profile.id!);
-							}}
-						>
-							{create_relationship_and_person()}
+							{delete_profile()}
 						</button>
 					{/if}
-					<!-- Someone with a login decides alone about deleting their profile. -->
-					{#if profile.label?.includes('DeletedPerson') && !profile.has_login}
-						<button
-							class="btn btn-error btn-sm"
-							onclick={() => {
-								hardDeleteProfile(profile.id!);
-							}}
-						>
-							{hard_delete()}
-						</button>
-					{:else if !profile.label?.includes('DeletedPerson')}
-						<button
-							class="btn btn-secondary btn-sm"
-							onclick={() => {
-								editProfile(profile.id!);
-							}}
-						>
-							{edit()}
-						</button>
-						{#if !profile.has_login}
-							<button
-								class="btn btn-error btn-sm"
-								onclick={() => {
-									deleteProfile(profile.id!);
-								}}
-							>
-								{delete_profile()}
-							</button>
-						{/if}
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	</div>
-</div>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+
+	{#snippet actions()}
+		<button class="btn btn-ghost" onclick={closeModal}>{close()}</button>
+		{#if createProfile}
+			<button
+				class="btn btn-primary"
+				onclick={() => {
+					createProfile();
+					closeModal();
+				}}
+			>
+				<Icon path={mdiAccountPlus} />
+				{create_person()}
+			</button>
+		{/if}
+	{/snippet}
+</Dialog>

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { mdiAccountPlus, mdiDelete, mdiLinkVariant, mdiSilverwareForkKnife } from '@mdi/js';
+	import Icon from '$lib/Icon.svelte';
 	import {
 		add_relationship,
 		remove,
@@ -23,7 +25,7 @@
 	export let addRecipe: (() => void) | undefined;
 	// export let addAdmin: (() => void) | undefined;
 
-	let contextMenu: HTMLDivElement;
+	let contextMenu: HTMLUListElement;
 	let isAdmin: boolean = false;
 	onMount(() => {
 		if (top) {
@@ -52,11 +54,11 @@
 	});
 </script>
 
-<div
+<ul
 	role="menu"
 	tabindex="-1"
 	bind:this={contextMenu}
-	class="context-menu bg-primary-100 rounded-lg shadow-lg"
+	class="context-menu menu bg-base-100 border-base-300 rounded-box w-64 border shadow-lg"
 	onclick={onClick}
 	onkeydown={(e) => {
 		if (e.key === 'Esc' || e.key === ' ' || e.key === 'Escape') {
@@ -65,33 +67,40 @@
 	}}
 >
 	{#if mayAddRelative}
-		<button onclick={createRelationshipAndNode} class="btn">
-			{create_relationship_and_person()}
+		<li role="none">
+			<button role="menuitem" onclick={createRelationshipAndNode}>
+				<Icon path={mdiAccountPlus} />
+				{create_relationship_and_person()}
+			</button>
+		</li>
+	{/if}
+	<li role="none">
+		<button role="menuitem" onclick={addRelationship}>
+			<Icon path={mdiLinkVariant} />
+			{add_relationship()}
 		</button>
-	{/if}
-	<button onclick={addRelationship} class="btn">{add_relationship()}</button>
+	</li>
 	{#if addRecipe}
-		<button onclick={addRecipe} class="btn">{view_recipes()}</button>
+		<li role="none">
+			<button role="menuitem" onclick={addRecipe}>
+				<Icon path={mdiSilverwareForkKnife} />
+				{view_recipes()}
+			</button>
+		</li>
 	{/if}
-	<!-- <button onclick={addAdmin} class="btn">{add_administrator()}</button> -->
 	{#if Number(XUserId) !== Number(id) && isAdmin && !hasLogin}
-		<button onclick={deleteNode} class="btn">{remove()}</button>
+		<li role="none">
+			<button role="menuitem" class="text-error" onclick={deleteNode}>
+				<Icon path={mdiDelete} />
+				{remove()}
+			</button>
+		</li>
 	{/if}
-</div>
+</ul>
 
 <style>
 	.context-menu {
-		border-style: solid;
-		box-shadow: 10px 19px 20px rgba(0, 0, 0, 10%);
 		position: absolute;
 		z-index: 10;
-	}
-
-	.context-menu button {
-		border: none;
-		display: block;
-		padding: 0.5em;
-		text-align: left;
-		width: 100%;
 	}
 </style>

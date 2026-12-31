@@ -156,7 +156,7 @@
 						{#if c.is_mine}
 							<div class="mt-1 flex justify-end gap-2">
 								<button
-									class="btn btn-secondary btn-xs"
+									class="btn btn-ghost btn-xs"
 									onclick={() => {
 										editMessage = c.message;
 										editing = true;
@@ -165,7 +165,7 @@
 								>
 									{edit()}
 								</button>
-								<button class="btn btn-error btn-xs" onclick={remove} disabled={busy}>
+								<button class="btn btn-ghost btn-xs text-error" onclick={remove} disabled={busy}>
 									{deleteLabel()}
 								</button>
 							</div>

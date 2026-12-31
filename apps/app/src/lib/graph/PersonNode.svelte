@@ -6,6 +6,7 @@
 	import { mdiCheck } from '@mdi/js';
 	import { getApp } from '$lib/app/state.svelte';
 	import Icon from '$lib/Icon.svelte';
+	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
 	import { family_health_marked } from '$lib/paraglide/messages';
 	import { isValidConnection } from './connection.js';
 
@@ -14,20 +15,20 @@
 	const { highlight } = getApp();
 	const mark = $derived(highlight.of(Number(data.id)));
 
-	const COLORS: Record<string, string> = {
-		female: ' bg-secondary text-secondary-content',
-		male: ' bg-primary text-primary-content',
-		intersex: ' bg-accent text-accent-content'
+	const RINGS: Record<string, string> = {
+		female: 'border-secondary',
+		male: 'border-primary',
+		intersex: 'border-accent'
 	};
-	const nodeColor = $derived(
-		COLORS[String(data.biological_sex)] ?? ' bg-neutral text-neutral-content'
-	);
+	const ring = $derived(RINGS[String(data.biological_sex)] ?? 'border-neutral');
+	const born = $derived(data.born?.slice(0, 4) ?? '');
+	const died = $derived(data.died?.slice(0, 4));
 </script>
 
 <div
 	class={[
-		'card card-compact flex h-40 w-40 flex-col items-center justify-center rounded-full shadow-lg',
-		nodeColor,
+		'bg-base-100 text-base-content relative flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 shadow-md transition-shadow hover:shadow-lg',
+		ring,
 		mark === 'marked' && 'outline-base-content outline-4 outline-offset-4 outline-solid',
 		mark === 'dimmed' && 'opacity-30'
 	]}
@@ -126,24 +127,17 @@
 		isConnectableStart={false}
 	/>
 
-	<div class="avatar mb-2" style="z-index: 2; cursor: pointer;">
-		<div class={'w-24 rounded-full border-0 ring-offset-1' + nodeColor}>
-			<img
-				src={data.profile_picture || 'https://cdn-icons-png.flaticon.com/512/10628/10628885.png'}
-				alt="Picture of {data.last_name} {data.first_name}"
-			/>
-		</div>
+	<div class="mb-1.5" style="z-index: 2; cursor: pointer;">
+		<PersonAvatar person={data} size="h-20 w-20 text-2xl" />
 	</div>
 
-	<div class="px-2 text-center" style="z-index: 2; cursor: pointer;">
-		<h2 class="text-sm leading-tight font-semibold">
+	<div class="max-w-34 px-2 text-center" style="z-index: 2; cursor: pointer;">
+		<h2 class="line-clamp-2 text-sm leading-tight font-semibold">
 			{data.first_name}
 			{data.middle_name ? data.middle_name : ''}
 			{data.last_name}
 		</h2>
-		<h3 class="text-xs opacity-70">
-			{data.born}{data.death ? ' - ' + data.death : ''}
-		</h3>
+		<p class="text-base-content/70 text-xs">{died ? `${born} – ${died}` : born}</p>
 	</div>
 </div>
 
