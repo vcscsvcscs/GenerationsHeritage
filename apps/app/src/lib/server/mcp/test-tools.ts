@@ -28,6 +28,7 @@ export const client = { GET: respond('GET'), POST: respond('POST'), PATCH: respo
 export function resetAnswers(): void {
 	for (const key of Object.keys(answers)) delete answers[key];
 	answers['GET /settings'] = { notice_version: NOTICE_VERSION };
+	answers['GET /managed_profiles'] = { managed: [] };
 	requests.mockClear();
 }
 

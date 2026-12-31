@@ -62,7 +62,7 @@ export function addPeopleTools(server: McpServer, viewer: Viewer): void {
 		{
 			title: 'Find people',
 			description:
-				'Finds people of the family by name and gives their ids, which the other tools need. Also gives dates of birth and death, and how each person is related to the user, to tell people with the same name apart. The nearest relatives come first. Without a name it lists everyone.',
+				'Finds people of the family by name and gives their ids, which the other tools need. Also gives dates of birth and death, and how each person is related to the user, to tell people with the same name apart. The nearest relatives come first. Without a name it lists everyone the user has in their family tree, and further people whose profile they manage, for whom no relation is given.',
 			input: z.object({
 				name: z
 					.string()

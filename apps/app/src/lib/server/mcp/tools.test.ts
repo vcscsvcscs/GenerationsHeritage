@@ -116,7 +116,9 @@ describe('every tool', () => {
 			answers['GET /person/{id}'] = status;
 			seen.add((await use('get_person', { person_id: 8 })).error);
 		}
-		expect([...seen]).toEqual(['This person does not exist, or the user may not see it.']);
+		expect([...seen]).toEqual([
+			expect.stringContaining('it does not exist, or the user may not see it')
+		]);
 	});
 
 	it('does not pass on details of a failure', async () => {
@@ -195,6 +197,32 @@ describe('get_family_tree', () => {
 	});
 });
 
+describe('people the user manages, who are too far away for the tree', () => {
+	beforeEach(() => {
+		answers['GET /managed_profiles'] = {
+			managed: [
+				{ id: 50, label: ['Person'], first_name: 'Mária', last_name: 'Távoli' },
+				{ id: 51, label: ['Recipe'], first_name: 'Nem', last_name: 'Ember' },
+				{ id: 8, label: ['Person'], first_name: 'Régi', last_name: 'Név' }
+			]
+		};
+	});
+
+	it('are found, so that nobody adds them again', async () => {
+		const { people } = await use('find_people', { name: 'Távoli' });
+		expect(people).toMatchObject([{ id: 50 }]);
+		expect((await use('get_family_tree', { person_id: 50 })).error).toBeUndefined();
+	});
+
+	it('are people, and do not hide what the tree knows', async () => {
+		const { people } = await use('find_people');
+		const ids = people.map(({ id }: { id: number }) => id);
+		expect(ids).not.toContain(51);
+		expect(ids.filter((id: number) => id === 8)).toHaveLength(1);
+		expect(JSON.stringify(people)).not.toContain('Régi');
+	});
+});
+
 describe('get_life_events', () => {
 	const event = (id: string, more: object) => ({
 		id,
@@ -220,6 +248,15 @@ describe('get_life_events', () => {
 		const result = await use('get_life_events', { person_ids: [8, 9] });
 		expect(ids(result)).toEqual(['school', 'moved', 'undated']);
 		expect(requests.mock.lastCall![1].body).toEqual({ person_ids: [8, 9] });
+	});
+
+	it('says for whom there is nothing to see', async () => {
+		answers['POST /life-events/search'] = {
+			events: [event('moved', { participants: [{ person: { id: 8 }, role: 'subject' }] })]
+		};
+		expect(await use('get_life_events', { person_ids: [8, 9] })).toMatchObject({
+			people_without_visible_events: [9]
+		});
 	});
 
 	it('filters by time, and says what has no date', async () => {

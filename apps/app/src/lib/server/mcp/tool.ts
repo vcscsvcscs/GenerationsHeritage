@@ -20,9 +20,11 @@ export async function read<T>(
 	request: Promise<{ data?: T; response: Response }>
 ): Promise<T> {
 	const { data, response } = await request;
-	// The db-adapter does not always tell these apart, so neither do we.
+	// The db-adapter does not always tell these apart, nor from some failures, so neither do we.
 	if ([401, 403, 404].includes(response.status)) {
-		throw new ToolError(`${what} does not exist, or the user may not see it.`);
+		throw new ToolError(
+			`${what} could not be opened. Most likely it does not exist, or the user may not see it. If it was just there, try again later.`
+		);
 	}
 	if (!response.ok || data === undefined) throw new Error(`db-adapter answered ${response.status}`);
 	return data;
@@ -44,7 +46,9 @@ export async function write<T>(
 		);
 	}
 	if ([401, 403, 404].includes(response.status)) {
-		throw new ToolError(`Not saved: ${what} does not exist, or the user may not change it.`);
+		throw new ToolError(
+			`Not saved. Most likely ${what} does not exist, or the user may not change it.`
+		);
 	}
 	if (!response.ok || data === undefined) throw new Error(`db-adapter answered ${response.status}`);
 	return data;
@@ -75,11 +79,17 @@ const toText = (result: object) =>
 			: value
 	);
 
-/** Otherwise a text that was only read in part would replace the whole one. */
-function refuseCutTexts(input: object): void {
-	if (JSON.stringify(input).includes(CUT)) {
+const isLong = (value: unknown): boolean =>
+	typeof value === 'string' ? value.length > MAX_TEXT : Array.isArray(value) && value.some(isLong);
+
+/** Otherwise a text of which only a part was read would replace the whole one. */
+export function refuseReplacingCutTexts(stored: object, changes: object): void {
+	const cut = Object.keys(changes).filter((key) =>
+		isLong((stored as Record<string, unknown>)[key])
+	);
+	if (cut.length > 0) {
 		throw new ToolError(
-			'Not saved: this holds a text that was cut when reading it, and the rest would be lost. The user can change it in the app.'
+			`Not saved: ${cut.join(', ')} is longer than what can be read here, so the rest would be lost. The user can change it in the app.`
 		);
 	}
 }
@@ -175,9 +185,6 @@ export function addWritingTool<S extends z.ZodObject>(
 		name,
 		tool,
 		{ readOnlyHint: false, destructiveHint: replaces, idempotentHint: replaces },
-		async (input) => {
-			refuseCutTexts(input);
-			return run(input);
-		}
+		run
 	);
 }

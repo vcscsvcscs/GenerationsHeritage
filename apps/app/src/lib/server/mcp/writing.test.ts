@@ -87,7 +87,7 @@ describe('permission to write', () => {
 
 	it.each(WRITING)('%s says when the user may not', async (name, input) => {
 		for (const key of Object.keys(answers)) if (!key.startsWith('GET')) answers[key] = 401;
-		expect((await write(name, input)).error).toMatch(/^Not saved: .* may not change it\.$/);
+		expect((await write(name, input)).error).toMatch(/^Not saved\. .* may not change it\.$/);
 	});
 
 	it.each(WRITING)('%s does not claim to know after a failure', async (name, input) => {
@@ -109,7 +109,8 @@ describe('what is sent', () => {
 			id: 20,
 			name: 'Dénes Teszt',
 			relation: 'sibling',
-			relative_of: 8
+			relative_of: 8,
+			note: expect.stringContaining('Do not add them again')
 		});
 		expect(changing()[0][1]).toMatchObject({
 			params: { path: { id: 8 } },
@@ -164,12 +165,48 @@ describe('what is sent', () => {
 		['update_life_event', { event_id: EVENT, version: 3, changes: { photos: null } }],
 		['update_life_event', { event_id: EVENT, changes: { from: '1957' } }],
 		['update_recipe', { recipe_id: 5, changes: { photos: [] } }],
-		['add_recipe', { name: ' ' }],
-		['update_recipe', { recipe_id: 5, changes: { notes: 'So [cut, the rest is in the app]' } }]
+		['update_person', { person_id: 8, changes: { mothers_first_name: null } }],
+		['update_person', { person_id: 8, changes: { mothers_last_name: null } }],
+		['add_recipe', { name: ' ' }]
 	])('refuses %s %j', async (name, input) => {
 		expect((await write(name, input)).error).toBeTruthy();
 		expect(changing()).toEqual([]);
 	});
+});
+
+describe('a text that was too long to be read whole', () => {
+	const long = 'a'.repeat(8001);
+
+	it.each([
+		[
+			'update_person',
+			'occupations',
+			'GET /person/{id}',
+			{ Id: 8, Props: { occupations: [long] } },
+			{ person_id: 8 }
+		],
+		[
+			'update_recipe',
+			'notes',
+			'GET /recipe/{id}',
+			{ recipe: { Id: 5, Props: { notes: long } } },
+			{ recipe_id: 5 }
+		]
+	])(
+		'is not replaced by %s, but the rest can change',
+		async (name, field, endpoint, stored, target) => {
+			answers[endpoint] = stored;
+			const { error } = await write(name, {
+				...target,
+				changes: { [field]: field === 'notes' ? 'Tidy' : ['Tidy'] }
+			});
+			expect(error).toContain(`${field} is longer`);
+			expect(changing()).toEqual([]);
+
+			const other = name === 'update_person' ? { first_name: 'Éva' } : { name: 'Lángos' };
+			expect((await write(name, { ...target, changes: other })).saved).toBe(true);
+		}
+	);
 });
 
 describe('write_comment', () => {

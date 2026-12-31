@@ -27,9 +27,11 @@ export class Tree {
 	readonly kin: ReturnType<typeof kinship>;
 	private readonly links = new Map<string, Link>();
 
-	constructor({ people, relationships }: Schemas['FamilyTree']) {
+	/** Those whose profile the user manages may be too far away to be in the tree of the app. */
+	constructor({ people, relationships }: Schemas['FamilyTree'], managed: Schemas['Admin'][] = []) {
 		this.people = new Map(
-			(people ?? [])
+			// The last one with an id counts, and the tree knows more.
+			[...managed.filter(({ label }) => label?.includes('Person')), ...(people ?? [])]
 				.filter((person): person is Person => person.id !== undefined)
 				.map((person) => [person.id, person])
 		);
@@ -84,10 +86,11 @@ export class Tree {
 	}
 }
 
-export const loadTree = async (userId: number): Promise<Tree> =>
-	new Tree(
-		await read(
-			'The family tree',
-			client.GET('/family-tree-with-spouses', { params: { header: userHeader(userId) } })
-		)
-	);
+export async function loadTree(userId: number): Promise<Tree> {
+	const params = { header: userHeader(userId) };
+	const [tree, { managed }] = await Promise.all([
+		read('The family tree', client.GET('/family-tree-with-spouses', { params })),
+		read('The family tree', client.GET('/managed_profiles', { params }))
+	]);
+	return new Tree(tree, managed);
+}

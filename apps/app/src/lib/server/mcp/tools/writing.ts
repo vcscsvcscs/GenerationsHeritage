@@ -4,7 +4,14 @@ import { client } from '$lib/api/client';
 import type { components } from '$lib/api/api.gen';
 import { userHeader } from '$lib/server/proxy';
 import { lifeEvent, nameOf, profile, recipe } from '../shape';
-import { addWritingTool, read, ToolError, write, type Viewer } from '../tool';
+import {
+	addWritingTool,
+	read,
+	refuseReplacingCutTexts,
+	ToolError,
+	write,
+	type Viewer
+} from '../tool';
 import { asNumber, asUuid, commentTarget, eventDate, eventId, personId, recipeId } from './inputs';
 
 type Schemas = components['schemas'];
@@ -86,7 +93,7 @@ export function addWritingTools(server: McpServer, viewer: Viewer): void {
 		{
 			title: 'Add relative',
 			description:
-				'Adds a new person as the parent, child, sibling or spouse of someone in the family tree. Look with find_people first whether they are there already. The full date of birth is needed: if the user only knows the year, ask whether 1 January of it is fine. Add further details with update_person.',
+				'Adds a new person as the parent, child, sibling or spouse of someone in the family tree. Look with find_people first whether they are there already. The full date of birth is needed: if the user only knows the year, ask whether 1 January of it is fine. It makes just this one link: a child gets one parent, and a sibling no parents. Never add the same person again for another link, as the user links people who exist in the app. Add further details with update_person.',
 			replaces: false,
 			input: z.object({
 				relative_of: personId.describe(
@@ -132,7 +139,8 @@ export function addWritingTools(server: McpServer, viewer: Viewer): void {
 				id: added?.Id,
 				name: nameOf(added?.Props ?? person),
 				relation,
-				relative_of
+				relative_of,
+				note: 'Only this one link was made. The user can link them to others in the app. Do not add them again.'
 			};
 		}
 	);
@@ -144,17 +152,19 @@ export function addWritingTools(server: McpServer, viewer: Viewer): void {
 		{
 			title: 'Update person',
 			description:
-				'Changes some fields of a profile. Lists such as occupations are replaced as a whole, so read them with get_person first and send all of it. Null empties a field. Contact details, notes and other fields that are not listed can only be changed in the app.',
+				'Changes some fields of a profile. Lists such as occupations are replaced as a whole, so read them with get_person first and send all of it. Null empties a field, but not the name of the person or their mother, the sex and the date of birth. Contact details, notes and other fields that are not listed can only be changed in the app.',
 			replaces: true,
 			input: z.object({
 				person_id: personId,
 				changes: z.strictObject({
 					...nullable(personFields),
-					// Everyone has these.
+					// Everyone has these, so the db-adapter does not empty them.
 					first_name: personFields.first_name.optional(),
 					last_name: personFields.last_name.optional(),
 					biological_sex: personFields.biological_sex.optional(),
-					born: personFields.born.optional()
+					born: personFields.born.optional(),
+					mothers_first_name: personFields.mothers_first_name.optional(),
+					mothers_last_name: personFields.mothers_last_name.optional()
 				})
 			})
 		},
@@ -162,6 +172,7 @@ export function addWritingTools(server: McpServer, viewer: Viewer): void {
 			requireChanges(changes);
 			const params = { path: { id: person_id }, header };
 			const before = await read('This person', client.GET('/person/{id}', { params }));
+			refuseReplacingCutTexts(before.Props ?? {}, changes);
 			const after = await write(
 				'this person',
 				client.PATCH('/person/{id}', { params, body: changes as Schemas['PersonProperties'] })
@@ -289,6 +300,7 @@ export function addWritingTools(server: McpServer, viewer: Viewer): void {
 			requireChanges(changes);
 			const params = { path: { id: recipe_id }, header };
 			const { recipe: before } = await read('This recipe', client.GET('/recipe/{id}', { params }));
+			refuseReplacingCutTexts(before?.Props ?? {}, changes);
 			const after = await write(
 				'this recipe',
 				client.PATCH('/recipe/{id}', { params, body: changes as Schemas['RecipeProperties'] })
