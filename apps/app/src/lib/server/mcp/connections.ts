@@ -1,6 +1,7 @@
+import { allEndedAt, markAllEnded, markEnded } from './ended';
 import { mcpEnv } from './paths';
 
-/** What is kept with a connection to show it in the settings. */
+/** What the settings show about an app. */
 export type ClientInfo = { name: string; domain: string | null; onThisDevice: boolean };
 
 export type Connection = ClientInfo & {
@@ -18,9 +19,8 @@ async function openStore(platform: Platform) {
 	const env = platform?.env;
 	if (!env?.OAUTH_KV) return null;
 	const { oauthServers, WRITE_SCOPE } = await import('./oauth');
-	// Reading and ending connections does not depend on the address.
-	const { authorization } = oauthServers(env.APP_ORIGIN || 'https://localhost');
-	return { oauth: authorization.getOAuthApi(env), WRITE_SCOPE };
+	const { authorization } = oauthServers(env);
+	return { oauth: authorization.getOAuthApi(env), kv: env.OAUTH_KV, WRITE_SCOPE };
 }
 
 type Store = NonNullable<Awaited<ReturnType<typeof openStore>>>;
@@ -43,7 +43,12 @@ export async function listConnections(
 ): Promise<Connection[] | null> {
 	const store = mcpEnv(platform) && (await openStore(platform));
 	if (!store) return null;
-	return (await grantsOf(store, userId))
+	const [grants, endedAt] = await Promise.all([
+		grantsOf(store, userId),
+		allEndedAt(store.kv, userId)
+	]);
+	return grants
+		.filter(({ metadata }) => metadata?.connectedAt > endedAt)
 		.sort((a, b) => b.createdAt - a.createdAt)
 		.map(({ id, metadata, createdAt, expiresAt, scope }) => {
 			const { name, domain, onThisDevice } = (metadata ?? {}) as Partial<ClientInfo>;
@@ -62,13 +67,21 @@ export async function listConnections(
 /** Ends one connection. The id only counts together with the user, so nobody can end another's. */
 export async function endConnection(platform: Platform, userId: number, id: string): Promise<void> {
 	const store = await openStore(platform);
-	await store?.oauth.revokeGrant(id, String(userId));
+	if (!store) return;
+	await markEnded(store.kv, userId, id);
+	await store.oauth.revokeGrant(id, String(userId));
 }
 
 export async function endAllConnections(platform: Platform, userId: number): Promise<void> {
 	const store = await openStore(platform);
 	if (!store) return;
-	for (const { id } of await grantsOf(store, userId)) {
-		await store.oauth.revokeGrant(id, String(userId));
+	await markAllEnded(store.kv, userId);
+	// They are of no use any more, so this only cleans up.
+	try {
+		for (const { id } of await grantsOf(store, userId)) {
+			await store.oauth.revokeGrant(id, String(userId));
+		}
+	} catch (error) {
+		console.error('Could not remove ended connections', error);
 	}
 }

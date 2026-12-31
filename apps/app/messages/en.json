@@ -553,7 +553,7 @@
 	"connect_can_read": "It can read what you see in the app, also about your relatives.",
 	"connect_cannot": "It never gets health records, and it cannot delete anything.",
 	"connect_provider": "What it reads goes to the provider of the app, under the provider's terms.",
-	"connect_ends": "The connection ends after 30 days.",
+	"connect_ends": "The connection ends after 30 days, or when you end it in the settings. An earlier connection of the same app stays until then.",
 	"connect_allow": "Allow",
 	"connect_choose_again": "This page was out of date. Please check it and choose again.",
 	"connect_not_valid": "This connection request is not valid or has expired. Start connecting again in the app you want to connect.",

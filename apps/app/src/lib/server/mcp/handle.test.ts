@@ -6,7 +6,12 @@ const mcp = { fetch: vi.fn() };
 const authorization = { fetch: vi.fn() };
 vi.mock('./oauth', () => ({ oauthServers: () => ({ mcp, authorization }) }));
 
-const ON = { MCP_ENABLED: 'true', APP_ORIGIN: 'https://app.example', OAUTH_KV: {} };
+const ON = {
+	MCP_ENABLED: 'true',
+	APP_ORIGIN: 'https://app.example',
+	OAUTH_KV: {},
+	MCP_OPEN_REGISTRATION: 'true'
+};
 const PATHS = [
 	'/mcp',
 	'/.well-known/oauth-protected-resource/mcp',
@@ -54,6 +59,13 @@ describe('mcpHandle', () => {
 			expect(resolve).not.toHaveBeenCalled();
 		}
 		expect(mcp.fetch).not.toHaveBeenCalled();
+	});
+
+	it('lets nobody register an app unless that is turned on', async () => {
+		const env = { ...ON, MCP_OPEN_REGISTRATION: undefined };
+		expect((await get('/oauth/register', env)).response.status).toBe(404);
+		expect(authorization.fetch).not.toHaveBeenCalled();
+		expect((await get('/oauth/token', env)).response.status).toBe(200);
 	});
 
 	it('gives every request its own context', async () => {

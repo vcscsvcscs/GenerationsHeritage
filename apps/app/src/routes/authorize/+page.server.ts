@@ -37,7 +37,7 @@ async function start(event: RequestEvent) {
 	}
 	const { oauthServers, READ_SCOPE, WRITE_SCOPE } = await import('$lib/server/mcp/oauth');
 	return {
-		oauth: oauthServers(env.APP_ORIGIN).authorization.getOAuthApi(env),
+		oauth: oauthServers(env).authorization.getOAuthApi(env),
 		READ_SCOPE,
 		WRITE_SCOPE,
 		userId: event.locals.session.userId
@@ -122,12 +122,13 @@ export const actions: Actions = {
 
 			const scope = form.get('write') === 'on' ? [READ_SCOPE, WRITE_SCOPE] : [READ_SCOPE];
 			const { request, headers } = await oauth.approveConsent(event.request, handle, { scope });
+			const connectedAt = Date.now();
 			const { redirectTo } = await oauth.completeAuthorization({
 				request,
 				userId: String(userId),
-				metadata: clientInfo(await oauth.describeConsent(request)),
+				metadata: { ...clientInfo(await oauth.describeConsent(request)), connectedAt },
 				scope: request.scope,
-				props: { userId }
+				props: { userId, connectedAt }
 			});
 			return { redirectTo, headers };
 		});

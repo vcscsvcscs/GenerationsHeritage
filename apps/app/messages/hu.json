@@ -551,7 +551,7 @@
 	"connect_can_read": "Azt olvashatja, amit te is látsz az alkalmazásban, a rokonaidról is.",
 	"connect_cannot": "Egészségügyi adatokat sosem kap, és semmit sem törölhet.",
 	"connect_provider": "Amit olvas, az az alkalmazás szolgáltatójához kerül, az ő feltételei szerint.",
-	"connect_ends": "A kapcsolat 30 nap után megszűnik.",
+	"connect_ends": "A kapcsolat 30 nap után szűnik meg, vagy amikor a beállításokban megszünteted. Ugyanennek az alkalmazásnak egy korábbi kapcsolata is addig marad meg.",
 	"connect_allow": "Engedélyezés",
 	"connect_choose_again": "Ez az oldal már nem volt aktuális. Nézd át, és válassz újra.",
 	"connect_not_valid": "Ez a csatlakozási kérés érvénytelen vagy lejárt. Kezdd újra a csatlakoztatást abban az alkalmazásban, amelyet csatlakoztatni szeretnél.",

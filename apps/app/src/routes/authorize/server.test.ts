@@ -16,9 +16,12 @@ import { actions, load } from './+page.server';
 const ORIGIN = 'https://app.example';
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
 
+/** Its lists can be kept as they are, as at Cloudflare they miss what is new for a minute. */
 function makeStore() {
 	const values = new Map<string, string>();
+	let known: string[] | null = null;
 	return {
+		keepListsAsNow: () => void (known = [...values.keys()]),
 		get: async (key: string, options?: string | { type?: string }) => {
 			const value = values.get(key) ?? null;
 			const type = typeof options === 'string' ? options : options?.type;
@@ -27,7 +30,9 @@ function makeStore() {
 		put: async (key: string, value: string) => void values.set(key, value),
 		delete: async (key: string) => void values.delete(key),
 		list: async ({ prefix = '' }) => ({
-			keys: [...values.keys()].filter((key) => key.startsWith(prefix)).map((name) => ({ name })),
+			keys: (known ?? [...values.keys()])
+				.filter((key) => key.startsWith(prefix))
+				.map((name) => ({ name })),
 			list_complete: true
 		})
 	};
@@ -117,7 +122,12 @@ beforeEach(async () => {
 		response: { ok: true }
 	}));
 	platform = {
-		env: { MCP_ENABLED: 'true', APP_ORIGIN: ORIGIN, OAUTH_KV: makeStore() },
+		env: {
+			MCP_ENABLED: 'true',
+			APP_ORIGIN: ORIGIN,
+			MCP_OPEN_REGISTRATION: 'true',
+			OAUTH_KV: makeStore()
+		},
 		context: { waitUntil: vi.fn(), passThroughOnException: vi.fn() }
 	};
 	const registered = await call(
@@ -316,6 +326,37 @@ describe('a connection', () => {
 		});
 		expect(refreshed.status).toBe(400);
 		expect(await list(7)).toEqual([]);
+	});
+
+	const refresh = (refresh_token: string) =>
+		call('/oauth/token', {
+			body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token, client_id: clientId })
+		});
+	const store = () =>
+		(platform as { env: { OAUTH_KV: ReturnType<typeof makeStore> } }).env.OAUTH_KV;
+
+	it('ends with all others even if it is too new to be listed, but can be made again', async () => {
+		store().keepListsAsNow();
+		const { access_token, refresh_token } = await connect(7);
+		expect(await list(7)).toEqual([]);
+		await endAllConnections(platform as never, 7);
+		expect((await rpc(access_token)).status).toBe(401);
+		expect((await refresh(refresh_token)).status).toBe(400);
+
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		expect((await rpc((await connect(7)).access_token)).status).toBe(200);
+	});
+
+	it('ends when it is disconnected, also for a token too new to be listed', async () => {
+		const first = await connect(7);
+		const [{ id }] = (await list(7))!;
+		store().keepListsAsNow();
+		const second = (await (await refresh(first.refresh_token)).json()) as typeof first;
+		expect((await rpc(second.access_token)).status).toBe(200);
+
+		await endConnection(platform as never, 7, id);
+		expect((await rpc(second.access_token)).status).toBe(401);
+		expect((await refresh(second.refresh_token)).status).toBe(400);
 	});
 
 	it('ends with all others of the user, also while the MCP server is turned off', async () => {

@@ -18,10 +18,12 @@ export const mcpHandle: Handle = async ({ event, resolve }) => {
 	if (!isResource && !AUTHORIZATION_PATHS.has(path)) return resolve(event);
 
 	const env = mcpEnv(event.platform);
-	if (!env) return new Response(null, { status: 404 });
+	if (!env || (path === REGISTER_PATH && env.MCP_OPEN_REGISTRATION !== 'true')) {
+		return new Response(null, { status: 404 });
+	}
 
 	const { oauthServers } = await import('./oauth');
-	const { authorization, mcp } = oauthServers(env.APP_ORIGIN);
+	const { authorization, mcp } = oauthServers(env);
 	const outer = event.platform!.context;
 	// The library writes the user of the token into it, so every request gets its own.
 	const context = {
