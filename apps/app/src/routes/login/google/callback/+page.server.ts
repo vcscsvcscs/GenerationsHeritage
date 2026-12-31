@@ -14,10 +14,13 @@ import {
 	born,
 	failed_to_create_user,
 	biological_sex,
-	accept_notice_required
+	accept_notice_required,
+	registration_expired
 } from '$lib/paraglide/messages';
 import { NOTICE_VERSION } from '$lib/privacy/version';
 import { userHeader } from '$lib/server/proxy';
+import { forgetGoogleId, rememberedGoogleId, rememberGoogleId } from '$lib/server/registration';
+import { takeReturnTarget } from '$lib/server/returnTo';
 
 import type { PageServerLoad, Actions, RequestEvent } from './$types';
 import type { OAuth2Tokens } from 'arctic';
@@ -107,12 +110,18 @@ export const load: PageServerLoad = async (event: RequestEvent) => {
 
 			setSessionTokenCookie(event, sessionToken, session.expiresAt);
 
-			return redirect(302, '/');
+			return redirect(302, takeReturnTarget(event.cookies) ?? '/');
 		}
 	}
 
-	const personP: PersonProperties = {
-		google_id: sub,
+	if (!event.platform?.env?.GH_SESSIONS) {
+		return error(500, {
+			message: 'Server configuration error. GH_SESSIONS KeyValue store missing'
+		});
+	}
+	await rememberGoogleId(event, sub, event.platform.env.GH_SESSIONS);
+
+	const personP: Omit<PersonProperties, 'google_id'> = {
 		first_name: first_name,
 		last_name: family_name,
 		email: email
@@ -159,7 +168,6 @@ async function register(event: RequestEvent) {
 		born: data.get('birth_date'),
 		mothers_first_name: data.get('mothers_first_name'),
 		mothers_last_name: data.get('mothers_last_name'),
-		google_id: data.get('google_id'),
 		limit: StorageLimit
 	} as components['schemas']['PersonRegistration'];
 
@@ -184,14 +192,9 @@ async function register(event: RequestEvent) {
 		});
 	}
 
-	const google_id = data.get('google_id');
-	if (google_id === null || google_id === '') {
-		return fail(400, {
-			data: parsedData,
-			message: missing_field({
-				field: 'google_id'
-			})
-		});
+	const google_id = await rememberedGoogleId(event, event.platform.env.GH_SESSIONS);
+	if (google_id === null) {
+		return fail(400, { data: parsedData, message: registration_expired() });
 	}
 
 	const last_name_f = data.get('last_name');
@@ -290,8 +293,7 @@ async function register(event: RequestEvent) {
 	if (!(invite_code.length > 0)) {
 		const response = await client.POST('/person/google/{google_id}', {
 			params: {
-				data: parsedData,
-				path: { google_id: google_id.toString() }
+				path: { google_id }
 			},
 			body: personP
 		});
@@ -313,7 +315,7 @@ async function register(event: RequestEvent) {
 	} else {
 		const response = await client.PATCH('/person/google/{google_id}', {
 			params: {
-				path: { google_id: google_id.toString() }
+				path: { google_id }
 			},
 			body: {
 				invite_code: invite_code,
@@ -348,6 +350,13 @@ async function register(event: RequestEvent) {
 			data: parsedData,
 			message: 'Server configuration error. GH_SESSIONS KeyValue store missing'
 		});
+	}
+
+	try {
+		await forgetGoogleId(event, event.platform.env.GH_SESSIONS);
+	} catch (error) {
+		// It ends on its own, and only lets the same person register again.
+		console.error('Could not forget a finished registration', error);
 	}
 
 	// Should this fail, they are asked to accept it again before they can use the app.
@@ -386,5 +395,5 @@ async function register(event: RequestEvent) {
 		maxAge: 0,
 		secure: import.meta.env.PROD
 	});
-	return redirect(302, '/');
+	return redirect(302, takeReturnTarget(event.cookies) ?? '/');
 }

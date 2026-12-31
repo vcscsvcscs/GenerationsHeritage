@@ -11,6 +11,7 @@
 		error_generic,
 		language,
 		log_out_everywhere,
+		log_out_everywhere_apps,
 		log_out_everywhere_note,
 		logout,
 		managed_profiles,
@@ -30,11 +31,12 @@
 	import { errorMessage } from '$lib/recipe/errors';
 	import Admins from '$lib/settings/Admins.svelte';
 	import { saveSettings } from '$lib/settings/api';
+	import ConnectedApps from '$lib/settings/ConnectedApps.svelte';
 	import DeleteAccount from '$lib/settings/DeleteAccount.svelte';
 	import { switchToLanguage } from '$lib/switchToLanguage';
 	import ThemeSelect from '$lib/ThemeSelect.svelte';
 
-	let { data } = $props();
+	let { data, form } = $props();
 
 	const app = getApp();
 	const languageNames: Record<AvailableLanguageTag, string> = { hu: 'Magyar', en: 'English' };
@@ -72,8 +74,10 @@
 	<div class="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-32 lg:pt-8">
 		<h1 class="text-2xl font-bold">{settings()}</h1>
 
-		{#if failed}
-			<div class="alert alert-error alert-soft" role="alert">{error_generic()}</div>
+		{#if failed || form?.message}
+			<div class="alert alert-error alert-soft" role="alert">
+				{form?.message ?? error_generic()}
+			</div>
 		{/if}
 
 		<section class="card card-border border-base-300 bg-base-100">
@@ -119,6 +123,10 @@
 
 		<HealthSettings />
 
+		{#if data.connections}
+			<ConnectedApps {...data.connections} />
+		{/if}
+
 		<section class="card card-border border-base-300 bg-base-100">
 			<div class="card-body gap-2 p-4">
 				<h2 class="card-title text-base">{storage()}</h2>
@@ -152,7 +160,10 @@
 				<form method="POST" action="?/logoutEverywhere">
 					<button class="btn btn-outline btn-error w-full">{log_out_everywhere()}</button>
 				</form>
-				<p class="text-sm opacity-70">{log_out_everywhere_note()}</p>
+				<p class="text-sm opacity-70">
+					{log_out_everywhere_note()}
+					{#if data.connections}{log_out_everywhere_apps()}{/if}
+				</p>
 			</div>
 		</section>
 

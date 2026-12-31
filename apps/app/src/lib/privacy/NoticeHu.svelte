@@ -171,6 +171,45 @@
 	</li>
 </ul>
 
+<h2>MI-alkalmazások csatlakoztatása</h2>
+<p>
+	A fiókodhoz csatlakoztathatsz egy alkalmazást, például a Claude-ot, hogy válaszolhasson a
+	családodról szóló kérdésekre. Ez önkéntes: ilyen alkalmazáshoz semmi sem kerül, amíg valaki nem
+	csatlakoztat egyet.
+</p>
+<ul>
+	<li>
+		<strong>Mit kap meg:</strong> amit a használata közben kikeres abból, amit te is látsz az alkalmazásban.
+		Ebben benne vannak a rokonaid adatai is, akiket erről nem kérdezünk meg: nevek, nem, dátumok és helyek,
+		a lakóhelyük települése, az édesanyjuk neve, kapcsolatok, foglalkozások, nyelvek és érdeklődési körök,
+		haj- és szemszín, jegyzetek, életesemények, receptek és hozzászólások. Ugyanígy azok a rokonaid,
+		akik látják az adataidat, a saját alkalmazásukkal is elolvastathatják őket.
+	</li>
+	<li>
+		<strong>Mit nem kap meg soha:</strong> az egészségügyi bejegyzéseket, az e-mail-címeket, telefonszámokat,
+		utcát és házszámot, a vallás, a keresztelés, a világnézet, a vércsoport, a magasság, a testsúly és
+		a bőrszín mezőjét, valamint magukat a fájlokat (csak a számukat). Amit valaki ezekről szabad szövegbe
+		írt, az ettől még eljuthat hozzá.
+	</li>
+	<li>
+		<strong>Hová kerül:</strong> a csatlakoztatott alkalmazás szolgáltatójához, amely az EU-n kívül is
+		lehet. Onnantól az ő feltételei és adatkezelési tájékoztatója érvényes, és az adatokat onnan nem
+		tudjuk visszavenni. Kérjük, gondolj a rokonaidra is, mielőtt csatlakoztatsz egyet.
+	</li>
+	<li>
+		<strong>Módosítás:</strong> csak akkor, ha a csatlakoztatáskor külön engedélyezed. Ekkor a nevedben
+		rokonokat, életeseményeket, recepteket és hozzászólásokat vehet fel és módosíthat, mindenhol, ahol
+		te is megtehetnéd. Törölni semmit sem tud.
+	</li>
+	<li>
+		<strong>Meddig tart:</strong> a kapcsolat 30 nap után szűnik meg, vagy amikor a beállításokban leválasztod,
+		minden eszközön kijelentkezel, vagy törlöd a fiókodat. Ez körülbelül egy percig tarthat. Addig a
+		Cloudflare tárolja az alkalmazás nevét, a csatlakoztatás idejét, azt, hogy mit tehet, és a hozzáférési
+		kulcsait visszafejthetetlen formában. A naplókba az kerül, hogy melyik fiókhoz milyen fajta kérdés
+		érkezett, a tartalma nem.
+	</li>
+</ul>
+
 <h2>Hol tároljuk, és ki vesz még részt benne</h2>
 <ul>
 	<li>
@@ -241,6 +280,14 @@
 	<li>
 		<code>google_oauth_state</code>, <code>google_code_verifier</code> és
 		<code>already_loaded</code>: a bejelentkezés alatt, 10 percig.
+	</li>
+	<li>
+		<code>registration</code>: a regisztrációs űrlapot köti össze a Google-bejelentkezéseddel, 30
+		percig.
+	</li>
+	<li>
+		<code>return_to</code> (30 percig) és egy <code>__Host-oauth-</code> kezdetű (10 percig): egy alkalmazás
+		csatlakoztatása közben.
 	</li>
 	<li>
 		A böngésző saját tárhelye a témát és a sütiüzenet bezárását jegyzi meg, a lap bezárásáig pedig a

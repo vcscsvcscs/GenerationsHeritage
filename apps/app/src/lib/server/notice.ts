@@ -4,6 +4,7 @@ import { i18n } from '$lib/i18n';
 import { languageTag } from '$lib/paraglide/runtime';
 import { NOTICE_VERSION } from '$lib/privacy/version';
 import { jsonResponse, userHeader } from '$lib/server/proxy';
+import { rememberConsentPage } from '$lib/server/returnTo';
 import { rememberNotice } from '$lib/server/session';
 
 /** Pages that work without having accepted the privacy notice. */
@@ -54,5 +55,6 @@ export const noticeHandle: Handle = async ({ event, resolve }) => {
 	if (route.startsWith('/api/')) {
 		return jsonResponse({ msg: 'The privacy notice has to be accepted first' }, 403);
 	}
+	rememberConsentPage(event);
 	redirect(302, i18n.resolveRoute('/accept-privacy', settings.language ?? languageTag()));
 };

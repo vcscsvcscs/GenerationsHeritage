@@ -21,6 +21,7 @@
 	} from '$lib/paraglide/messages';
 	import AcceptNotice from '$lib/privacy/AcceptNotice.svelte';
 	import { enhance } from '$app/forms';
+	import { fullPageRedirect } from '$lib/fullPageRedirect';
 	import AuthLayout from '../../AuthLayout.svelte';
 	import FamilyTree from '../../highresolution_icon_no_background_croped.png';
 	let {
@@ -42,7 +43,12 @@
 
 <AuthLayout>
 	<div class="card card-border border-base-300 bg-base-100 w-full shadow-sm">
-		<form method="POST" action="?/register" class="card-body gap-4 p-5 sm:p-6" use:enhance>
+		<form
+			method="POST"
+			action="?/register"
+			class="card-body gap-4 p-5 sm:p-6"
+			use:enhance={fullPageRedirect}
+		>
 			<header class="flex items-center gap-4">
 				<img
 					src={FamilyTree}
@@ -59,7 +65,6 @@
 				<div role="alert" class="alert alert-error alert-soft">{form.message}</div>
 			{/if}
 
-			<input type="hidden" name="google_id" value={data.props?.google_id} />
 			<div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
 				<div class="fieldset py-0">
 					<label class="label" for="first_name">{first_name()}</label>

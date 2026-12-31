@@ -5,12 +5,15 @@ import { NOTICE_VERSION } from '$lib/privacy/version';
 const { GET, PATCH } = vi.hoisted(() => ({ GET: vi.fn(), PATCH: vi.fn() }));
 vi.mock('$lib/api/client', () => ({ client: { GET, PATCH } }));
 
+import { makeCookies } from '$lib/server/test-event';
 import { actions, load } from './+page.server';
 
 const locals = { session: { userId: 7 } };
-const submit = (form: Record<string, string>) =>
+const open = (cookies = makeCookies()) => load({ locals, cookies } as never);
+const submit = (form: Record<string, string>, cookies = makeCookies()) =>
 	actions.default({
 		locals,
+		cookies,
 		request: new Request('http://x', { method: 'POST', body: new URLSearchParams(form) })
 	} as never);
 
@@ -37,7 +40,22 @@ describe('accept the privacy notice', () => {
 
 		const english = { location: expect.stringMatching(/^\/en\/?$/) };
 		await expect(submit({ accept_notice: 'on' })).rejects.toMatchObject(english);
-		await expect(load({ locals } as never)).rejects.toMatchObject(english);
+		await expect(open()).rejects.toMatchObject(english);
+	});
+
+	it('returns to the consent page of an MCP client, once', async () => {
+		const consent = '/authorize?client_id=a';
+		PATCH.mockResolvedValue({ response: { ok: true } });
+		GET.mockResolvedValue({ data: { notice_version: NOTICE_VERSION } });
+
+		const cookies = makeCookies({ return_to: consent });
+		await expect(submit({ accept_notice: 'on' }, cookies)).rejects.toMatchObject({
+			location: consent
+		});
+		await expect(open(cookies)).rejects.toMatchObject({ location: '/' });
+		await expect(open(makeCookies({ return_to: consent }))).rejects.toMatchObject({
+			location: consent
+		});
 	});
 
 	it('requires the checkbox', async () => {
@@ -47,7 +65,7 @@ describe('accept the privacy notice', () => {
 
 	it('has nothing to ask of those who accepted it', async () => {
 		GET.mockResolvedValue({ data: { notice_version: NOTICE_VERSION } });
-		await expect(load({ locals } as never)).rejects.toMatchObject({ location: '/' });
+		await expect(open()).rejects.toMatchObject({ location: '/' });
 	});
 });
 
@@ -57,11 +75,11 @@ describe('leaving without accepting', () => {
 
 	it('loads the managed profiles for deleting the account', async () => {
 		answer({ data: { managed: [{ id: 2 }] } });
-		expect(await load({ locals } as never)).toEqual({ managed: [{ id: 2 }] });
+		expect(await open()).toEqual({ managed: [{ id: 2 }] });
 	});
 
 	it('says when they could not be loaded', async () => {
 		answer({ error: {} });
-		expect(await load({ locals } as never)).toEqual({ managed: null });
+		expect(await open()).toEqual({ managed: null });
 	});
 });

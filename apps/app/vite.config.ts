@@ -24,6 +24,8 @@ export default defineConfig({
 
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
+		// So that tests can replace cloudflare:workers, which Node does not have.
+		server: { deps: { inline: ['@cloudflare/workers-oauth-provider'] } },
 		coverage: {
 			reporter: ['text', 'json-summary', 'json'],
 			reportOnFailure: true

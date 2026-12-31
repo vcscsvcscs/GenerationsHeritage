@@ -5,7 +5,9 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "generations-heritage",
-	"compatibility_flags": ["nodejs_compat"],
+	// global_fetch_strictly_public: MCP clients name the address that describes them, and it must not
+	// lead to anything internal.
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"compatibility_date": "2025-02-14",
 	"pages_build_output_dir": ".svelte-kit/cloudflare",
 	/**
@@ -41,6 +43,13 @@
 	// GOOGLE_*, DB_ADAPTER and CF_ACCESS_* are not listed, the build puts them into the app ($env/static/private).
 	"env": {
 		"production": {
+			// The MCP server stays off without a namespace with the binding OAUTH_KV in the list below. Remove
+			// compatibility_flags when adding it, so that the ones above apply. See deploy/README.md.
+			"compatibility_flags": ["nodejs_compat"],
+			"vars": {
+				"MCP_ENABLED": "true",
+				"APP_ORIGIN": "https://csalad.varghacsongor.hu"
+			},
 			"kv_namespaces": [
 				{
 					"id": "4cedee65c36d49d7afc654bcc798d169",
