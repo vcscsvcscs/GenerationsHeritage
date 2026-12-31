@@ -37,7 +37,7 @@ function create(origin: string) {
 		handler: {
 			fetch: async (request, _env, ctx) =>
 				ctx.auth.scope.includes(READ_SCOPE)
-					? serveMcp(request, ctx.props.userId, ctx.auth)
+					? serveMcp(request, { userId: ctx.props.userId, origin }, ctx.auth)
 					: insufficientScope(ctx.auth, [READ_SCOPE])
 		}
 	});

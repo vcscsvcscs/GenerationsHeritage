@@ -1,6 +1,6 @@
 # Execution plan: MCP server in the app
 
-Branch: `feature/mcp-server`, from `origin/main` (`ed8a1f7`).
+Branch: `feature/mcp-server`, from `origin/main` (`dafbad6`).
 
 ## 0. Progress
 
@@ -8,7 +8,7 @@ Branch: `feature/mcp-server`, from `origin/main` (`ed8a1f7`).
 |---|---|---|
 | 0. Spike | Done | Connected from Claude on the web, with made-up data. The new flag can only be checked in production, in phase 4. See section 12 |
 | 1. Connecting an account | Done, except the namespaces | Tried locally. The two `OAUTH_KV` namespaces are still missing (section 8). Without them everything stays off. See section 13 |
-| 2. Reading | Not started | |
+| 2. Reading | Done | Tried with two made-up accounts and a stand-in for the db-adapter, not yet with a real one. See section 14 |
 | 3. Settings and privacy notice | Not started | |
 | 4. Release of the read-only version | Not started | |
 | 5. Writing | Not started | |
@@ -123,8 +123,8 @@ Rules for all of them:
 
 - The list only holds the tools the token allows. A write tool also checks the scope when it is called.
 - Results are built from lists of allowed fields. Never sent: `google_id`, `invite_code`, `email`, `phone`, street
-  address, `limit`, `religion`, `ideologies`, `blood_type`, `height`, `weight`. A field added to the API later stays
-  hidden until someone adds it here.
+  address, `limit`, `religion`, `baptized`, `ideologies`, `blood_type`, `height`, `weight`, `skin_colour`. A field
+  added to the API later stays hidden until someone adds it here. Coordinates of events are rounded to about 1 km.
 - Photos, videos and audio are only counted. Their addresses need the login cookie, so a client could not open them.
 - Long results are cut at a fixed size and say so, with a way to ask for the rest.
 - Reading tools are marked `readOnlyHint`, updating ones `destructiveHint`, so that clients can ask before running them.
@@ -280,3 +280,17 @@ Also seen:
 - The page already promises what phase 2 has to keep: no health records, no changes, 30 days.
 - Logging in through Google is only covered by unit tests, as Google does not know the local address. Registering and
   accepting the notice were tried in the built app. Try the login in phase 4.
+
+## 14. Findings of phase 2
+
+- Two fields were added to those never sent: `baptized` says as much as `religion`, and `skin_colour` as much as origin.
+- The model gets the relation in words, such as "father's sister's son", counted from the links. Without it, it would have
+  to work out cousins from ids. Only the shortest way is given, and the tool says so.
+- People the user may not see are only counted at an event (`hidden`), as in the app.
+- `shape.test.ts` changes every field of every answer, one at a time, and lists which ones make a difference. It fails if
+  a field gets out, and also if one goes missing.
+- The privacy notice is checked on every call. If it cannot be checked, nothing is read.
+- Tried through the real sign-in with 12 people over four generations and about 15 questions in both languages. The
+  questions were asked by hand with the tools, not by another model, so wrong choices of a tool can still turn up.
+- **Still open:** the same with the real db-adapter and Memgraph. Docker did not start on the computer used. The stand-in
+  follows `visible_people.cypher` and `get_close_family_member.cypher`, but it is a copy of the rules, not the rules.

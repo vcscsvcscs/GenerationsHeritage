@@ -1,3 +1,4 @@
+import { plain } from '$lib/plain';
 import type { CookbookEntry, RecipeEntry, RecipeProperties } from './model';
 
 /** A recipe as the list shows it. */
@@ -29,10 +30,6 @@ export const emptyFilter = (): RecipeFilter => ({
 	category: '',
 	sort: 'newest'
 });
-
-/** Ignores case and accents, so that "langos" finds "Lángos". */
-const plain = (text: string | null | undefined): string =>
-	(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 export const toLibrary = (
 	entries: (CookbookEntry | RecipeEntry)[] | null | undefined

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLanguageTag } from '$lib/paraglide/runtime';
+import { NOTICE_VERSION } from '$lib/privacy/version';
 import { makeCookies } from '$lib/server/test-event';
 
 // The OAuth and MCP libraries are the real ones. Only the store and the db-adapter are not.
@@ -106,8 +107,11 @@ beforeEach(async () => {
 	vi.clearAllMocks();
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 	setLanguageTag('en');
-	GET.mockImplementation(async (_path: string, { params }) => ({
-		data: { Props: { first_name: params.path.id === 7 ? 'Anna' : 'Béla', last_name: 'Teszt' } },
+	GET.mockImplementation(async (path: string, { params }) => ({
+		data:
+			path === '/settings'
+				? { notice_version: NOTICE_VERSION }
+				: { Props: { first_name: params.path.id === 7 ? 'Anna' : 'Béla', last_name: 'Teszt' } },
 		response: { ok: true }
 	}));
 	platform = {
