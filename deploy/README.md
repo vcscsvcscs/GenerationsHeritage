@@ -62,7 +62,8 @@ the rest of the app, and nothing on this server changes for it. It stays off unt
 
 **Turning it on**, from `apps/app`:
 
-1. Read the section "Connecting AI apps" of the privacy notice. Everyone has to accept the changed notice once.
+1. Read the section "Connecting AI apps" of the privacy notice. Everyone had to accept the changed notice when this
+   version was deployed, also with the MCP server turned off.
 2. Create the store:
 
    ```bash
@@ -75,15 +76,23 @@ the rest of the app, and nothing on this server changes for it. It stays off unt
    { "id": "<id>", "binding": "OAUTH_KV" }
    ```
 
-   `APP_ORIGIN` there has to be the address people use, without a slash at the end.
+   `APP_ORIGIN` there has to be the address people use, without a slash at the end. Remove `compatibility_flags` from
+   `env.production` too, so that `global_fetch_strictly_public` from the top applies. Without it Claude cannot say who
+   it is.
 4. In the Cloudflare dashboard, under Security > WAF > Rate limiting rules, limit `/mcp` and paths starting with
-   `/oauth/` by IP address. Many people share the addresses of Claude, so start generously, such as 300 requests in a
-   minute for each address.
+   `/oauth/` by IP address. Many people share the addresses of Claude, so start generously, such as 50 requests in 10
+   seconds for each address. The free plan has one such rule, and 10 seconds is its only period.
 5. Deploy, then check:
-   - The family tree still loads. If it does not, remove `global_fetch_strictly_public` from `wrangler.jsonc`.
+   - The family tree still loads, as the flag changes how the app reaches the db-adapter. If it does not, put
+     `"compatibility_flags": ["nodejs_compat"]` back into `env.production` and deploy. Then only apps that register
+     can connect, see below.
    - `https://<address>/.well-known/oauth-authorization-server` answers with JSON. If Cloudflare shows a challenge
      instead, make an exception from bot protection for `/mcp`, `/oauth/*` and `/.well-known/*`.
    - Connecting from Claude works: Settings > Connectors > Add custom connector, with `https://<address>/mcp`.
+
+**Apps that register themselves:** Claude does not need this, some other apps do. Set `MCP_OPEN_REGISTRATION` to
+`"true"` in the `vars` to allow it. Anyone on the internet can then write to the store, and the free plan of Cloudflare
+allows 1,000 writes a day for the whole account, logins included.
 
 **Turning it off:** set `MCP_ENABLED` to `"false"` and deploy. Connections made before work again when it is turned
 back on, unless they are ended too.

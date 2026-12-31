@@ -43,8 +43,9 @@
 	// GOOGLE_*, DB_ADAPTER and CF_ACCESS_* are not listed, the build puts them into the app ($env/static/private).
 	"env": {
 		"production": {
-			// The MCP server also needs a namespace with the binding OAUTH_KV in the list below, and stays off
-			// without it. See deploy/README.md.
+			// The MCP server stays off without a namespace with the binding OAUTH_KV in the list below. Remove
+			// compatibility_flags when adding it, so that the ones above apply. See deploy/README.md.
+			"compatibility_flags": ["nodejs_compat"],
 			"vars": {
 				"MCP_ENABLED": "true",
 				"APP_ORIGIN": "https://csalad.varghacsongor.hu"

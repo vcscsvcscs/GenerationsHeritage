@@ -180,9 +180,10 @@
 <ul>
 	<li>
 		<strong>Mit kap meg:</strong> amit a használata közben kikeres abból, amit te is látsz az alkalmazásban.
-		Ebben benne vannak a rokonaid adatai is, akiket erről nem kérdezünk meg: nevek, dátumok és helyek,
-		kapcsolatok, foglalkozások és érdeklődési körök, jegyzetek, életesemények, receptek és hozzászólások.
-		Ugyanígy azok a rokonaid, akik látják az adataidat, a saját alkalmazásukkal is elolvastathatják őket.
+		Ebben benne vannak a rokonaid adatai is, akiket erről nem kérdezünk meg: nevek, nem, dátumok és helyek,
+		a lakóhelyük települése, az édesanyjuk neve, kapcsolatok, foglalkozások, nyelvek és érdeklődési körök,
+		haj- és szemszín, jegyzetek, életesemények, receptek és hozzászólások. Ugyanígy azok a rokonaid,
+		akik látják az adataidat, a saját alkalmazásukkal is elolvastathatják őket.
 	</li>
 	<li>
 		<strong>Mit nem kap meg soha:</strong> az egészségügyi bejegyzéseket, az e-mail-címeket, telefonszámokat,

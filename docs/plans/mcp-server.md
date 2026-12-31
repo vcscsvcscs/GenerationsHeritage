@@ -37,7 +37,7 @@ Not goals: a chat inside the app, a public listing in a connector directory, acc
 | Sign-in | OAuth 2.1, where the app is the authorization server. Google stays the way to log in |
 | OAuth library | `@cloudflare/workers-oauth-provider` 1.x (`OAuthAuthorizationServer` and `OAuthResourceServer`). Not written by hand |
 | Token storage | A new KV namespace, `OAUTH_KV`. The library stores tokens only as hashes |
-| Client registration | Client ID Metadata Documents, and dynamic registration as a fallback for clients without them |
+| Client registration | Client ID Metadata Documents. Dynamic registration for clients without them only if `MCP_OPEN_REGISTRATION` is set, as it lets anyone write to the store |
 | Permissions | `family:read` always. `family:write` is a box on the consent page, not ticked by default |
 | Health data | Left out completely, also from what other tools return. See section 9 |
 | Never offered | Deleting, profile admins, accepting requests or invites, settings, account deletion and export, file upload |
@@ -87,7 +87,7 @@ Found by reading the code and the libraries. The first four would each break the
 | After login the app always goes to `/`, so the consent page would be lost. The same after accepting the privacy notice and after registering | Remember the target in a short-lived `httpOnly` cookie. Only a path starting with `/authorize?` is accepted |
 | Paraglide may add a language to the address, and the library rejects a request that arrives anywhere but at `/authorize` | `exclude` it in `createI18n`, and take the language of the page from the settings |
 | The OAuth library imports `cloudflare:workers`, which Node cannot load in `vite dev`, in `vitest` and while building | Load it with `import()` only when a request needs it. In `vite dev` the MCP paths answer 404. Try them with `wrangler pages dev` |
-| Metadata documents need the `global_fetch_strictly_public` flag. It changes how the app reaches other hosts in its own zone, and `api-csalad.varghacsongor.hu` is one | The app already sends its Access token, so it should still answer. The flag does nothing locally, so check it right after the first deployment. If it fails, leave the flag out and use dynamic registration only |
+| Metadata documents need the `global_fetch_strictly_public` flag. It changes how the app reaches other hosts in its own zone, and `api-csalad.varghacsongor.hu` is one | The app already sends its Access token, so it should still answer. The flag does nothing locally, so production gets it only together with `OAUTH_KV`. If the app fails with it, leave it out and use dynamic registration only |
 | `app.d.ts` declares `platform.ctx`, but the adapter's worker passes `platform.context` | `context` is added to the type. `cleanupMediaAfterHardDelete` still looks for `ctx`, so in production it waits for the cleanup instead of doing it afterwards. Harmless, and not changed here |
 | The notice is only checked for cookie logins | Check it on every MCP request. If it is not accepted, the tool answers with the address where to do so |
 
@@ -320,3 +320,25 @@ Also seen:
 - After an unexpected failure the answer says that it is not known whether it was saved, so that nothing is added twice.
 - **Still open:** what clients do with a comment that tells the model to change something. The tools and instructions
   tell it to ignore such texts, but only trying a real client shows whether it does.
+
+## 17. Findings of the review
+
+An independent review of the pull request found no way to other people's data. What it changed:
+
+- **Ending connections** relied on lists of the store, which miss what was written in the last minute. A connection made
+  just before "log out everywhere" survived with its token. Ending now also leaves a mark, which every request and
+  refresh looks up by its key (`ended.ts`).
+- People whose profile the user manages, but who are too far away for the tree of the app, are now found by
+  `find_people`. Otherwise a model could add them twice.
+- The name of the mother cannot be emptied, and the tool no longer says so. A long text is not replaced, even if the
+  model leaves out the mark that it was cut.
+- Tools say when only one link was made, for whom there are no events, and that a failure can be temporary.
+
+Known, and not changed:
+
+- Two comments of one person at the same moment: the later one replaces the earlier, as the db-adapter does that.
+- The db-adapter answers 401 when it cannot check the access, also if the database is down.
+- `create_constraints.cypher` would allow each name with the same date of birth and mother only once in the whole
+  database. No code runs it. If it was applied by hand, adding such a person fails with a message that does not say why.
+  `SHOW CONSTRAINT INFO;` tells.
+- `update_person` does not change which occupation is displayed.

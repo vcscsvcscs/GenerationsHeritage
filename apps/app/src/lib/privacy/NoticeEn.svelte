@@ -170,9 +170,10 @@
 <ul>
 	<li>
 		<strong>What it gets:</strong> what it looks up while you use it, out of what you can see in the
-		app. That includes data about your relatives, who are not asked: names, dates and places, relationships,
-		occupations and interests, notes, life events, recipes and comments. In the same way, relatives who
-		can see your data can let their own app read it.
+		app. That includes data about your relatives, who are not asked: names, sex, dates and places, the
+		city they live in, their mother's name, relationships, occupations, languages and interests, hair
+		and eye colour, notes, life events, recipes and comments. In the same way, relatives who can see
+		your data can let their own app read it.
 	</li>
 	<li>
 		<strong>What it never gets:</strong> health records, email addresses, phone numbers, street addresses,
