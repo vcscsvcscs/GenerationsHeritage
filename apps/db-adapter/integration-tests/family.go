@@ -28,6 +28,7 @@ const (
 	keyTo           = "to"
 	holiday         = "holiday"
 	keyStops        = "stops"
+	travelType      = "travel"
 	keyPhotos       = "photos"
 )
 
