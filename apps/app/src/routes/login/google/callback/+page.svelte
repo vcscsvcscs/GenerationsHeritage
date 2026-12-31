@@ -21,6 +21,7 @@
 	} from '$lib/paraglide/messages';
 	import AcceptNotice from '$lib/privacy/AcceptNotice.svelte';
 	import { enhance } from '$app/forms';
+	import AuthLayout from '../../AuthLayout.svelte';
 	import FamilyTree from '../../highresolution_icon_no_background_croped.png';
 	let {
 		data,
@@ -39,18 +40,18 @@
 	<title>{title({ page: register() })}</title>
 </svelte:head>
 
-<main class="flex min-h-dvh flex-col items-center justify-center px-4 py-16">
-	<div class="card card-border border-base-300 bg-base-100 w-full max-w-2xl shadow-sm">
-		<form method="POST" action="?/register" class="card-body gap-6 p-6 sm:p-8" use:enhance>
+<AuthLayout>
+	<div class="card card-border border-base-300 bg-base-100 w-full shadow-sm">
+		<form method="POST" action="?/register" class="card-body gap-4 p-5 sm:p-6" use:enhance>
 			<header class="flex items-center gap-4">
 				<img
 					src={FamilyTree}
 					alt={family_tree()}
-					class="rounded-field h-16 w-auto bg-white p-0.5"
+					class="rounded-field h-16 w-auto bg-white p-0.5 lg:hidden"
 				/>
 				<div>
 					<h1 class="text-2xl font-bold text-balance">{register()}</h1>
-					<p class="text-base-content/75">{welcome()}</p>
+					<p class="text-base-content/75 lg:hidden">{welcome()}</p>
 				</div>
 			</header>
 
@@ -59,7 +60,7 @@
 			{/if}
 
 			<input type="hidden" name="google_id" value={data.props?.google_id} />
-			<div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+			<div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
 				<div class="fieldset py-0">
 					<label class="label" for="first_name">{first_name()}</label>
 					<input
@@ -121,14 +122,14 @@
 				</div>
 			</div>
 
-			<div>
+			<div class="flex min-h-10 flex-wrap items-center gap-3">
 				<label class="flex cursor-pointer items-center gap-3 text-sm">
 					<input type="checkbox" class="toggle toggle-sm" bind:checked={showInviteInput} />
 					{have_invite_code()}
 				</label>
 				{#if showInviteInput}
 					<input
-						class="input mt-3 w-full"
+						class="input min-w-40 flex-1"
 						name="invite_code"
 						aria-label={invite_code()}
 						placeholder={invite_code()}
@@ -136,10 +137,10 @@
 				{/if}
 			</div>
 
-			<div class="border-base-300 flex flex-col gap-4 border-t pt-5">
+			<div class="border-base-300 flex flex-col gap-3 border-t pt-4">
 				<AcceptNotice />
 				<button class="btn btn-primary btn-block">{register()}</button>
 			</div>
 		</form>
 	</div>
-</main>
+</AuthLayout>

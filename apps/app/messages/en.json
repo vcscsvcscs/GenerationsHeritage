@@ -534,5 +534,13 @@
 	"my_rating": "My rating",
 	"rate_stars": "Rate it {number} of 5",
 	"rating_likes": "Rating a recipe also adds it to the ones you like.",
-	"added_by": "Added by {name}"
+	"added_by": "Added by {name}",
+	"tree_names": "Names",
+	"tree_names_hint": "Turned off, a name appears when you point at the picture.",
+	"profile_group_names": "Names and titles",
+	"profile_group_places": "Places",
+	"profile_group_work": "Work and languages",
+	"profile_group_beliefs": "Religion and worldview",
+	"profile_group_body": "Body and appearance",
+	"profile_group_interests": "Free time"
 }

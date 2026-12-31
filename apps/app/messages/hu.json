@@ -532,5 +532,13 @@
 	"my_rating": "Saját értékelésem",
 	"rate_stars": "Értékelés: {number} / 5",
 	"rating_likes": "Az értékelt recept a kedveltek közé is bekerül.",
-	"added_by": "Hozzáadta: {name}"
+	"added_by": "Hozzáadta: {name}",
+	"tree_names": "Nevek",
+	"tree_names_hint": "Kikapcsolva a név akkor jelenik meg, ha a kép fölé viszed az egeret.",
+	"profile_group_names": "Nevek és címek",
+	"profile_group_places": "Helyek",
+	"profile_group_work": "Munka és nyelvek",
+	"profile_group_beliefs": "Vallás és világnézet",
+	"profile_group_body": "Test és megjelenés",
+	"profile_group_interests": "Szabadidő"
 }

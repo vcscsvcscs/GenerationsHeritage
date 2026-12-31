@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { mdiAccountGroup, mdiHeartPulse } from '@mdi/js';
 	import { goto } from '$app/navigation';
 	import { localized } from '$lib/localized';
@@ -19,7 +19,12 @@
 
 	import type { components } from '$lib/api/api.gen';
 	import type { NodeMenu } from '$lib/graph/model';
-	import { managed_profiles, relative_needs_owner } from '$lib/paraglide/messages.js';
+	import {
+		managed_profiles,
+		relative_needs_owner,
+		tree_names,
+		tree_names_hint
+	} from '$lib/paraglide/messages.js';
 
 	import { errorMessage } from '$lib/recipe/errors';
 	import { handleNodeClick } from '$lib/graph/node_click';
@@ -27,6 +32,7 @@
 	import { FamilyTree } from '$lib/graph/layout';
 	import { tailwindClassToPixels } from '$lib/tailwindSizeToPx';
 	import { parseFamilyTree } from '$lib/graph/parse_family_tree';
+	import { nameDisplay, restoreNameDisplay, showNamesBelow } from '$lib/graph/nameDisplay.svelte';
 	import { getApp } from '$lib/app/state.svelte';
 	import type { FamilyPerson } from '$lib/family/store.svelte';
 	import FamilyHealthDialog from '$lib/health/FamilyHealthDialog.svelte';
@@ -36,6 +42,7 @@
 
 	const app = getApp();
 	const { family } = app;
+	onMount(restoreNameDisplay);
 	let selectedRelationship: Edge | undefined = $state(undefined);
 	let openPersonMenu: NodeMenu | undefined = $state(undefined);
 	let createRelationship = $state(false);
@@ -232,6 +239,12 @@
 		openPersonMenu = undefined;
 	};
 
+	/**
+	 * The dialog creates the relationship. Without this the library adds a link of its own, which has
+	 * no type and breaks the layout. Only `false` stops it, although its types do not say so.
+	 */
+	const addNoLink = () => false as unknown as void;
+
 	const handleConnectEnd: OnConnectEnd = (event, connectionState) => {
 		event.preventDefault();
 		const sourceNodeId = connectionState.fromNode?.data.id;
@@ -260,6 +273,7 @@
 		<SvelteFlow
 			bind:nodes
 			bind:edges
+			onbeforeconnect={addNoLink}
 			onconnectend={handleConnectEnd}
 			onedgeclick={({ edge }: { edge: Edge }) => {
 				selectedRelationship = edge;
@@ -318,9 +332,11 @@
 			createRelationship = false;
 			selectedRelationship = undefined;
 			relationshipStart = null;
+			// The family is loaded again after adding a relationship, so this shows the new one.
+			const current = parseFamilyTree(family);
 			layout = familyTreeDAG.getLayoutedElements(
-				nodes,
-				edges,
+				current.Nodes,
+				current.Edges,
 				tailwindClassToPixels('w-40') || 160,
 				tailwindClassToPixels('h-40') || 160,
 				'TB'
@@ -367,6 +383,18 @@
 			<Icon path={mdiHeartPulse} />
 			{family_health()}
 		</button>
+		<label
+			class="btn btn-sm bg-base-100 border-base-300 shadow-sm [@media(hover:none)]:hidden"
+			title={tree_names_hint()}
+		>
+			<input
+				type="checkbox"
+				class="toggle toggle-xs toggle-primary"
+				checked={nameDisplay.below}
+				onchange={(event) => showNamesBelow(event.currentTarget.checked)}
+			/>
+			{tree_names()}
+		</label>
 	</div>
 	<HighlightBar onClear={() => familyHealthButton?.focus()} />
 </div>

@@ -169,6 +169,12 @@
 				? () => Promise.reject(new Error('missing person id'))
 				: (file, onProgress, signal) => uploadFile(file, 'profile_picture', onProgress, signal)}
 		/>
+		<OtherDetails
+			person={view}
+			{editorMode}
+			showEmpty={loaded === true && !restricted}
+			onChange={handleDraftPersonChange}
+		/>
 		<MediaGallery
 			photos={view.photos}
 			videos={view.videos}
@@ -186,7 +192,6 @@
 		{#if person.id !== undefined && loaded === true && !restricted}
 			<HealthSection personId={Number(person.id)} died={Boolean(view.died)} />
 		{/if}
-		<OtherDetails person={view} {editorMode} onChange={handleDraftPersonChange} />
 		{#if person.id !== undefined}
 			<div class="divider"></div>
 			<Comments source={profileComments(person.id)} title={profile_comments()} />

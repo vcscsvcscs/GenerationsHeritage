@@ -26,5 +26,8 @@
 			<ThemeButton />
 		</div>
 	{/if}
-	<CookieNote aboveTabs={page.route.id?.startsWith('/(app)')} />
+	<CookieNote
+		aboveTabs={page.route.id?.startsWith('/(app)')}
+		besideContent={page.route.id?.startsWith('/login')}
+	/>
 </ParaglideJS>

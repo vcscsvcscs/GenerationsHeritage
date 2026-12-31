@@ -2,7 +2,14 @@
 	import { onMount } from 'svelte';
 	import { close, cookie_note, privacy_policy } from '$lib/paraglide/messages';
 
-	let { aboveTabs = false }: { aboveTabs?: boolean } = $props();
+	let {
+		aboveTabs = false,
+		besideContent = false
+	}: {
+		aboveTabs?: boolean;
+		/** On a wide screen the page has nothing to read where the note is. */
+		besideContent?: boolean;
+	} = $props();
 
 	const KEY = 'cookie-note-dismissed';
 	let visible = $state(false);
@@ -21,7 +28,7 @@
 {#if visible}
 	<!-- Room to scroll the end of the page out from under the note. -->
 	{#if !aboveTabs}
-		<div style="height: {height + 16}px"></div>
+		<div class={{ 'lg:hidden': besideContent }} style="height: {height + 16}px"></div>
 	{/if}
 	<aside
 		bind:offsetHeight={height}

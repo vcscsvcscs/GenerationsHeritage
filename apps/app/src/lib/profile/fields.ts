@@ -14,6 +14,12 @@ import {
 	occupations,
 	place_of_birth,
 	place_of_death,
+	profile_group_beliefs,
+	profile_group_body,
+	profile_group_interests,
+	profile_group_names,
+	profile_group_places,
+	profile_group_work,
 	religion,
 	sensitive_field_hint,
 	skin_colour,
@@ -33,7 +39,19 @@ type KeysOf<T> = {
 	[K in keyof Person]-?: NonNullable<Person[K]> extends T ? K : never;
 }[keyof Person];
 
+/** The parts the details are shown in. */
+export const GROUPS = {
+	names: profile_group_names,
+	places: profile_group_places,
+	beliefs: profile_group_beliefs,
+	work: profile_group_work,
+	body: profile_group_body,
+	interests: profile_group_interests
+};
+export type Group = keyof typeof GROUPS;
+
 type Labelled = {
+	group: Group;
 	label: () => string;
 	/** Shown under the input. */
 	hint?: () => string;
@@ -53,31 +71,44 @@ const BLOOD_TYPES = ['0+', '0-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
  * because a person only has the properties that were filled in already.
  */
 export const FIELDS: Field[] = [
-	{ kind: 'list', key: 'titles', label: titles },
-	{ kind: 'list', key: 'suffixes', label: suffixes },
-	{ kind: 'list', key: 'extra_names', label: extra_names },
-	{ kind: 'list', key: 'aliases', label: aliases },
-	{ kind: 'text', key: 'place_of_birth', label: place_of_birth },
-	{ kind: 'text', key: 'place_of_death', label: place_of_death },
-	{ kind: 'list', key: 'occupations', label: occupations },
+	{ kind: 'list', key: 'titles', group: 'names', label: titles },
+	{ kind: 'list', key: 'suffixes', group: 'names', label: suffixes },
+	{ kind: 'list', key: 'extra_names', group: 'names', label: extra_names },
+	{ kind: 'list', key: 'aliases', group: 'names', label: aliases },
+	{ kind: 'text', key: 'place_of_birth', group: 'places', label: place_of_birth },
+	{ kind: 'text', key: 'place_of_death', group: 'places', label: place_of_death },
+	{ kind: 'list', key: 'occupations', group: 'work', label: occupations },
 	{
 		kind: 'text',
 		key: 'occupation_to_display',
+		group: 'work',
 		label: occupation_to_display,
 		suggestions: (person) => person.occupations ?? []
 	},
-	{ kind: 'text', key: 'religion', label: religion, hint: sensitive_field_hint },
-	{ kind: 'text', key: 'baptized', label: baptized },
-	{ kind: 'list', key: 'ideologies', label: ideologies, hint: sensitive_field_hint },
-	{ kind: 'text', key: 'blood_type', label: blood_type, suggestions: () => BLOOD_TYPES },
-	{ kind: 'number', key: 'height', label: height, unit: 'cm' },
-	{ kind: 'number', key: 'weight', label: weight, unit: 'kg' },
-	{ kind: 'text', key: 'hair_colour', label: hair_colour },
-	{ kind: 'text', key: 'eye_colour', label: eye_colour },
-	{ kind: 'text', key: 'skin_colour', label: skin_colour },
-	{ kind: 'list', key: 'sports', label: sports },
-	{ kind: 'list', key: 'hobbies', label: hobbies },
-	{ kind: 'list', key: 'interests', label: interests }
+	{ kind: 'text', key: 'religion', group: 'beliefs', label: religion, hint: sensitive_field_hint },
+	{ kind: 'text', key: 'baptized', group: 'beliefs', label: baptized },
+	{
+		kind: 'list',
+		key: 'ideologies',
+		group: 'beliefs',
+		label: ideologies,
+		hint: sensitive_field_hint
+	},
+	{
+		kind: 'text',
+		key: 'blood_type',
+		group: 'body',
+		label: blood_type,
+		suggestions: () => BLOOD_TYPES
+	},
+	{ kind: 'number', key: 'height', group: 'body', label: height, unit: 'cm' },
+	{ kind: 'number', key: 'weight', group: 'body', label: weight, unit: 'kg' },
+	{ kind: 'text', key: 'hair_colour', group: 'body', label: hair_colour },
+	{ kind: 'text', key: 'eye_colour', group: 'body', label: eye_colour },
+	{ kind: 'text', key: 'skin_colour', group: 'body', label: skin_colour },
+	{ kind: 'list', key: 'sports', group: 'interests', label: sports },
+	{ kind: 'list', key: 'hobbies', group: 'interests', label: hobbies },
+	{ kind: 'list', key: 'interests', group: 'interests', label: interests }
 ];
 
 const isFilled = (text: string | null | undefined): text is string => !!text?.trim();
