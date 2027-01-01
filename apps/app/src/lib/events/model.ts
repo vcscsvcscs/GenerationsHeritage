@@ -17,6 +17,7 @@ import {
 } from '@mdi/js';
 import type { components } from '$lib/api/api.gen';
 import type { MediaField, MediaItem } from '$lib/media/types';
+import { personName } from '$lib/name';
 import * as m from '$lib/paraglide/messages';
 
 type Schemas = components['schemas'];
@@ -94,9 +95,7 @@ export const eventTitle = (event: Pick<LifeEvent, 'description' | 'type'>): stri
 	event.description?.split('\n')[0].trim() || EVENT_TYPES[event.type].label();
 
 export const participantName = (person: EventPerson): string =>
-	person.hidden
-		? m.hidden_family_member()
-		: [person.first_name, person.last_name].filter(Boolean).join(' ') || '?';
+	person.hidden ? m.hidden_family_member() : personName(person);
 
 export const accepted = (event: LifeEvent): EventParticipant[] =>
 	event.participants.filter((p) => p.status === 'accepted');

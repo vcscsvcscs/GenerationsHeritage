@@ -6,6 +6,7 @@
 	import { mdiCheck } from '@mdi/js';
 	import { getApp } from '$lib/app/state.svelte';
 	import Icon from '$lib/Icon.svelte';
+	import { nameParts } from '$lib/name';
 	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
 	import { family_health_marked } from '$lib/paraglide/messages';
 	import { nameDisplay } from './nameDisplay.svelte';
@@ -28,9 +29,7 @@
 
 {#snippet name()}
 	<h2 class="wrap-anywhere line-clamp-2 leading-tight font-semibold">
-		{data.first_name}
-		{data.middle_name ? data.middle_name : ''}
-		{data.last_name}
+		{nameParts(data).join(' ')}
 	</h2>
 	<p class="text-sm leading-tight opacity-80">{died ? `${born} – ${died}` : born}</p>
 {/snippet}

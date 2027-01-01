@@ -10,7 +10,7 @@
 		who_manages,
 		who_manages_note
 	} from '$lib/paraglide/messages';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import { getAdmins, removeAdmin } from './api';
 
 	const { userId } = getApp();

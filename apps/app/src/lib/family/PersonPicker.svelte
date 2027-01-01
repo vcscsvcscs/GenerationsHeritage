@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { me, search_people } from '$lib/paraglide/messages';
 	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import { getApp } from '$lib/app/state.svelte';
 
 	let {
@@ -21,10 +21,16 @@
 	/** Ignores case and accents, so that "jozsef" finds "József". */
 	const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+	// In any order, as not everyone types the family name first.
+	const words = $derived(plain(query).split(/\s+/).filter(Boolean));
+
 	const people = $derived(
 		family.people
 			.filter((person) => !exclude.includes(person.id))
-			.filter((person) => plain(personName(person)).includes(plain(query.trim())))
+			.filter((person) => {
+				const name = plain(personName(person));
+				return words.every((word) => name.includes(word));
+			})
 			.sort(
 				(a, b) =>
 					Number(b.id === family.userId) - Number(a.id === family.userId) ||

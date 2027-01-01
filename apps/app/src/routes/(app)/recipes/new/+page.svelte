@@ -28,7 +28,8 @@
 	} from '$lib/paraglide/messages';
 	import { createRecipe, updateRecipe } from '$lib/recipe/api';
 	import { errorMessage } from '$lib/recipe/errors';
-	import { cleanDraft, emptyDraft, personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
+	import { cleanDraft, emptyDraft } from '$lib/recipe/model';
 	import RecipeFields from '$lib/recipe/RecipeFields.svelte';
 
 	const { family, recipes: store } = getApp();

@@ -13,7 +13,8 @@
 	import { languageTag } from '$lib/paraglide/runtime';
 	import { createVariation, getVariations } from './api';
 	import { errorMessage } from './errors';
-	import { cleanDraft, formatUnixSeconds, personName, toDraft } from './model';
+	import { personName } from '$lib/name';
+	import { cleanDraft, formatUnixSeconds, toDraft } from './model';
 	import type { RecipeProperties, RecipeVariation } from './model';
 	import RecipeFields from './RecipeFields.svelte';
 

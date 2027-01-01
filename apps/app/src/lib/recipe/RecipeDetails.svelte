@@ -50,14 +50,8 @@
 	import type { ApiResult } from '$lib/api/call';
 	import { deleteRecipe, getRecipe, updateRecipe } from './api';
 	import { errorMessage } from './errors';
-	import {
-		canEdit as entryCanEdit,
-		cleanDraft,
-		personName,
-		photoUrls,
-		savedMatches,
-		toDraft
-	} from './model';
+	import { personName } from '$lib/name';
+	import { canEdit as entryCanEdit, cleanDraft, photoUrls, savedMatches, toDraft } from './model';
 	import type { RecipeProperties } from './model';
 	import PersonAvatar from './PersonAvatar.svelte';
 	import RecipeFields from './RecipeFields.svelte';

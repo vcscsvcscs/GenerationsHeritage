@@ -4,7 +4,7 @@
 
 	import Dialog from '$lib/Dialog.svelte';
 	import Icon from '$lib/Icon.svelte';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import ProfileHeader from './ProfileHeader.svelte';
 	import MediaGallery from '$lib/media/MediaGallery.svelte';
 	import LifeEventsTimeline from './LifeEventsTimeline.svelte';

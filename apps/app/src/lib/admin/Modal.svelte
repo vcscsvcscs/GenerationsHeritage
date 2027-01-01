@@ -13,7 +13,7 @@
 	import Dialog from '$lib/Dialog.svelte';
 	import Icon from '$lib/Icon.svelte';
 	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import type { components, operations } from '$lib/api/api.gen';
 
 	let {
