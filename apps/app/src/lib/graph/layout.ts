@@ -1,255 +1,193 @@
-import dagre from '@dagrejs/dagre';
 import type { Layout } from './model';
 import type { Edge, Node } from '@xyflow/svelte';
 import { markedLineage } from '$lib/relationship/lineage';
+import { arrange, type Places } from './arrange';
 
 /** How far apart the links of two parents reach their child, and at which heights they turn. */
 const LANDING_GAP = 32;
 const BEND_GAP = 20;
+/** A link that would only move aside by this much goes straight down instead. */
+const STRAIGHT = 12;
+/** Between two generations, and how much more for each family whose links need their own height. */
+const ROW_GAP = 120;
+const TRACK_GAP = 36;
+/** How far above people a line passes them. */
+const CLEARANCE = 18;
+
+const typeOf = (edge: Edge) => String(edge.data?.type).toLowerCase();
 
 /**
  * Keeps the links of the parents of a child apart, as dashes drawn over another line would be lost,
  * and says where the label of each goes. `labelSide` is null when another link carries the label.
  */
-function separateParentLinks(edges: Edge[], x: (nodeId: string) => number): void {
-	const byChild = new Map<string, Edge[]>();
-	for (const edge of edges) {
-		if (String(edge.data?.type).toLowerCase() !== 'child') continue;
-		byChild.set(edge.target, [...(byChild.get(edge.target) ?? []), edge]);
-	}
+function separateParentLinks(links: Edge[], x: (nodeId: string) => number): void {
+	const lineages = new Set(links.map((edge) => markedLineage(edge.data)));
+	const shared = links.length > 1 && lineages.size === 1 && !lineages.has(null);
+	const leftToRight = [...links].sort((a, b) => x(a.source) - x(b.source));
+	const child = x(links[0].target);
+	// The link from further away turns below the other, so that they do not cross.
+	const fromTheRight = x(leftToRight[0].source) > child;
 
-	for (const links of byChild.values()) {
-		const lineages = new Set(links.map((edge) => markedLineage(edge.data)));
-		const shared = links.length > 1 && lineages.size === 1 && !lineages.has(null);
-		const leftToRight = [...links].sort((a, b) => x(a.source) - x(b.source));
-
-		leftToRight.forEach((edge, index) => {
-			const lane = index - (links.length - 1) / 2;
-			let labelSide: 'left' | 'right' | 'middle' | null =
-				lane < 0 ? 'left' : lane > 0 ? 'right' : 'middle';
-			// The one drawn last is on top of the others, so it carries the common label.
-			if (shared) labelSide = edge === links.at(-1) ? 'middle' : null;
-			edge.data = { ...edge.data, landing: lane * LANDING_GAP, bend: -lane * BEND_GAP, labelSide };
-		});
-	}
+	leftToRight.forEach((edge, index) => {
+		const lane = index - (links.length - 1) / 2;
+		let labelSide: 'left' | 'right' | 'middle' | null =
+			lane < 0 ? 'left' : lane > 0 ? 'right' : 'middle';
+		// The one drawn last is on top of the others, so it carries the common label.
+		if (shared) labelSide = edge === links.at(-1) ? 'middle' : null;
+		const aside = x(edge.source) - child;
+		const landing = lane * LANDING_GAP;
+		edge.data = {
+			...edge.data,
+			landing: Math.abs(aside - landing) < STRAIGHT ? aside : landing,
+			bend: (fromTheRight ? lane : -lane) * BEND_GAP,
+			labelSide
+		};
+	});
 }
 
-export class FamilyTree extends dagre.graphlib.Graph {
-	constructor() {
-		super();
+/** The links to the children who have the same parents. */
+type FamilyLinks = { links: Edge[]; row: number; from: number; to: number; track: number };
+
+/**
+ * Gives families whose links would be drawn over each other different heights, as it would look as
+ * if the children of one were those of the other. Returns how many heights each row needs above it.
+ */
+function assignTracks(byChild: Map<string, Edge[]>, { x, row }: Places) {
+	const families = new Map<string, FamilyLinks>();
+	for (const [child, links] of byChild) {
+		const key = [row.get(child), ...links.map((edge) => edge.source).sort()].join(' ');
+		const family = families.get(key) ?? {
+			links: [],
+			row: row.get(child)!,
+			from: Infinity,
+			to: -Infinity,
+			track: 0
+		};
+		families.set(key, family);
+		for (const edge of links) {
+			const ends = [x.get(edge.source)!, x.get(child)! + Number(edge.data!.landing)];
+			family.links.push(edge);
+			family.from = Math.min(family.from, ...ends);
+			family.to = Math.max(family.to, ...ends);
+		}
 	}
 
-	getLayoutedElements(
-		nodes: Node[],
-		edges: Edge[],
-		nodeWidth: number,
-		nodeHeight: number,
-		direction = 'TB'
-	): Layout {
-		this.setGraph({
-			rankdir: direction,
-			nodesep: 80,
-			ranksep: 120,
-			marginx: 50,
-			marginy: 50
-		});
-		this.setDefaultEdgeLabel(() => ({}));
+	const tracks = new Map<number, number[]>();
+	for (const family of [...families.values()].sort((a, b) => a.from - b.from)) {
+		const endOf = tracks.get(family.row) ?? [];
+		tracks.set(family.row, endOf);
+		const free = endOf.findIndex((end) => end + LANDING_GAP < family.from);
+		family.track = free === -1 ? endOf.length : free;
+		endOf[family.track] = family.to;
+	}
+	return {
+		families: [...families.values()],
+		tracks: (row: number) => Math.max(1, tracks.get(row)?.length ?? 1)
+	};
+}
 
-		// Add nodes to dagre
-		nodes.forEach((node) => {
-			this.setNode(node.id, { width: nodeWidth, height: nodeHeight });
-		});
+export class FamilyTree {
+	getLayoutedElements(nodes: Node[], edges: Edge[], nodeWidth: number, nodeHeight: number): Layout {
+		const known = new Set(nodes.map((node) => node.id));
+		const drawn = edges.filter(
+			(edge) => known.has(edge.source) && known.has(edge.target) && edge.source !== edge.target
+		);
+		const pairs = (type: string) =>
+			drawn
+				.filter((edge) => typeOf(edge) === type)
+				.map((edge) => [edge.source, edge.target] as const);
+		const places = arrange(
+			{
+				people: [...known],
+				parentLinks: pairs('child'),
+				siblings: pairs('sibling'),
+				spouses: pairs('spouse')
+			},
+			nodeWidth
+		);
+		const { x, row, siblingGroup } = places;
 
-		// Only add parent-child edges to dagre for hierarchical layout
-		edges.forEach((edge) => {
-			if (String(edge.data!.type).toLowerCase() === 'child') {
-				this.setEdge(edge.source, edge.target);
-			}
-		});
-
-		// Run dagre layout
-		dagre.layout(this);
-
-		// Create maps for relationship analysis
-		const spouseMap = new Map<string, string>();
-		const siblingMap = new Map<string, string[]>();
-		const childrenMap = new Map<string, string[]>();
-		const parentsMap = new Map<string, string[]>();
-
-		// Build relationship maps
-		edges.forEach((edge) => {
-			const type = String(edge.data?.type).toLowerCase();
-			if (type === 'spouse') {
-				spouseMap.set(edge.source, edge.target);
-				spouseMap.set(edge.target, edge.source);
-			} else if (type === 'sibling') {
-				if (!siblingMap.has(edge.source)) siblingMap.set(edge.source, []);
-				if (!siblingMap.has(edge.target)) siblingMap.set(edge.target, []);
-				siblingMap.get(edge.source)!.push(edge.target);
-				siblingMap.get(edge.target)!.push(edge.source);
-			} else if (type === 'child') {
-				if (!childrenMap.has(edge.source)) childrenMap.set(edge.source, []);
-				if (!parentsMap.has(edge.target)) parentsMap.set(edge.target, []);
-				childrenMap.get(edge.source)!.push(edge.target);
-				parentsMap.get(edge.target)!.push(edge.source);
-			}
-		});
-
-		// Helper function to check if position is occupied
-		const isPositionOccupied = (x: number, y: number, excludeId?: string): boolean => {
-			return nodes.some((node) => {
-				if (excludeId && node.id === excludeId) return false;
-				const nodePos = this.node(node.id);
-				return Math.abs(nodePos.x - x) < nodeWidth && Math.abs(nodePos.y - y) < nodeHeight;
-			});
-		};
-
-		// Helper function to find free position near a reference point
-		const findFreePosition = (
-			refX: number,
-			refY: number,
-			excludeId?: string
-		): { x: number; y: number } => {
-			const step = nodeWidth + 30;
-			// Right, then left, further out each time. There are finitely many nodes, so this ends.
-			for (let distance = step; ; distance += step) {
-				for (const x of [refX + distance, refX - distance]) {
-					if (!isPositionOccupied(x, refY, excludeId)) return { x, y: refY };
-				}
-			}
-		};
-
-		// Position spouses next to each other
-		const processedSpouses = new Set<string>();
-		spouseMap.forEach((spouse, person) => {
-			if (processedSpouses.has(person)) return;
-
-			const personNode = this.node(person);
-			const spouseNode = this.node(spouse);
-
-			// Determine who should be the anchor (prefer the one with children or hierarchically positioned)
-			const personHasChildren = childrenMap.has(person) && childrenMap.get(person)!.length > 0;
-			const spouseHasChildren = childrenMap.has(spouse) && childrenMap.get(spouse)!.length > 0;
-
-			let anchorNode, mobileNode, mobileId;
-			if (personHasChildren && !spouseHasChildren) {
-				anchorNode = personNode;
-				mobileNode = spouseNode;
-				mobileId = spouse;
-			} else if (!personHasChildren && spouseHasChildren) {
-				anchorNode = spouseNode;
-				mobileNode = personNode;
-				mobileId = person;
-			} else {
-				// Both or neither have children, use alphabetical order
-				if (person < spouse) {
-					anchorNode = personNode;
-					mobileNode = spouseNode;
-					mobileId = spouse;
-				} else {
-					anchorNode = spouseNode;
-					mobileNode = personNode;
-					mobileId = person;
-				}
-			}
-
-			// Position mobile spouse next to anchor
-			const newPos = findFreePosition(anchorNode.x, anchorNode.y, mobileId);
-			mobileNode.x = newPos.x;
-			mobileNode.y = newPos.y;
-
-			processedSpouses.add(person);
-			processedSpouses.add(spouse);
-		});
-
-		// Position siblings
-		const processedSiblings = new Set<string>();
-		siblingMap.forEach((siblings, person) => {
-			if (processedSiblings.has(person)) return;
-
-			const personNode = this.node(person);
-
-			siblings.forEach((sibling) => {
-				if (processedSiblings.has(sibling)) return;
-
-				const siblingNode = this.node(sibling);
-
-				// If sibling is not a spouse of someone at the same level, position as sibling
-				const siblingSpouse = spouseMap.get(sibling);
-				if (!siblingSpouse || Math.abs(this.node(siblingSpouse).y - personNode.y) > nodeHeight) {
-					const newPos = findFreePosition(personNode.x, personNode.y, sibling);
-					siblingNode.x = newPos.x;
-					siblingNode.y = newPos.y;
-				}
-
-				processedSiblings.add(sibling);
-			});
-
-			processedSiblings.add(person);
-		});
-
-		// Create new edges
 		const newEdges: Edge[] = [];
+		const byChild = new Map<string, Edge[]>();
 		const processedSpouseEdges = new Set<string>();
+		for (const edge of drawn) {
+			const type = typeOf(edge);
+			// The same link is there from the parent to the child too.
+			if (type === 'parent') continue;
 
-		edges.forEach((edge) => {
-			const newEdge = { ...edge };
-
-			if (String(edge.data?.type).toLowerCase() === 'child') {
-				// Parent to child: source (parent) uses 'child' handle (bottom), target (child) uses 'parent' handle (top)
+			const newEdge: Edge = { ...edge, hidden: false, type: 'familyEdge' };
+			if (type === 'child') {
+				// From the bottom of the parent to the top of the child.
 				newEdge.sourceHandle = 'child';
 				newEdge.targetHandle = 'parent';
-			} else if (String(edge.data?.type).toLowerCase() === 'parent') {
-				return;
-			} else if (String(edge.data?.type).toLowerCase() === 'spouse') {
-				// Avoid duplicate spouse edges by creating a unique key
-				const spouseKey = [edge.source, edge.target].sort().join('-');
-				if (processedSpouseEdges.has(spouseKey)) {
-					return; // Skip this duplicate spouse edge
+				byChild.set(edge.target, [...(byChild.get(edge.target) ?? []), newEdge]);
+			} else if (type === 'spouse' || type === 'sibling') {
+				if (type === 'spouse') {
+					const key = [edge.source, edge.target].sort().join('-');
+					if (processedSpouseEdges.has(key)) continue;
+					processedSpouseEdges.add(key);
 				}
-				processedSpouseEdges.add(spouseKey);
+				const toTheRight = x.get(edge.source)! < x.get(edge.target)!;
+				newEdge.sourceHandle = toTheRight ? 'spouse-right' : 'spouse-left';
+				newEdge.targetHandle = toTheRight ? 'spouse-left' : 'spouse-right';
 
-				// Set spouse handles based on position
-				const sourceNode = this.node(edge.source);
-				const targetNode = this.node(edge.target);
-				if (sourceNode.x < targetNode.x) {
-					newEdge.sourceHandle = 'spouse-right';
-					newEdge.targetHandle = 'spouse-left';
-				} else {
-					newEdge.sourceHandle = 'spouse-left';
-					newEdge.targetHandle = 'spouse-right';
-				}
-			} else if (String(edge.data?.type).toLowerCase() === 'sibling') {
-				// Set sibling handles based on position
-				const sourceNode = this.node(edge.source);
-				const targetNode = this.node(edge.target);
-				if (sourceNode.x < targetNode.x) {
-					newEdge.sourceHandle = 'spouse-right';
-					newEdge.targetHandle = 'spouse-left';
-				} else {
-					newEdge.sourceHandle = 'spouse-left';
-					newEdge.targetHandle = 'spouse-right';
-				}
+				// A line behind someone else would look as if it was theirs.
+				const [left, right] = [x.get(edge.source)!, x.get(edge.target)!].sort((a, b) => a - b);
+				const passesOthers =
+					row.get(edge.source) === row.get(edge.target) &&
+					[...known].some(
+						(id) =>
+							row.get(id) === row.get(edge.source) &&
+							x.get(id)! > left &&
+							x.get(id)! < right &&
+							(type === 'spouse' || siblingGroup.get(id) !== siblingGroup.get(edge.source))
+					);
+				newEdge.data = {
+					...edge.data,
+					detour: passesOthers ? nodeHeight / 2 + CLEARANCE : undefined
+				};
 			}
-
-			newEdge.hidden = false;
-			newEdge.type = 'familyEdge';
 			newEdges.push(newEdge);
-		});
+		}
 
-		separateParentLinks(newEdges, (id) => this.node(id).x);
+		for (const links of byChild.values()) separateParentLinks(links, (id) => x.get(id)!);
+		const { families, tracks } = assignTracks(byChild, places);
 
-		const layoutedNodes = nodes.map((node) => {
-			const nodeWithPosition = this.node(node.id);
-			return {
-				...node,
-				type: 'personNode',
-				position: {
-					x: nodeWithPosition.x - nodeWidth / 2,
-					y: nodeWithPosition.y - nodeHeight / 2
+		// The top of each row, with more space above those which need it.
+		const tops: number[] = [0];
+		const gapAbove = (index: number) => ROW_GAP + (tracks(index) - 1) * TRACK_GAP;
+		for (let index = 1; index <= Math.max(0, ...row.values()); index++) {
+			tops.push(tops[index - 1] + nodeHeight + gapAbove(index));
+		}
+
+		for (const family of families) {
+			const height = (family.track - (tracks(family.row) - 1) / 2) * TRACK_GAP;
+			for (const edge of family.links) {
+				const [from, to] = [row.get(edge.source)!, family.row];
+				// Nobody is between neighbouring rows. A longer link turns where its way down is free.
+				let turnAbove = to;
+				if (to - from > 1) {
+					const isFree = (place: number) =>
+						![...known].some(
+							(id) =>
+								row.get(id)! > from &&
+								row.get(id)! < to &&
+								Math.abs(x.get(id)! - place) < nodeWidth / 2
+						);
+					const landing = x.get(edge.target)! + Number(edge.data!.landing);
+					if (!isFree(x.get(edge.source)!) && isFree(landing)) turnAbove = from + 1;
 				}
-			};
-		});
+				const middle = (tops[from] + nodeHeight + tops[to]) / 2;
+				const turn = tops[turnAbove] - gapAbove(turnAbove) / 2 + (turnAbove === to ? height : 0);
+				edge.data!.bend = turn - middle + Number(edge.data!.bend);
+			}
+		}
+
+		const layoutedNodes = nodes.map((node) => ({
+			...node,
+			type: 'personNode',
+			position: { x: x.get(node.id)! - nodeWidth / 2, y: tops[row.get(node.id)!] }
+		}));
 
 		return { Nodes: layoutedNodes, Edges: newEdges };
 	}

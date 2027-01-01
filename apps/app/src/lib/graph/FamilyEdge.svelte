@@ -107,18 +107,39 @@
 	const landing = $derived(Number(data?.landing ?? 0));
 	const labelSide = $derived((data?.labelSide === undefined ? 'middle' : data.labelSide) as string);
 
-	let [path] = $derived(
-		getSmoothStepPath({
-			sourceX,
-			sourceY,
-			sourcePosition: srcPos,
-			targetX: targetX + landing,
-			targetY,
-			targetPosition: tgtPos,
-			centerY: data?.bend ? (sourceY + targetY) / 2 + Number(data.bend) : undefined,
-			borderRadius: 20, // Add some rounding to make paths smoother
-			offset: 20 // Add offset to avoid overlapping with nodes
-		})
+	/** How far up the line goes to pass people who stand between its ends. */
+	const detour = $derived(Number(data?.detour ?? 0));
+
+	/** Up beside one end, over everyone in between, and down beside the other. */
+	function pathAround(): string {
+		const side = Math.sign(targetX - sourceX);
+		const [out, back] = [sourceX + side * 15, targetX - side * 15];
+		const over = Math.min(sourceY, targetY) - detour;
+		const r = 10;
+		return [
+			`M${sourceX},${sourceY}`,
+			`L${out - side * r},${sourceY} Q${out},${sourceY} ${out},${sourceY - r}`,
+			`L${out},${over + r} Q${out},${over} ${out + side * r},${over}`,
+			`L${back - side * r},${over} Q${back},${over} ${back},${over + r}`,
+			`L${back},${targetY - r} Q${back},${targetY} ${back + side * r},${targetY}`,
+			`L${targetX},${targetY}`
+		].join(' ');
+	}
+
+	const path = $derived(
+		detour
+			? pathAround()
+			: getSmoothStepPath({
+					sourceX,
+					sourceY,
+					sourcePosition: srcPos,
+					targetX: targetX + landing,
+					targetY,
+					targetPosition: tgtPos,
+					centerY: data?.bend ? (sourceY + targetY) / 2 + Number(data.bend) : undefined,
+					borderRadius: 20, // Add some rounding to make paths smoother
+					offset: 20 // Add offset to avoid overlapping with nodes
+				})[0]
 	);
 
 	// Dashes and a label, so that it does not depend on telling colours apart.
