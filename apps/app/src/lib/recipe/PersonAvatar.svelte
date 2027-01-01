@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { initials } from './model';
+	import { initials } from '$lib/name';
 
 	let {
 		person,

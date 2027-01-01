@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { personName } from '$lib/name';
 	import {
 		connect_account,
 		connect_allow,
@@ -50,7 +51,7 @@
 					<dt>{connect_destination()}</dt>
 					<dd class="font-semibold break-all">{data.app.redirectHost}</dd>
 					<dt>{connect_account()}</dt>
-					<dd class="font-semibold">{data.me.first_name} {data.me.last_name}</dd>
+					<dd class="font-semibold">{personName(data.me)}</dd>
 				</dl>
 				{#if data.app.onThisDevice}
 					<div class="alert alert-warning alert-soft" role="note">{connect_on_this_device()}</div>

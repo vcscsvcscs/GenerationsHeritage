@@ -45,14 +45,6 @@ export const cleanDraft = (draft: RecipeDraft): RecipeDraft => ({
 	instructions: draft.instructions.filter((i) => i.trim() !== '')
 });
 
-type NamedPerson = {
-	first_name?: string | null;
-	last_name?: string | null;
-};
-
-export const personName = (person: NamedPerson | null | undefined): string =>
-	[person?.first_name, person?.last_name].filter(Boolean).join(' ') || '?';
-
 export const photoUrls = (
 	props: { photos?: { url?: string | null }[] | null } | null | undefined
 ) => (props?.photos ?? []).map((photo) => photo.url ?? '');
@@ -91,12 +83,6 @@ export const savedMatches = (
 		samePhotos(stored, sent)
 	);
 };
-
-export const initials = (person: NamedPerson | null | undefined): string =>
-	[person?.first_name, person?.last_name]
-		.map((name) => name?.trim().charAt(0).toUpperCase())
-		.filter(Boolean)
-		.join('') || '?';
 
 export const isLiked = (entry: Pick<RecipeEntry, 'relationship'> | null | undefined): boolean =>
 	entry?.relationship != null;

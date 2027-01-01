@@ -19,7 +19,7 @@
 	} from '$lib/paraglide/messages';
 	import { languageTag } from '$lib/paraglide/runtime';
 	import { errorMessage } from '$lib/recipe/errors';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import PersonAvatar from '$lib/recipe/PersonAvatar.svelte';
 	import { getFamilyHealth, type ConditionCategory } from './api';
 	import { byPerson, groupSummary, relationName, SIDES, type FamilyGroup } from './family';

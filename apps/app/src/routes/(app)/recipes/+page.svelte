@@ -42,7 +42,7 @@
 		VIEWS,
 		type LibraryRecipe
 	} from '$lib/recipe/library';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import RecipeCard from '$lib/recipe/RecipeCard.svelte';
 
 	const { family, recipes: store } = getApp();

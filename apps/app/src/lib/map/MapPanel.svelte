@@ -33,7 +33,7 @@
 		shared_event
 	} from '$lib/paraglide/messages';
 	import { errorMessage } from '$lib/recipe/errors';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import { presetIds, toggleGroup, type Preset } from './familySelection';
 	import { activeFilters, defaultFilters, type Filters, type MapState } from './filters';
 	import { SHARED_COLOR } from './toGeoJson';

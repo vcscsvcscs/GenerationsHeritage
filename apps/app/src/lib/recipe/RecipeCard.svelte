@@ -3,7 +3,8 @@
 	import Icon from '$lib/Icon.svelte';
 	import { liked, my_rating, recipe as recipeLabel } from '$lib/paraglide/messages';
 	import type { LibraryRecipe, Mine } from './library';
-	import { personName, thumbnailUrl } from './model';
+	import { personName } from '$lib/name';
+	import { thumbnailUrl } from './model';
 	import PersonAvatar from './PersonAvatar.svelte';
 
 	let { recipe, mine }: { recipe: LibraryRecipe; mine?: Mine } = $props();

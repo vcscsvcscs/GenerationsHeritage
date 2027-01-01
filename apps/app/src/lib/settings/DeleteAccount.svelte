@@ -29,7 +29,7 @@
 		type_to_confirm
 	} from '$lib/paraglide/messages';
 	import { languageTag } from '$lib/paraglide/runtime';
-	import { personName } from '$lib/recipe/model';
+	import { personName } from '$lib/name';
 	import { addAdmin, deleteAccount, getManagedProfiles } from './api';
 
 	type Profile = components['schemas']['Admin'];

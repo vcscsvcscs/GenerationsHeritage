@@ -5,27 +5,13 @@ import {
 	formatUnixSeconds,
 	isLiked,
 	likedRecipeIds,
-	personName,
 	photoUrls,
 	samePhotos,
 	savedMatches,
-	initials,
 	thumbnailUrl,
 	toDraft
 } from './model';
 import type { RecipeEntry } from './model';
-
-describe('personName', () => {
-	it('joins first and last name', () => {
-		expect(personName({ first_name: 'Anna', last_name: 'Kovacs' })).toBe('Anna Kovacs');
-	});
-	it.each([undefined, null, {}, { first_name: null, last_name: '' }])(
-		'falls back to ? for %j',
-		(p) => {
-			expect(personName(p)).toBe('?');
-		}
-	);
-});
 
 describe('likes', () => {
 	const entries: RecipeEntry[] = [
@@ -117,15 +103,6 @@ describe('photoUrls / samePhotos', () => {
 		expect(samePhotos({ photos: [{ url: 'a' }] }, { photos: [{ url: 'a' }] })).toBe(true);
 		expect(samePhotos({ photos: [{ url: 'a' }] }, { photos: [{ url: 'b' }] })).toBe(false);
 		expect(samePhotos({}, { photos: [] })).toBe(true);
-	});
-});
-
-describe('initials', () => {
-	it('uses the first letters of the names', () => {
-		expect(initials({ first_name: 'anna', last_name: 'Kovacs' })).toBe('AK');
-		expect(initials({ first_name: 'Anna' })).toBe('A');
-		expect(initials({})).toBe('?');
-		expect(initials(null)).toBe('?');
 	});
 });
 
