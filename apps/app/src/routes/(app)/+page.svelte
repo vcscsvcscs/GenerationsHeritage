@@ -55,8 +55,7 @@
 		tree.Nodes,
 		tree.Edges,
 		tailwindClassToPixels('w-40') || 160,
-		tailwindClassToPixels('h-40') || 160,
-		'TB'
+		tailwindClassToPixels('h-40') || 160
 	);
 	let nodes = $state.raw<Node[]>(layout.Nodes);
 	let edges = $state.raw<Edge[]>(layout.Edges);
@@ -221,8 +220,7 @@
 			nodes,
 			edges,
 			tailwindClassToPixels('w-40') || 160,
-			tailwindClassToPixels('h-40') || 160,
-			'TB'
+			tailwindClassToPixels('h-40') || 160
 		);
 		edges = [...newLayout.Edges];
 		nodes = [...newLayout.Nodes];
@@ -338,8 +336,7 @@
 				current.Nodes,
 				current.Edges,
 				tailwindClassToPixels('w-40') || 160,
-				tailwindClassToPixels('h-40') || 160,
-				'TB'
+				tailwindClassToPixels('h-40') || 160
 			);
 			edges = [...layout.Edges];
 			nodes = [...layout.Nodes];
